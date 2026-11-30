@@ -19,11 +19,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadData, applySubjectDefaults, readSavedSchedule } from "./data.js";
-import { solve, checkLocks } from "./solver.js";
+import { solve, checkLocks, candidatesFor } from "./solver.js";
 import { validateSection, validateRoom, validateGrid } from "./validate.js";
 import { objectsToCsv, csvToObjects } from "./csv.js";
 import { pagesUrl, buildPreflight } from "./publish.js";
 import { buildSite } from "./site.js";
+import { parseAvailabilityCodes, applyAvailability } from "./availability.js";
 import { startServer } from "./server.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -484,6 +485,73 @@ test("a version round-trips through the index", async () => {
 });
 
 // ---------------------------------------------------------------------------
+// Availability
+// ---------------------------------------------------------------------------
+
+test("a professor's available days are a hard constraint", () => {
+  const professor = data.professorList.find((item) => item.availability_days.length === 0);
+  assert.ok(professor, "no professor without availability days to test with");
+
+  const limited = { ...professor, availability_days: ["Mon"], availability_start: 0, availability_end: 0 };
+  const section = {
+    section_id: "AVAIL-1",
+    course_id: "CS101",
+    course_name: "Test",
+    instructor: professor.name,
+    capacity_needed: 0,
+    duration_minutes: 60,
+    allowed_days: ["Tue"],
+  };
+
+  const blocked = candidatesFor(section, data.grid, data.rooms, new Map([[professor.name, limited]]));
+  assert.equal(blocked.length, 0, "a class was placed on a day the professor cannot teach");
+
+  const allowed = candidatesFor(
+    { ...section, allowed_days: ["Mon"] },
+    data.grid,
+    data.rooms,
+    new Map([[professor.name, limited]])
+  );
+  assert.ok(allowed.length > 0, "a class was not placed on an available day");
+});
+
+test("availability codes parse, refuse bad lines and save", async () => {
+  const fs = await import("node:fs");
+  const dir = await makeTempWorkspace();
+
+  try {
+    const scratch = loadData({ dataDir: dir, outDir: dir });
+    const before = scratch.professorList.find((professor) => professor.id === "P101");
+
+    const parsed = parseAvailabilityCodes(
+      [
+        "P101|Mon,Wed|09:00|17:00",
+        "P999|Mon|09:00|17:00",
+        "P102|Funday|09:00|17:00",
+        "P103|Mon|18:00|09:00",
+      ].join("\n"),
+      scratch
+    );
+
+    assert.equal(parsed.updates.length, 1, "the valid code was not accepted");
+    assert.equal(parsed.errors.length, 3, "the invalid codes were not all reported");
+
+    applyAvailability(parsed.updates);
+    const after = loadData({ dataDir: dir, outDir: dir }).professorList.find(
+      (professor) => professor.id === "P101"
+    );
+
+    assert.deepEqual(after.availability_days, ["Mon", "Wed"], "the days were not saved");
+    assert.equal(after.availability_start, 540, "the start time was not saved");
+    assert.equal(after.availability_end, 1020, "the end time was not saved");
+    assert.deepEqual(after.preferred_days, before.preferred_days, "preferred days changed");
+    assert.equal(after.max_sections, before.max_sections, "max sections changed");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Publishing
 // ---------------------------------------------------------------------------
 
@@ -509,15 +577,27 @@ test("the reader site is static and complete", () => {
     generatedAt: new Date("2026-09-01T10:00:00Z"),
   });
 
-  assert.deepEqual(Object.keys(site).sort(), ["assets/site.css", "index.html", "schedule.html"]);
+  assert.deepEqual(Object.keys(site).sort(), [
+    "assets/site.css",
+    "assets/site.js",
+    "availability.html",
+    "index.html",
+    "schedule.html",
+  ]);
   const index = site["index.html"];
   assert.ok(index.includes(data.settings.school_name), "the site lost the school name");
   assert.ok(index.includes(data.settings.term_label), "the site lost the term");
   assert.ok(index.includes("By professor"), "the site has no professor view");
   assert.ok(index.includes("By room"), "the site has no room view");
+  assert.ok(index.includes('id="class-search"'), "the site has no search box");
+  assert.ok(index.includes('id="mine-grid"'), "the site has no personal timetable");
+  assert.ok(index.includes("window.SCHEDULE"), "the site has no class data for the builder");
   assert.ok(!index.includes("<form"), "the reader site contains a form");
   assert.equal(site["schedule.html"], index, "the old link is not the same page");
   assert.ok(site["assets/site.css"].includes(".timetable"), "the site CSS is missing the grid");
+  assert.ok(site["assets/site.js"].includes("BEGIN:VCALENDAR"), "the site script cannot make a calendar");
+  assert.ok(site["availability.html"].includes("Tell us when you can teach"), "the availability page is missing");
+  assert.ok(site["availability.html"].includes("window.PROFESSORS"), "the availability page has no professor list");
 });
 
 test("pre-flight blocks without a draft and warns without git", () => {
@@ -575,6 +655,66 @@ test("a multipart upload is split into fields and a file", async () => {
   assert.equal(files.file.filename, "sections.csv");
   assert.equal(files.file.text, "section_id,course_id\r\nA,B");
 });
+
+// ---------------------------------------------------------------------------
+// Network password
+// ---------------------------------------------------------------------------
+
+test("the network password protects editing but not readers", async () => {
+  const { server, port } = await startServer({
+    port: 0,
+    host: "0.0.0.0",
+    openBrowser: false,
+    password: "test-password",
+  });
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const app = await fetch(`${base}/timetable`, { redirect: "manual" });
+    assert.equal(app.status, 303, "a network visitor was not redirected");
+    assert.match(app.headers.get("location") ?? "", /^\/login\?next=/, "the redirect did not name the login page");
+
+    const login = await fetch(`${base}/login`);
+    assert.equal(login.status, 200, "the login page did not load");
+    assert.match(await login.text(), /Registrar sign in/);
+
+    const wrong = await fetch(`${base}/login`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "password=nope&next=%2Ftimetable",
+    });
+    assert.equal(wrong.status, 401, "a wrong password was accepted");
+
+    const good = await fetch(`${base}/login`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "password=test-password&next=%2Ftimetable",
+    });
+    assert.equal(good.status, 303, "a good password did not redirect");
+    const cookie = (good.headers.get("set-cookie") ?? "").split(";")[0];
+    assert.match(cookie, /^scheduler_session=/, "no session cookie was set");
+
+    const authed = await fetch(`${base}/timetable`, { headers: { cookie }, redirect: "manual" });
+    assert.equal(authed.status, 200, "the session cookie did not open the app");
+
+    const offSite = await fetch(`${base}/login`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "password=test-password&next=%2F%5Cevil.example",
+    });
+    assert.equal(offSite.status, 303);
+    assert.equal(offSite.headers.get("location"), "/timetable", "an off-site next was followed");
+
+    const reader = await fetch(`${base}/index.html`);
+    assert.equal(reader.status, 200, "the published timetable asked for a login");
+  } finally {
+    server.close();
+  }
+});
+
 
 // ---------------------------------------------------------------------------
 // Run

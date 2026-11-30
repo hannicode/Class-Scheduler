@@ -67,7 +67,15 @@ export function validateProfessor(values, { data, originalId }) {
 
   const days = Array.isArray(values.preferred_days) ? values.preferred_days : splitDays(values.preferred_days);
   const badDays = days.filter((day) => !DAYS.includes(day));
-  if (badDays.length > 0) errors.push(`Unknown day(s): ${badDays.join(", ")}.`);
+  if (badDays.length > 0) errors.push(`Unknown preferred day(s): ${badDays.join(", ")}.`);
+
+  const availableDays = Array.isArray(values.availability_days)
+    ? values.availability_days
+    : splitDays(values.availability_days);
+  const badAvailable = availableDays.filter((day) => !DAYS.includes(day));
+  if (badAvailable.length > 0) {
+    errors.push(`Unknown availability day(s): ${badAvailable.join(", ")}.`);
+  }
 
   checkWindow(values.preferred_start, values.preferred_end, "Preferred hours", errors);
   checkWindow(values.availability_start, values.availability_end, "Availability", errors);

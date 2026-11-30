@@ -10,6 +10,8 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 
@@ -39,6 +41,12 @@ import {
   formatHhmm,
 } from "./data.js";
 import { solve, explainUnplaced, placementPenalty, checkLocks } from "./solver.js";
+import {
+  parseAvailabilityCodes,
+  availabilityWarnings,
+  applyAvailability,
+  AVAILABILITY_EXAMPLE,
+} from "./availability.js";
 import {
   validateSection,
   validateProfessor,
@@ -86,6 +94,7 @@ const PORT = Number(flagValue("--port", "8000"));
 const BUDGET_MS = Number(flagValue("--budget", "5000"));
 const OPEN_BROWSER = !args.includes("--no-browser");
 const HOST = args.includes("--lan") ? "0.0.0.0" : "127.0.0.1";
+const PASSWORD = flagValue("--password", process.env.SCHEDULER_PASSWORD || "");
 
 // `--data <folder>` runs against a different data folder (for example a demo
 // set, or a second term) and keeps the schedule it produces inside that
@@ -111,6 +120,28 @@ let pendingRestore = null;
 // The most recent publish, so the page can show the git commands and their
 // output. It is a report, not a source of truth; the files are on disk.
 let lastPublish = null;
+
+// --- the one password used when the app is reachable over a network ---------
+
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+const SESSION_MS = 12 * 60 * 60 * 1000;
+const sessions = new Map();
+let auth = { enabled: false, password: "" };
+
+/**
+ * Local use needs no password. `--lan` (or any non-loopback host) turns the
+ * password on; without one, a random password is generated and printed.
+ */
+function configureAuth(host, password = PASSWORD) {
+  if (LOOPBACK_HOSTS.has(host)) {
+    auth = { enabled: false, password: "" };
+    sessions.clear();
+    return auth;
+  }
+  const secret = password || auth.password || crypto.randomBytes(9).toString("base64url");
+  auth = { enabled: true, password: secret };
+  return auth;
+}
 
 /** Destination list page after importing each kind. */
 const IMPORT_BACK = {
@@ -139,9 +170,91 @@ function sendCss(res, css) {
   res.end(css);
 }
 
-function redirect(res, location) {
-  res.writeHead(303, { location });
+function sendJs(res, js) {
+  res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
+  res.end(js);
+}
+
+function redirect(res, location, setCookie = "") {
+  const headers = { location };
+  if (setCookie) headers["set-cookie"] = setCookie;
+  res.writeHead(303, headers);
   res.end();
+}
+
+function readCookies(req) {
+  const header = req.headers.cookie ?? "";
+  const cookies = {};
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    const name = part.slice(0, index).trim();
+    const value = part.slice(index + 1).trim();
+    try {
+      cookies[name] = decodeURIComponent(value);
+    } catch {
+      cookies[name] = value;
+    }
+  }
+  return cookies;
+}
+
+function isAuthed(req) {
+  if (!auth.enabled) return true;
+  const token = readCookies(req).scheduler_session;
+  const expires = token ? sessions.get(token) : 0;
+  if (!token || !expires) return false;
+  if (expires < Date.now()) {
+    sessions.delete(token);
+    return false;
+  }
+  return true;
+}
+
+function samePassword(given) {
+  const a = crypto.createHash("sha256").update(String(given)).digest();
+  const b = crypto.createHash("sha256").update(auth.password).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function createSession() {
+  const token = crypto.randomBytes(24).toString("base64url");
+  const now = Date.now();
+  for (const [key, expiry] of sessions) {
+    if (expiry < now) sessions.delete(key);
+  }
+  sessions.set(token, now + SESSION_MS);
+  return token;
+}
+
+function sessionCookie(token) {
+  return `scheduler_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(
+    SESSION_MS / 1000
+  )}`;
+}
+
+function clearSessionCookie() {
+  return "scheduler_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0";
+}
+
+/** Only allow same-site paths, so `next` cannot send a browser elsewhere. */
+function safeNext(value) {
+  const text = String(value ?? "");
+  if (
+    !text.startsWith("/") ||
+    text.startsWith("//") ||
+    text.includes("\\") ||
+    /[\r\n]/.test(text)
+  ) {
+    return "/timetable";
+  }
+  return text;
+}
+
+function isPublicPath(pathname) {
+  if (pathname === "/login" || pathname === "/web/app.css") return true;
+  if (pathname.startsWith("/assets/")) return true;
+  return ["/index.html", "/schedule.html", "/availability.html"].includes(pathname);
 }
 
 function readBody(req) {
@@ -193,6 +306,7 @@ function baseContext(extra = {}) {
     draftDiffers: Boolean(draft && saved && !samePlacements(draft.placements, saved.placements)),
     siteExists: fs.existsSync(path.join(OUT_DIR, "index.html")),
     budgetMs: BUDGET_MS,
+    authEnabled: auth.enabled,
     ...extra,
   };
 }
@@ -206,11 +320,6 @@ function samePlacements(a, b) {
 }
 
 /** Only follow redirects that stay inside this app. */
-function safeNext(value) {
-  const text = String(value ?? "");
-  return text.startsWith("/") && !text.startsWith("//") ? text : "/timetable";
-}
-
 function flash(path, message, warnings = []) {
   const text = [message, ...warnings].filter(Boolean).join(" ");
   return { redirect: `${path}?msg=${encodeURIComponent(text)}` };
@@ -257,6 +366,7 @@ function professorValuesFromForm(form) {
     preferred_days: form.getAll("days"),
     preferred_start: (form.get("preferred_start") ?? "").trim(),
     preferred_end: (form.get("preferred_end") ?? "").trim(),
+    availability_days: form.getAll("available_days"),
     availability_start: (form.get("availability_start") ?? "").trim(),
     availability_end: (form.get("availability_end") ?? "").trim(),
     max_sections: (form.get("max_sections") ?? "").trim(),
@@ -305,6 +415,34 @@ route("GET", "/", () => ({ redirect: "/timetable" }));
 route("GET", "/web/app.css", () => ({
   css: fs.readFileSync(path.join(ROOT, "web", "app.css"), "utf8"),
 }));
+
+// --- the network password --------------------------------------------------
+
+route("GET", "/login", ({ query, req }) => {
+  if (!auth.enabled || isAuthed(req)) return { redirect: "/timetable" };
+  return {
+    html: pages.loginPage({ next: safeNext(query.get("next")), error: query.get("err") ?? "" }),
+  };
+});
+
+route("POST", "/login", async ({ req }) => {
+  if (!auth.enabled) return { redirect: "/timetable" };
+  const form = await readBody(req);
+  const next = safeNext(form.get("next"));
+  if (!samePassword(form.get("password") ?? "")) {
+    return {
+      status: 401,
+      html: pages.loginPage({ next, error: "That password does not match. Try again." }),
+    };
+  }
+  return { redirect: next, setCookie: sessionCookie(createSession()) };
+});
+
+route("POST", "/logout", ({ req }) => {
+  const token = readCookies(req).scheduler_session;
+  if (token) sessions.delete(token);
+  return { redirect: "/login", setCookie: clearSessionCookie() };
+});
 
 route("GET", "/timetable", ({ query }) => {
   const data = load();
@@ -562,7 +700,7 @@ route("POST", "/publish", async () => {
   const version = saveVersion(data, { name, placements: draft.placements, unplaced });
   setCurrentVersion(data, version.file);
 
-  const paths = ["schedule.csv", "index.html", "schedule.html", "assets"];
+  const paths = ["schedule.csv", "index.html", "schedule.html", "availability.html", "assets"];
   const schedulesRelative = path.relative(OUT_DIR, data.paths.schedules).split(path.sep).join("/");
   if (schedulesRelative && !schedulesRelative.startsWith("..")) paths.push(schedulesRelative);
 
@@ -626,9 +764,19 @@ route("GET", "/schedule.html", () => {
   return html === null ? notFound() : { html };
 });
 
+route("GET", "/availability.html", () => {
+  const html = readSiteFile("availability.html");
+  return html === null ? notFound() : { html };
+});
+
 route("GET", "/assets/site.css", () => {
   const css = readSiteFile(path.join("assets", "site.css"));
   return css === null ? notFound() : { css };
+});
+
+route("GET", "/assets/site.js", () => {
+  const js = readSiteFile(path.join("assets", "site.js"));
+  return js === null ? notFound() : { js };
 });
 
 route("GET", "/export", ({ query }) => ({
@@ -791,6 +939,7 @@ route("GET", "/professors/new", () => ({
       preferred_days: [],
       preferred_start: "",
       preferred_end: "",
+      availability_days: [],
       availability_start: "",
       availability_end: "",
       max_sections: "",
@@ -814,6 +963,7 @@ route("GET", "/professors/:id/edit", ({ params }) => {
         preferred_days: professor.preferred_days,
         preferred_start: professor.preferred_start ? formatHhmm(professor.preferred_start) : "",
         preferred_end: professor.preferred_end ? formatHhmm(professor.preferred_end) : "",
+        availability_days: professor.availability_days,
         availability_start: professor.availability_start ? formatHhmm(professor.availability_start) : "",
         availability_end: professor.availability_end ? formatHhmm(professor.availability_end) : "",
         max_sections: professor.max_sections ? String(professor.max_sections) : "",
@@ -895,6 +1045,54 @@ route("POST", "/professors/:id/delete", ({ params }) => {
 
   fs.unlinkSync(professor.file);
   return flash("/professors", "Professor deleted.");
+});
+
+// --- availability codes ----------------------------------------------------
+
+route("GET", "/availability", ({ query }) => {
+  const ctx = baseContext({
+    title: "Availability codes",
+    active: "availability",
+    msg: query.get("msg"),
+    err: query.get("err"),
+  });
+  return { html: pages.availabilityPage(ctx, { codes: "", errors: [] }) };
+});
+
+route("POST", "/availability", async ({ req }) => {
+  const form = await readBody(req);
+  const codes = form.get("codes") ?? "";
+  const data = load();
+  const parsed = parseAvailabilityCodes(codes, data);
+
+  if (parsed.errors.length > 0) {
+    const ctx = baseContext({ title: "Availability codes", active: "availability" });
+    return { status: 400, html: pages.availabilityPage(ctx, { codes, errors: parsed.errors }) };
+  }
+
+  const current = readDraft(data) ?? readSavedSchedule(OUT_DIR);
+  const warnings = availabilityWarnings(parsed.updates, current?.placements ?? []);
+  const ctx = baseContext({ title: "Check availability", active: "availability" });
+  return {
+    html: pages.availabilityConfirmPage(ctx, { codes, updates: parsed.updates, warnings }),
+  };
+});
+
+route("POST", "/availability/apply", async ({ req }) => {
+  const form = await readBody(req);
+  const codes = form.get("codes") ?? "";
+  const data = load();
+  const parsed = parseAvailabilityCodes(codes, data);
+
+  if (parsed.errors.length > 0) {
+    return { redirect: `/availability?err=${encodeURIComponent(parsed.errors[0])}` };
+  }
+
+  applyAvailability(parsed.updates);
+  return flash(
+    "/availability",
+    `Availability updated for ${parsed.updates.length} professor(s). Generate again to use the new windows.`
+  );
 });
 
 route("GET", "/schedules", () => {
@@ -1387,6 +1585,14 @@ async function handle(req, res) {
     return;
   }
 
+  if (auth.enabled && !isPublicPath(pathname) && !isAuthed(req)) {
+    if (req.method === "GET") {
+      const next = encodeURIComponent(`${pathname}${url.search}`);
+      return redirect(res, `/login?next=${next}`);
+    }
+    return redirect(res, "/login");
+  }
+
   for (const entry of routes) {
     if (entry.method !== req.method) continue;
     const params = matchParts(entry.parts, parts);
@@ -1394,8 +1600,9 @@ async function handle(req, res) {
 
     try {
       const result = await entry.handler({ params, query: url.searchParams, req });
-      if (result.redirect) return redirect(res, result.redirect);
+      if (result.redirect) return redirect(res, result.redirect, result.setCookie ?? "");
       if (result.css) return sendCss(res, result.css);
+      if (result.js) return sendJs(res, result.js);
       if (result.file) {
         res.writeHead(200, {
           "content-type": result.file.type,
@@ -1450,7 +1657,9 @@ export function startServer({
   port = PORT,
   host = HOST,
   openBrowser: shouldOpen = OPEN_BROWSER,
+  password = PASSWORD,
 } = {}) {
+  const authState = configureAuth(host, password);
   const server = http.createServer(handle);
 
   return new Promise((resolve, reject) => {
@@ -1458,7 +1667,7 @@ export function startServer({
       if (error.code === "EADDRINUSE" && port !== 0 && attempts < 10) {
         attempts += 1;
         console.log(`Port ${port} is busy, trying ${port + 1}…`);
-        resolve(startServer({ port: port + 1, host, openBrowser: shouldOpen }));
+        resolve(startServer({ port: port + 1, host, openBrowser: shouldOpen, password }));
         return;
       }
       reject(error);
@@ -1469,7 +1678,7 @@ export function startServer({
       const shownHost = host === "0.0.0.0" ? "127.0.0.1" : host;
       const url = `http://${shownHost}:${actualPort}/timetable`;
       if (shouldOpen) openBrowser(url);
-      resolve({ server, port: actualPort, url });
+      resolve({ server, port: actualPort, url, auth: authState });
     });
 
     server.listen(port, host);
@@ -1480,12 +1689,32 @@ export function startServer({
 const isDirectRun =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
+function lanAddresses(port) {
+  const addresses = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const item of list ?? []) {
+      if (item.family === "IPv4" && !item.internal) {
+        addresses.push(`http://${item.address}:${port}/timetable`);
+      }
+    }
+  }
+  return addresses;
+}
+
 if (isDirectRun) {
   startServer()
-    .then(({ url }) => {
+    .then(({ url, port, auth: authState }) => {
       const where = DATA_FLAG ? `   (data: ${WORKSPACE})` : "";
       console.log("");
       console.log(`  Class Scheduler is running at ${url}${where}`);
+      if (authState.enabled) {
+        for (const address of lanAddresses(port)) {
+          console.log(`  On your network: ${address}`);
+        }
+        console.log("");
+        console.log(`  Password: ${authState.password}`);
+        console.log("  Readers can open the published timetable without it.");
+      }
       console.log("  Press Ctrl+C to stop.");
       console.log("");
     })

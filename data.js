@@ -19,7 +19,7 @@ export const ROOM_HEADERS = ["room_id", "room_name", "building", "capacity"];
 export const GRID_HEADERS = ["first_day", "last_day", "start", "end", "slot_minutes"];
 export const PROFESSOR_HEADERS = [
   "professor_id", "name", "preferred_days", "preferred_start", "preferred_end",
-  "availability_start", "availability_end", "max_sections",
+  "availability_days", "availability_start", "availability_end", "max_sections",
 ];
 export const SUBJECT_HEADERS = [
   "subject_id", "course_name", "default_duration_minutes", "default_capacity",
@@ -167,6 +167,7 @@ export function loadData({ dataDir, outDir }) {
       preferred_days: splitDays(entry.values.preferred_days),
       preferred_start: parseHhmm(entry.values.preferred_start) ?? 0,
       preferred_end: parseHhmm(entry.values.preferred_end) ?? 0,
+      availability_days: splitDays(entry.values.availability_days),
       availability_start: parseHhmm(entry.values.availability_start) ?? 0,
       availability_end: parseHhmm(entry.values.availability_end) ?? 0,
       max_sections: toInt(entry.values.max_sections, 0),
@@ -426,6 +427,7 @@ export function saveProfessorFile(file, values) {
       preferred_days: values.preferred_days.join(","),
       preferred_start: String(values.preferred_start ?? "").trim(),
       preferred_end: String(values.preferred_end ?? "").trim(),
+      availability_days: (values.availability_days ?? []).join(","),
       availability_start: String(values.availability_start ?? "").trim(),
       availability_end: String(values.availability_end ?? "").trim(),
       max_sections: String(values.max_sections ?? "").trim(),

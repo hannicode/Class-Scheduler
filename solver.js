@@ -34,6 +34,14 @@ export function candidatesFor(section, grid, rooms, professors) {
 
   const candidates = [];
   for (const day of sectionDays(section, grid)) {
+    // Availability days are a hard constraint too. Blank means any day.
+    if (
+      professor &&
+      professor.availability_days.length > 0 &&
+      !professor.availability_days.includes(day)
+    ) {
+      continue;
+    }
     for (
       let start = grid.start;
       start + section.duration_minutes <= grid.end;
@@ -149,6 +157,12 @@ export function checkLocks({ locked = [], sections, rooms, grid, professors }) {
     } else {
       const professor = section.instructor ? professors.get(section.instructor) : null;
       if (
+        professor &&
+        professor.availability_days.length > 0 &&
+        !professor.availability_days.includes(lock.day)
+      ) {
+        reason = "its day is outside the professor's availability";
+      } else if (
         professor &&
         professor.availability_start &&
         professor.availability_end &&

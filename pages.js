@@ -151,8 +151,12 @@ function dayPicker(name, selected) {
 }
 
 function formatWindow(start, end) {
-  if (!start || !end) return "—";
-  return `${formatHhmm(start)}–${formatHhmm(end)}`;
+  if (!start || !end) return "-";
+  return `${formatHhmm(start)}-${formatHhmm(end)}`;
+}
+
+function daysText(days) {
+  return days && days.length > 0 ? days.join(", ") : "Any";
 }
 
 function dateLabel(date) {
@@ -193,7 +197,7 @@ function navChips(data) {
 }
 
 function shell(ctx, body) {
-  const { data, saved, draft, active, title, msg, err, preview, siteExists } = ctx;
+  const { data, saved, draft, active, title, msg, err, preview, siteExists, authEnabled } = ctx;
   const chips = navChips(data);
   const timetableChip = draft
     ? `<span class="chip chip-warn">draft</span>`
@@ -225,6 +229,7 @@ function shell(ctx, body) {
       <div class="nav-step"><span class="step-num">1</span>Data</div>
       ${navItem("/sections", "Sections", "sections", active, chips.sections)}
       ${navItem("/professors", "Professors", "professors", active, chips.professors)}
+      ${navItem("/availability", "Availability codes", "availability", active, "")}
       ${navItem("/subjects", "Subjects", "subjects", active, chips.subjects)}
       ${navItem("/rooms", "Rooms & grid", "rooms", active, chips.rooms)}
       ${navItem("/import", "Import & backup", "import", active, "")}
@@ -251,6 +256,11 @@ function shell(ctx, body) {
         : saved
           ? `Published schedule<br><strong>${escapeHtml(dateLabel(saved.savedAt))}</strong>`
           : "No schedule yet"}
+      ${
+        authEnabled
+          ? `<form method="post" action="/logout" class="signout"><button class="btn btn-ghost btn-sm">Sign out</button></form>`
+          : ""
+      }
     </div>
   </aside>
 
@@ -672,8 +682,8 @@ export function exportPage(ctx) {
 
   body += `<div class="panel">
     <h2>What gets written</h2>
-    <p><code>index.html</code> and <code>schedule.html</code> (the same page, so old links keep working) plus <code>assets/site.css</code>. They work on GitHub Pages, on a USB stick, or by double-clicking.</p>
-    <p class="muted">Built from the <strong>published</strong> schedule (<code>schedule.csv</code>), not from a draft or an unsaved preview. Writing the files does not push them — <a href="/publish">Publish</a> does both.</p>
+    <p><code>index.html</code> and <code>schedule.html</code> (the same page, so old links keep working), <code>availability.html</code> for professors, and <code>assets/</code>. They work on GitHub Pages, on a USB stick, or by double-clicking.</p>
+    <p class="muted">Readers can search the class list, tick classes to build a personal week, copy a link, download a calendar file and print. Built from the <strong>published</strong> schedule (<code>schedule.csv</code>), not from a draft or an unsaved preview. Writing the files does not push them — <a href="/publish">Publish</a> does both.</p>
   </div>`;
 
   if (draft && draftDiffers) {
@@ -873,7 +883,7 @@ export function publishPage(ctx) {
     <h2>What publish does</h2>
     <ol class="steps-list">
       <li>Writes <code>schedule.csv</code> and saves a named snapshot.</li>
-      <li>Writes <code>index.html</code>, <code>schedule.html</code> and <code>assets/site.css</code> — the reader site.</li>
+      <li>Writes <code>index.html</code>, <code>schedule.html</code>, <code>availability.html</code> and <code>assets/</code> — the reader site.</li>
       <li>Stages only those files, commits them and pushes <code>main</code>.</li>
     </ol>
     ${
@@ -1002,9 +1012,9 @@ export function professorsPage(ctx) {
           return `<tr>
             <td>${escapeHtml(professor.id)}</td>
             <td><strong>${escapeHtml(professor.name)}</strong></td>
-            <td>${professor.preferred_days.length ? escapeHtml(professor.preferred_days.join(", ")) : "Any"}</td>
+            <td>${escapeHtml(daysText(professor.preferred_days))}</td>
             <td>${escapeHtml(formatWindow(professor.preferred_start, professor.preferred_end))}</td>
-            <td>${escapeHtml(formatWindow(professor.availability_start, professor.availability_end))}</td>
+            <td>${escapeHtml(daysText(professor.availability_days))}<div class="hint">${escapeHtml(formatWindow(professor.availability_start, professor.availability_end))}</div></td>
             <td>${professor.max_sections || "—"}</td>
             <td class="row-actions">
               <a class="btn btn-sm" href="/professors/${id}">Schedule</a>
@@ -1044,6 +1054,11 @@ export function professorFormPage(ctx) {
         ${textField("availability_start", "Available from", values.availability_start, { type: "time", hint: "Hard limit." })}
         ${textField("availability_end", "Available until", values.availability_end, { type: "time", hint: "Hard limit." })}
       </div>
+      <div class="field">
+        <label>Available days</label>
+        ${dayPicker("available_days", values.availability_days ?? [])}
+        <div class="hint">Hard limit. Leave all unchecked to allow any day.</div>
+      </div>
       ${textField("max_sections", "Max sections", values.max_sections, { type: "number", min: 0, hint: "Blank = no limit." })}
       <div class="form-actions">
         <button class="btn btn-primary">${isNew ? "Add professor" : "Save professor"}</button>
@@ -1052,6 +1067,96 @@ export function professorFormPage(ctx) {
     </form>`;
 
   return shell({ ...ctx, title, active: "professors" }, body);
+}
+
+export function availabilityPage(ctx, { codes = "", errors = [] } = {}) {
+  const { data } = ctx;
+  let body = pageHead(
+    "Availability codes",
+    "Paste the codes professors send you, then check them before saving.",
+    `<a class="btn" href="/availability.html" target="_blank" rel="noreferrer">Open the form</a>`
+  );
+
+  if (errors.length > 0) body += messages(errors, []);
+
+  body += `<div class="panel">
+    <h2>Paste codes</h2>
+    <p>Each line is one professor: <code>P101|Mon,Wed|09:00|17:00</code> — id, available days, start, end. Blank days means any day.</p>
+    <form method="post" action="/availability">
+      <textarea name="codes" rows="8" placeholder="P101|Mon,Wed|09:00|17:00">${escapeHtml(codes)}</textarea>
+      <div class="form-actions"><button class="btn btn-primary">Check codes</button></div>
+    </form>
+  </div>`;
+
+  body += `<div class="panel">
+    <h2>Current availability</h2>
+    <table class="table">
+      <thead><tr><th>Id</th><th>Professor</th><th>Available days</th><th>Window</th><th>Max</th></tr></thead>
+      <tbody>
+        ${data.professorList
+          .map(
+            (professor) => `<tr>
+              <td>${escapeHtml(professor.id)}</td>
+              <td><strong>${escapeHtml(professor.name)}</strong></td>
+              <td>${escapeHtml(daysText(professor.availability_days))}</td>
+              <td>${escapeHtml(formatWindow(professor.availability_start, professor.availability_end))}</td>
+              <td>${professor.max_sections || "—"}</td>
+            </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>
+    <p class="muted">Blank days means any day. These are hard limits the solver will obey.</p>
+  </div>`;
+
+  return shell({ ...ctx, title: "Availability codes", active: "availability" }, body);
+}
+
+export function availabilityConfirmPage(ctx, { codes, updates, warnings = [] }) {
+  let body = pageHead(
+    "Check availability",
+    "These changes will be written to the professor files.",
+    `<a class="btn" href="/availability">Back</a>`
+  );
+
+  if (warnings.length > 0) {
+    body += `<div class="banner banner-warn">${warnings
+      .map((warning) => escapeHtml(warning))
+      .join("<br>")}</div>`;
+  }
+
+  body += `<div class="panel">
+    <h2>${updates.length} professor(s) will change</h2>
+    <table class="table">
+      <thead><tr><th>Professor</th><th>Now</th><th>After</th></tr></thead>
+      <tbody>
+        ${updates
+          .map(
+            (update) => `<tr>
+              <td><strong>${escapeHtml(update.professor.name)}</strong><div class="hint">${escapeHtml(
+                update.professor.id
+              )}</div></td>
+              <td>${escapeHtml(daysText(update.professor.availability_days))}<div class="hint">${escapeHtml(
+                formatWindow(update.professor.availability_start, update.professor.availability_end)
+              )}</div></td>
+              <td>${escapeHtml(daysText(update.days))}<div class="hint">${escapeHtml(
+                formatWindow(update.start, update.end)
+              )}</div></td>
+            </tr>`
+          )
+          .join("")}
+      </tbody>
+    </table>
+  </div>
+  <div class="actions">
+    <form method="post" action="/availability/apply">
+      <textarea name="codes" hidden>${escapeHtml(codes)}</textarea>
+      <button class="btn btn-primary">Apply to ${updates.length} professor(s)</button>
+    </form>
+    <a class="btn btn-ghost" href="/availability">Cancel</a>
+  </div>`;
+
+  return shell({ ...ctx, title: "Check availability", active: "availability" }, body);
 }
 
 export function schedulesPage(ctx, rows) {
@@ -1100,7 +1205,10 @@ export function professorDetailPage(ctx) {
 
   const bands = [];
   if (professor.availability_start && professor.availability_end) {
-    for (const day of data.grid.days) {
+    const days = professor.availability_days.length
+      ? professor.availability_days.filter((day) => data.grid.days.includes(day))
+      : data.grid.days;
+    for (const day of days) {
       bands.push({ day, start: professor.availability_start, end: professor.availability_end, kind: "availability" });
     }
   }
@@ -1124,7 +1232,7 @@ export function professorDetailPage(ctx) {
   </div>`;
 
   body += `<div class="legend">
-    <span class="legend-item"><span class="swatch swatch-availability"></span> available ${formatWindow(professor.availability_start, professor.availability_end)}</span>
+    <span class="legend-item"><span class="swatch swatch-availability"></span> available ${escapeHtml(daysText(professor.availability_days))} ${formatWindow(professor.availability_start, professor.availability_end)}</span>
     <span class="legend-item"><span class="swatch swatch-preferred"></span> preferred ${formatWindow(professor.preferred_start, professor.preferred_end)}</span>
     <span class="legend-item"><span class="swatch swatch-warn"></span> outside preferred hours</span>
   </div>`;
@@ -1567,7 +1675,7 @@ export function helpPage(ctx) {
     <div class="panel">
       <h2>4 · Publish and share</h2>
       <p><strong>Publish</strong> writes the published timetable to <code>schedule.csv</code>, saves a snapshot, builds the static reader site and pushes it to git. A checklist warns about anything worth fixing first; warnings never stop you.</p>
-      <p><strong>Reader site</strong> rebuilds <code>index.html</code>, <code>schedule.html</code> and <code>assets/site.css</code> without pushing. Readers open those files; there is no login and nothing to install.</p>
+      <p><strong>Reader site</strong> rebuilds <code>index.html</code>, <code>schedule.html</code>, <code>availability.html</code> and <code>assets/</code> without pushing. Readers can search, tick classes to build their own week, copy a link, download a calendar file and print. Professors can open <code>availability.html</code> to produce a code for you to paste back in.</p>
       <p class="muted">GitHub Pages only needs to be enabled once: repository Settings → Pages → Deploy from branch → <code>main</code> / root.</p>
     </div>
     <div class="panel">
@@ -1592,7 +1700,9 @@ export function helpPage(ctx) {
           <tr><td><code>schedule.csv</code></td><td>The published schedule</td></tr>
           <tr><td><code>index.html</code></td><td>The published reader site</td></tr>
           <tr><td><code>schedule.html</code></td><td>The same reader site, so old links keep working</td></tr>
+          <tr><td><code>availability.html</code></td><td>The no-login availability form for professors</td></tr>
           <tr><td><code>assets/site.css</code></td><td>Styles for the reader site</td></tr>
+          <tr><td><code>assets/site.js</code></td><td>Search, personal builder and calendar download</td></tr>
         </tbody>
       </table>
     </div>
@@ -1644,4 +1754,31 @@ export function errorPage(ctx, message) {
     `<div class="banner banner-err"><pre>${escapeHtml(message)}</pre></div>` +
     `<a class="btn" href="/timetable">Back to timetable</a>`;
   return shell({ ...ctx, title: "Error", active: "" }, body);
+}
+
+export function loginPage({ next = "/timetable", error = "" } = {}) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Class Scheduler</title>
+<link rel="stylesheet" href="/web/app.css">
+</head>
+<body class="login-page">
+<main class="login-card">
+  <p class="eyebrow">Class Scheduler</p>
+  <h1>Registrar sign in</h1>
+  <p class="sub">This app is reachable on your network, so editing asks for the registrar password.</p>
+  ${error ? `<div class="banner banner-err">${escapeHtml(error)}</div>` : ""}
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="${escapeHtml(next)}">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" autofocus required>
+    <button class="btn btn-primary btn-lg">Sign in</button>
+  </form>
+  <p class="muted">Readers do not need this. <a href="/index.html">Open the published timetable</a>.</p>
+</main>
+</body>
+</html>`;
 }

@@ -35,15 +35,17 @@ actually used.
 The sidebar is the flow, in four numbered steps:
 
 1. **Data** — add sections, professors, subjects, and rooms. Type them in, or
-   import a CSV from a spreadsheet. Set the teaching grid (days and hours).
+   import a CSV from a spreadsheet. Set the teaching grid (days and hours), and
+   paste back any availability codes professors send you.
 2. **Generate** — the solver runs in the server and takes up to ~5 seconds.
    Locked classes stay put; everything else is placed around them.
 3. **Review** — save the result as a **draft**, inspect it, click classes to
    lock them, and regenerate. Named **versions** are checkpoints you can
    restore.
-4. **Publish and share** — publish the draft: it writes `schedule.csv`, builds
-   the static reader site (`index.html`, `schedule.html`, `assets/site.css`),
-   commits those files and pushes. Readers need no login and no server.
+4. **Publish and share** - publish the draft: it writes `schedule.csv`, builds
+   the static reader site (`index.html`, `schedule.html`, `availability.html`,
+   `assets/`), commits those files and pushes. Readers need no login and no
+   server.
 
 A generated preview lives only in the server's memory. Press **Save as draft**
 to write it to `data/drafts/current.csv`; nothing becomes visible to readers
@@ -91,7 +93,7 @@ Hard constraints (it never breaks these):
 | Room clash | Two sections cannot share a room at the same time |
 | Instructor clash | One person cannot teach two sections at once |
 | Course clash | Two sections of the same course cannot run at the same time |
-| Availability | A section must fit inside its professor's available hours |
+| Availability | A section must fit inside its professor's available days and hours |
 | Section limit | A professor never gets more than `max_sections` |
 
 Soft preferences (it tries, but can't always succeed):
@@ -118,8 +120,9 @@ every remaining slot clashing with something else).
 | `validate.js` | Rules that decide whether a form may be saved |
 | `import.js` | Parsing, merging and diffing an imported CSV |
 | `backup.js` | The one-file backup and its restore |
-| `site.js` | Builds the static reader site (`index.html`, CSS) |
+| `site.js` | Builds the static reader site (`index.html`, CSS, JS) |
 | `publish.js` | Pre-flight checks, git commands and the Pages address |
+| `availability.js` | Parses the codes professors send and saves them |
 | `upload.js` | Reading a file out of a form |
 | `test.js` | The checks behind `npm test` |
 | `web/app.css` | Styling for the app shell |
@@ -129,7 +132,9 @@ every remaining slot clashing with something else).
 | `schedule.csv` | The published schedule |
 | `index.html` | The published reader site |
 | `schedule.html` | The same reader site, so old links keep working |
+| `availability.html` | The no-login availability form for professors |
 | `assets/site.css` | Styles for the reader site |
+| `assets/site.js` | Search, personal builder and calendar download |
 
 The app writes each CSV safely: a temporary file is written first, the previous
 version is kept as `.bak`, and only then does it replace the original.
@@ -198,14 +203,16 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Twenty-one checks, no framework: the data folder is complete, every section
+Twenty-four checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
-without breaking a hard constraint, a locked section stays pinned, the forms
-refuse broken input, CSV survives commas and quotes, an import changes nothing
-until it is applied, a backup restores exactly what it captured, a version
-round-trips through its index, the reader site is static and complete, the
-pre-flight checklist blocks only a missing draft, and every page answers. It
-never writes to the repo, so it is safe to run at any time.
+without breaking a hard constraint, a locked section stays pinned, a professor's
+available days are enforced, availability codes round-trip, the forms refuse
+broken input, CSV survives commas and quotes, an import changes nothing until
+it is applied, a backup restores exactly what it captured, a version round-trips
+through its index, the reader site is static and complete, the pre-flight
+checklist blocks only a missing draft, every page answers, and the network
+password protects editing while the published timetable stays public. It never
+writes to the repo, so it is safe to run at any time.
 
 ---
 
@@ -255,6 +262,7 @@ One row per class meeting.
 | `preferred_days` | `Mon,Wed,Fri` | Soft preference |
 | `preferred_start` | `08:00` | Soft preference |
 | `preferred_end` | `16:00` | Soft preference |
+| `availability_days` | `Mon,Wed` | Hard limit; blank = any day |
 | `availability_start` | `07:00` | Hard limit |
 | `availability_end` | `20:00` | Hard limit |
 | `max_sections` | `4` | Hard limit; blank = no limit |
@@ -290,6 +298,7 @@ node server.js --no-browser       # do not open the browser
 node server.js --budget 10000     # give the solver 10 seconds per generate
 node server.js --data data-demo   # use another data folder (see below)
 node server.js --lan              # listen on 0.0.0.0 (other devices on your network)
+node server.js --lan --password "our-term-2026"   # choose the network password
 ```
 
 `--data <folder>` points the app at a different data folder and keeps the
@@ -297,8 +306,13 @@ schedule it produces **inside that folder**, so a demo run can never overwrite
 your real `schedule.csv`. Copy `data/` somewhere, run with `--data`, and the two
 sets stay independent.
 
-`--lan` exposes the app to your local network. It has no login, so only use it
-on a network you trust.
+`--lan` exposes the app to your local network. The editing pages then ask for
+one password; readers still open the published timetable with no login. If you
+do not pass `--password` (or set `SCHEDULER_PASSWORD`), the server prints a
+random one when it starts. Sessions last 12 hours and are kept in memory, so
+restarting the server signs everyone out. The connection is plain HTTP, so use
+this on a network you trust — the password stops accidents and casual visitors,
+not a determined attacker.
 
 ---
 
@@ -347,12 +361,30 @@ reason for each one.
 1. Writes `schedule.csv` — the published timetable.
 2. Saves a snapshot under `data/schedules/` and marks it current.
 3. Writes the reader site: `index.html`, `schedule.html` (the same page, so old
-   links keep working) and `assets/site.css`.
+   links keep working), `availability.html` and `assets/`.
 4. Stages only those files, commits them, and pushes `main`.
 
-The reader site is plain HTML and CSS: the timetable grid, all classes, a view
-by professor and a view by room. It has no login, no scripts and no server, so
-it works on GitHub Pages, on a USB stick, or by double-clicking.
+The reader site is plain HTML, CSS and a little JavaScript: the timetable grid,
+all classes, a view by professor and a view by room. Readers can search the
+class list, tick classes to build a personal week, copy a shareable link,
+download a `.ics` calendar file and print just their own timetable. It has no
+login and no server, so it works on GitHub Pages, on a USB stick, or by
+double-clicking.
+
+### Professor availability
+
+`availability.html` is a second public page. A professor picks their name, ticks
+the days they can teach, chooses a window, and gets a code like:
+
+```
+P101|Mon,Wed|09:00|17:00
+```
+
+They send that line to the registrar, who opens **Availability codes** (step 1),
+pastes one or more lines, checks the before/after preview, and applies them. The
+professor files then carry `availability_days` and the window; the next generate
+treats both as hard limits. The page saves nothing itself, so there is no login
+and no student data anywhere.
 
 ### Pre-flight checklist
 
@@ -377,7 +409,7 @@ that work without prompting. The page shows every command and its output. If
 the push cannot finish, run the three commands shown on the page by hand:
 
 ```powershell
-git add -- schedule.csv index.html schedule.html assets data/schedules
+git add -- schedule.csv index.html schedule.html availability.html assets data/schedules
 git commit -m "Publish Fall 2026 — 2026-09-01"
 git push origin main
 ```
@@ -394,9 +426,10 @@ timetable.
 
 ### Reader site without git
 
-**Reader site** (also step 4) rebuilds `index.html`, `schedule.html` and
-`assets/site.css` from the published schedule without committing or pushing.
-Useful for checking the result locally, or copying the files to a USB stick.
+**Reader site** (also step 4) rebuilds `index.html`, `schedule.html`,
+`availability.html` and `assets/` from the published schedule without committing
+or pushing. Useful for checking the result locally, or copying the files to a USB
+stick.
 
 ---
 
