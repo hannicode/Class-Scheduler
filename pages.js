@@ -1659,6 +1659,7 @@ export function helpPage(ctx) {
       <h2>1 · Data</h2>
       <p>Add <strong>rooms</strong>, <strong>professors</strong>, <strong>subjects</strong> and <strong>sections</strong>. A section's instructor must match a professor's name; its course id must match a subject id.</p>
       <p>Already have a spreadsheet? Use <a href="/import">Import</a>: upload or paste the CSV and see what changes before anything is written. <strong>Merge</strong> keeps rows your file does not mention; <strong>Replace</strong> makes the file the whole list.</p>
+      <p>Professors can open the published <code>availability.html</code> form and send you a code. Paste it under <a href="/availability">Availability codes</a> to update their available days and hours.</p>
       <p class="muted">Blank duration or capacity on a section falls back to the subject default.</p>
     </div>
     <div class="panel">
@@ -1677,6 +1678,11 @@ export function helpPage(ctx) {
       <p><strong>Publish</strong> writes the published timetable to <code>schedule.csv</code>, saves a snapshot, builds the static reader site and pushes it to git. A checklist warns about anything worth fixing first; warnings never stop you.</p>
       <p><strong>Reader site</strong> rebuilds <code>index.html</code>, <code>schedule.html</code>, <code>availability.html</code> and <code>assets/</code> without pushing. Readers can search, tick classes to build their own week, copy a link, download a calendar file and print. Professors can open <code>availability.html</code> to produce a code for you to paste back in.</p>
       <p class="muted">GitHub Pages only needs to be enabled once: repository Settings → Pages → Deploy from branch → <code>main</code> / root.</p>
+    </div>
+    <div class="panel">
+      <h2>Running on your network</h2>
+      <p>Start with <code>node server.js --lan</code> to let other devices on your network open the app. Editing then asks for one registrar password; readers still open the published timetable without it.</p>
+      <p class="muted">Choose the password with <code>--password "..."</code> or the <code>SCHEDULER_PASSWORD</code> environment variable. Otherwise the server prints a random one when it starts. Sessions end when the server restarts.</p>
     </div>
     <div class="panel">
       <h2>Backups</h2>
