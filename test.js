@@ -29,8 +29,11 @@ import { startServer } from "./server.js";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(ROOT, "data");
+const FIXTURE_DIR = path.join(ROOT, "test-fixtures", "sample");
 
-const data = loadData({ dataDir: DATA_DIR, outDir: ROOT });
+// The sample fixture keeps the solver and publishing checks meaningful while
+// the real data folder starts empty for a fresh install.
+const data = loadData({ dataDir: FIXTURE_DIR, outDir: ROOT });
 
 // ---------------------------------------------------------------------------
 // A tiny runner
@@ -60,13 +63,23 @@ function conflicts(a, b) {
 // Data
 // ---------------------------------------------------------------------------
 
-test("the data folder is complete", () => {
+test("the sample fixture is complete", () => {
   assert.ok(data.sections.length > 0, "no sections");
   assert.ok(data.professorList.length > 0, "no professors");
   assert.ok(data.subjectList.length > 0, "no subjects");
   assert.ok(data.rooms.length > 0, "no rooms");
   assert.ok(data.grid.days.length > 0, "the grid has no days");
   assert.ok(data.settings.school_name !== "", "settings.csv has no school name");
+});
+
+test("the real data folder starts empty", () => {
+  const fresh = loadData({ dataDir: DATA_DIR, outDir: ROOT });
+  assert.equal(fresh.sections.length, 0, "sections.csv still has sample sections");
+  assert.equal(fresh.professorList.length, 0, "professors/ still has sample professors");
+  assert.equal(fresh.subjectList.length, 0, "subjects/ still has sample subjects");
+  assert.equal(fresh.rooms.length, 0, "rooms.csv still has sample rooms");
+  assert.ok(fresh.grid.days.length > 0, "grid.csv should still provide the teaching days");
+  assert.ok(fresh.settings.school_name !== "", "settings.csv should keep the school name");
 });
 
 test("every section points at a real professor and subject", () => {
@@ -319,7 +332,7 @@ async function makeTempWorkspace() {
   const os = await import("node:os");
   const fs = await import("node:fs");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "class-scheduler-test-"));
-  fs.cpSync(DATA_DIR, dir, { recursive: true });
+  fs.cpSync(FIXTURE_DIR, dir, { recursive: true });
   return dir;
 }
 
@@ -567,13 +580,9 @@ test("the Pages address is derived from a GitHub remote", () => {
   assert.equal(pagesUrl("https://gitlab.com/a/b.git"), "", "a non-GitHub remote got a Pages URL");
 });
 
-test("the reader site is static and complete", () => {
-  const saved = readSavedSchedule(ROOT);
-  assert.ok(saved, "schedule.csv is missing, so there is nothing to publish");
-
+test("the reader site starts empty and includes the setup tab", () => {
   const site = buildSite({
     data,
-    placements: saved.placements,
     generatedAt: new Date("2026-09-01T10:00:00Z"),
   });
 
@@ -585,19 +594,73 @@ test("the reader site is static and complete", () => {
     "schedule.html",
   ]);
   const index = site["index.html"];
+  const js = site["assets/site.js"];
   assert.ok(index.includes(data.settings.school_name), "the site lost the school name");
   assert.ok(index.includes(data.settings.term_label), "the site lost the term");
   assert.ok(index.includes("By professor"), "the site has no professor view");
   assert.ok(index.includes("By room"), "the site has no room view");
   assert.ok(index.includes('id="class-search"'), "the site has no search box");
   assert.ok(index.includes('id="mine-grid"'), "the site has no personal timetable");
-  assert.ok(index.includes("window.SCHEDULE"), "the site has no class data for the builder");
-  assert.ok(!index.includes("<form"), "the reader site contains a form");
+  assert.ok(index.includes('id="manage-data"'), "the site has no Manage Data view");
+  assert.ok(index.includes('id="professor-form"'), "there is no professor form");
+  assert.ok(index.includes('id="subject-form"'), "there is no subject form");
+  assert.ok(index.includes('id="room-form"'), "there is no room form");
+  assert.ok(index.includes('id="assignment-form"'), "there is no class assignment form");
+  assert.ok(index.includes('id="export-data"'), "there is no JSON export");
+  assert.ok(index.includes('id="import-data"'), "there is no JSON import");
+  assert.ok(index.includes('id="reset-data"'), "there is no reset button");
+  assert.ok(!/window\.SCHEDULE\s*=/.test(index), "the reader site still embeds static class data");
+  assert.ok(!index.includes("MATH201"), "sample course data leaked into the page");
+  assert.ok(!index.includes("CS202"), "sample course data leaked into the page");
+  assert.ok(!index.includes("Dr. Amara Okafor"), "sample professor data leaked into the page");
+  assert.ok(js.includes("class-scheduler-data-v1"), "the site has no storage key");
+  assert.ok(js.includes("localStorage.setItem"), "the site does not save to localStorage");
+  assert.ok(js.includes("localStorage.getItem"), "the site does not read from localStorage");
+  assert.ok(js.includes("Conflict:"), "the site has no conflict warning");
+  assert.ok(js.includes("availability"), "the site does not check availability");
   assert.equal(site["schedule.html"], index, "the old link is not the same page");
   assert.ok(site["assets/site.css"].includes(".timetable"), "the site CSS is missing the grid");
-  assert.ok(site["assets/site.js"].includes("BEGIN:VCALENDAR"), "the site script cannot make a calendar");
+  assert.ok(js.includes("BEGIN:VCALENDAR"), "the site script cannot make a calendar");
   assert.ok(site["availability.html"].includes("Tell us when you can teach"), "the availability page is missing");
   assert.ok(site["availability.html"].includes("window.PROFESSORS"), "the availability page has no professor list");
+  assert.ok(site["availability.html"].includes('id="availability-empty"'), "the availability page has no empty state");
+  assert.ok(js.includes("normalizeData(JSON.parse(raw)).professors"), "the availability page ignores browser professors");
+});
+
+test("a published schedule seeds only a browser with no saved data", () => {
+  const placement = {
+    section_id: "SEED-1",
+    course_id: "CS101",
+    course_name: "Introduction to Computing",
+    instructor: "Dr. Ada Reyes",
+    room_id: "R101",
+    room_name: "Room 101",
+    day: "Mon",
+    start: 540,
+    end: 630,
+  };
+  const site = buildSite({
+    data,
+    placements: [placement],
+    generatedAt: new Date("2026-09-01T10:00:00Z"),
+  });
+  const index = site["index.html"];
+  const js = site["assets/site.js"];
+  const match = /window\.SCHEDULER_SEED = (.*?);<\/script>/.exec(index);
+  assert.ok(match, "a published schedule is not offered as a starting point");
+  const seed = JSON.parse(match[1]);
+  assert.equal(seed.professors.length, 1, "the seed lost its professor");
+  assert.equal(seed.subjects.length, 1, "the seed lost its subject");
+  assert.equal(seed.rooms.length, 1, "the seed lost its room");
+  assert.equal(seed.assignments.length, 1, "the seed lost its class");
+  assert.equal(seed.assignments[0].day, "Mon", "the seed lost the class day");
+  assert.equal(seed.assignments[0].start, "09:00", "the seed lost the class start");
+  assert.equal(seed.assignments[0].end, "10:30", "the seed lost the class end");
+  assert.ok(js.includes("window.SCHEDULER_SEED"), "the reader never reads the published seed");
+  assert.ok(js.includes("localStorage.setItem(STORAGE_KEY"), "the first visit is not saved to localStorage");
+
+  const emptySite = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  assert.ok(!emptySite["index.html"].includes("window.SCHEDULER_SEED"), "an empty install still ships a seed");
 });
 
 test("the reader site keeps page sections out of the timetable styles", () => {
@@ -613,6 +676,7 @@ test("the reader site keeps page sections out of the timetable styles", () => {
   const index = site["index.html"];
   const availability = site["availability.html"];
   const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
 
   assert.ok(index.includes('<section class="page-section"'), "the reader page did not use page-section");
   assert.ok(availability.includes('<section class="page-section"'), "the availability page did not use page-section");
@@ -622,10 +686,13 @@ test("the reader site keeps page sections out of the timetable styles", () => {
   assert.ok(!/^\.block\s*\{/m.test(css), "a bare .block rule leaked into the page");
   assert.ok(/\.narrow\s*\{[^}]*margin:\s*0 auto/.test(css), "the availability form is not centered");
 
-  const tables = index.match(/<table[\s\S]*?<\/table>/g) ?? [];
-  assert.ok(tables.length > 0, "the reader site has no tables");
-  for (const table of tables) {
-    assert.equal((table.match(/<thead>/g) ?? []).length, 1, "a table has more than one header row");
+  // The reader tables are built in the browser from localStorage, so the
+  // static page should stay empty and the script should make one header row.
+  assert.ok(!index.includes("<table"), "the reader page still has static class tables");
+  const tableLines = js.split("\n").filter((line) => line.includes('<table class="table">'));
+  assert.ok(tableLines.length > 0, "the reader script has no table markup");
+  for (const line of tableLines) {
+    assert.ok((line.match(/<thead>/g) ?? []).length <= 1, "a table has more than one header row");
   }
 });
 

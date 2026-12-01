@@ -7,8 +7,12 @@ professor's section limit. It also tries to keep classes inside the hours each
 professor prefers.
 
 Everything runs on your own machine. There are **no dependencies** — no
-`npm install`, no build step, no database. Your data lives in plain CSV files
-in the `data/` folder, so you can always open it in a text editor.
+`npm install`, no build step, no database. The admin app reads and writes plain
+CSV files in the `data/` folder, so you can always open them in a text editor.
+The published reader site is a separate, self-contained page: visitors add their
+own timetable data through its **Manage Data** tab, and it is saved in their
+browser's `localStorage`. A fresh copy of this repository starts with both sides
+empty — no sample college, professors, courses or rooms.
 
 ---
 
@@ -45,7 +49,8 @@ The sidebar is the flow, in four numbered steps:
 4. **Publish and share** - publish the draft: it writes `schedule.csv`, builds
    the static reader site (`index.html`, `schedule.html`, `availability.html`,
    `assets/`), commits those files and pushes. Readers need no login and no
-   server.
+   server. A published schedule is offered once as a starting point; readers
+   can then keep and edit their own copy in the browser.
 
 A generated preview lives only in the server's memory. Press **Save as draft**
 to write it to `data/drafts/current.csv`; nothing becomes visible to readers
@@ -125,6 +130,7 @@ every remaining slot clashing with something else).
 | `availability.js` | Parses the codes professors send and saves them |
 | `upload.js` | Reading a file out of a form |
 | `test.js` | The checks behind `npm test` |
+| `test-fixtures/sample/` | The realistic sample department used only by the tests |
 | `web/app.css` | Styling for the app shell |
 | `data/` | Your data — this is the source of truth |
 | `data/drafts/` | Private working draft and locks (not committed) |
@@ -134,23 +140,82 @@ every remaining slot clashing with something else).
 | `schedule.html` | The same reader site, so old links keep working |
 | `availability.html` | The no-login availability form for professors |
 | `assets/site.css` | Styles for the reader site |
-| `assets/site.js` | Search, personal builder and calendar download |
+| `assets/site.js` | Tabs, search, personal builder, calendar, and the browser-local Manage Data editor |
 
 The app writes each CSV safely: a temporary file is written first, the previous
 version is kept as `.bak`, and only then does it replace the original.
 
 ---
 
-## The demo department
+## Starting empty
 
-The repo ships with a realistic sample: 12 subjects, 25 professors, 12 rooms and
-60 sections for a computing and mathematics department. It exists so the app and
-the timetable are never empty, and so you can see what a real term looks like
-before entering your own.
+The repository ships with an empty timetable: `data/sections.csv` and
+`data/rooms.csv` contain only their headers, and the `data/professors/` and
+`data/subjects/` folders are empty. The reader site therefore opens on a clean
+"No classes yet" state.
 
-To use your own data, replace the rows in `data/sections.csv`, `data/rooms.csv`
-and the files in `data/professors/` and `data/subjects/` — or delete the folders
-and add everything through the app. The sample stays available in git history.
+You can fill it in two ways:
+
+- **Admin app (CSV):** edit the files in `data/` directly, use **Data** in the
+  admin app, or import a spreadsheet. This is the source of truth for the
+  solver and for what gets published.
+- **Published reader site (browser):** open the **Manage Data** tab and add
+  professors, subjects, rooms and classes with the on-page forms. This data is
+  saved in `localStorage` in that browser only. It is never uploaded.
+
+If you publish a schedule, a browser that has never saved reader data will start
+from that published timetable. After that, its own saved copy wins. Use
+**Export JSON** to keep a backup, **Import JSON** to move a timetable to another
+browser, and **Reset / Clear All Data** to start over.
+
+The sample department used by the test suite now lives in
+`test-fixtures/sample/`, so you can still see a realistic term without shipping
+it to readers.
+
+---
+
+## Manage Data on the reader site
+
+The published page has six tabs: **Timetable**, **My timetable**, **All
+classes**, **By professor**, **By room** and **Manage Data**. Each has its own
+address (`#timetable`, `#my-timetable`, `#all-classes`, `#professors`,
+`#rooms`, `#manage-data`), so a shared or refreshed link reopens the same view.
+Timetable is the default.
+
+**Manage Data** contains four forms and four lists:
+
+| Form | Fields |
+| --- | --- |
+| Professor | name, available days, available time window |
+| Subject | course code, subject name, optional assigned professor |
+| Room | name or number, optional capacity |
+| Class | subject, professor, room, day, start and end time |
+
+Every row in each list has **Edit** and **Delete**. A class immediately appears
+in Timetable, All classes, By professor and By room. Delete asks for
+confirmation first.
+
+The forms refuse bad input instead of saving it:
+
+- a class whose end time is not after its start time;
+- a professor or room booked twice at overlapping times;
+- a class outside the professor's available days or time window;
+- duplicate professor names, course codes or room names.
+
+Two professors can still share a room only when their times do not overlap —
+that is exactly the room-clash check. Professors with no saved availability are
+treated as available at any time.
+
+### Export, import and reset
+
+**Export JSON** downloads a single backup file with all four lists. **Import
+JSON** replaces the browser's data after a confirmation. **Reset / Clear All
+Data** deletes everything saved in this browser; it does not touch any file on
+the server.
+
+The reader site never sends this data anywhere. Clearing your browser's site
+data, or using Reset, is the only way to lose it — so export a backup first if
+it matters.
 
 ---
 
@@ -366,14 +431,19 @@ reason for each one.
 4. Stages only those files, commits them, and pushes `main`.
 
 The reader site is plain HTML, CSS and a little JavaScript: the timetable grid,
-all classes, a view by professor and a view by room, shown as separate tabbed
-views rather than one long page. Each tab has its own address (`#timetable`,
-`#my-timetable`, `#all-classes`, `#professors`, `#rooms`), so a shared or
-refreshed link opens the same view, with Timetable as the default. Readers can
-search the class list, tick classes to build a personal week, copy a shareable
-link, download a `.ics` calendar file and print just their own timetable. It has
-no login and no server, so it works on GitHub Pages, on a USB stick, or by
-double-clicking.
+all classes, a view by professor, a view by room and a **Manage Data** editor,
+shown as separate tabbed views rather than one long page. Each tab has its own
+address (`#timetable`, `#my-timetable`, `#all-classes`, `#professors`,
+`#rooms`, `#manage-data`), so a shared or refreshed link opens the same view,
+with Timetable as the default. Readers can search the class list, tick classes
+to build a personal week, copy a shareable link, download a `.ics` calendar file
+and print just their own timetable. It has no login and no server, so it works
+on GitHub Pages, on a USB stick, or by double-clicking.
+
+A published schedule is embedded once as a starting point. A browser that has
+never saved reader data adopts it and then keeps its own copy in `localStorage`.
+A fresh install with an empty `schedule.csv` ships no starting data at all, so
+readers see the empty state until they add something in **Manage Data**.
 
 ### Professor availability
 
@@ -383,6 +453,11 @@ the days they can teach, chooses a window, and gets a code like:
 ```
 P101|Mon,Wed|09:00|17:00
 ```
+
+With no professors saved in the browser and none in `data/`, the page shows an
+empty state and links back to **Manage Data** instead of an unusable form. When
+the browser has professors, it lists those first; otherwise it falls back to the
+professors embedded from the published CSV.
 
 They send that line to the registrar, who opens **Availability codes** (step 1),
 pastes one or more lines, checks the before/after preview, and applies them. The

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tell us when you can teach · Systems Plus College Foundation</title>
 <link rel="stylesheet" href="assets/site.css">
-<script>window.PROFESSORS = [{"id":"P101","name":"Dr. Amara Okafor","days":[],"start":"08:00","end":"18:00"},{"id":"P118","name":"Dr. Clara Bianchi","days":[],"start":"09:00","end":"21:00"},{"id":"P110","name":"Dr. Daniel Osei","days":[],"start":"","end":""},{"id":"P111","name":"Dr. Elena Petrova","days":[],"start":"07:00","end":"15:00"},{"id":"P107","name":"Dr. Fatima Al-Sayed","days":[],"start":"08:00","end":"18:00"},{"id":"P116","name":"Dr. Hannah Weiss","days":[],"start":"","end":""},{"id":"P102","name":"Dr. Ines Laurent","days":[],"start":"08:00","end":"17:00"},{"id":"P106","name":"Dr. Jonas Berg","days":[],"start":"09:00","end":"21:00"},{"id":"P112","name":"Dr. Kenji Watanabe","days":[],"start":"09:00","end":"21:00"},{"id":"P113","name":"Dr. Lucas Moreau","days":[],"start":"08:00","end":"18:00"},{"id":"P108","name":"Dr. Michael Chen","days":[],"start":"08:00","end":"17:00"},{"id":"P114","name":"Dr. Nadia Farouk","days":[],"start":"08:00","end":"17:00"},{"id":"P117","name":"Dr. Omar Saleh","days":[],"start":"07:00","end":"15:00"},{"id":"P105","name":"Dr. Priya Raman","days":[],"start":"07:00","end":"15:00"},{"id":"P115","name":"Dr. Ravi Menon","days":[],"start":"08:00","end":"20:00"},{"id":"P109","name":"Dr. Sara Haddad","days":[],"start":"08:00","end":"20:00"},{"id":"P104","name":"Dr. Tomas Ferreira","days":[],"start":"","end":""},{"id":"P103","name":"Dr. Wei Zhang","days":[],"start":"08:00","end":"20:00"},{"id":"P125","name":"Prof. Ahmed Bello","days":[],"start":"08:00","end":"17:00"},{"id":"P119","name":"Prof. Anil Kapoor","days":[],"start":"08:00","end":"18:00"},{"id":"P120","name":"Prof. Grace Mwangi","days":[],"start":"08:00","end":"17:00"},{"id":"P124","name":"Prof. Leila Rahimi","days":[],"start":"08:00","end":"20:00"},{"id":"P123","name":"Prof. Peter Novak","days":[],"start":"09:00","end":"21:00"},{"id":"P122","name":"Prof. Sofia Alvarez","days":[],"start":"07:00","end":"15:00"},{"id":"P121","name":"Prof. Yuki Tanaka","days":[],"start":"08:00","end":"20:00"}];</script>
+<script>window.PROFESSORS = [];</script>
 <script src="assets/site.js" defer></script>
 </head>
 <body>
@@ -18,11 +18,17 @@
 
   <section class="page-section">
     <div class="card narrow">
-      <form id="availability-form">
+      <div id="availability-empty" class="empty-state">
+        <strong>No professors yet.</strong>
+        <p>Add professors in Manage Data, or ask the registrar to publish a schedule, before sharing an availability form.</p>
+        <p><a href="index.html#manage-data">Open Manage Data</a></p>
+      </div>
+
+      <form id="availability-form" hidden>
         <div class="field">
           <label for="professor">Your name</label>
           <select id="professor" required>
-            <option value="P101">Dr. Amara Okafor (P101)</option><option value="P118">Dr. Clara Bianchi (P118)</option><option value="P110">Dr. Daniel Osei (P110)</option><option value="P111">Dr. Elena Petrova (P111)</option><option value="P107">Dr. Fatima Al-Sayed (P107)</option><option value="P116">Dr. Hannah Weiss (P116)</option><option value="P102">Dr. Ines Laurent (P102)</option><option value="P106">Dr. Jonas Berg (P106)</option><option value="P112">Dr. Kenji Watanabe (P112)</option><option value="P113">Dr. Lucas Moreau (P113)</option><option value="P108">Dr. Michael Chen (P108)</option><option value="P114">Dr. Nadia Farouk (P114)</option><option value="P117">Dr. Omar Saleh (P117)</option><option value="P105">Dr. Priya Raman (P105)</option><option value="P115">Dr. Ravi Menon (P115)</option><option value="P109">Dr. Sara Haddad (P109)</option><option value="P104">Dr. Tomas Ferreira (P104)</option><option value="P103">Dr. Wei Zhang (P103)</option><option value="P125">Prof. Ahmed Bello (P125)</option><option value="P119">Prof. Anil Kapoor (P119)</option><option value="P120">Prof. Grace Mwangi (P120)</option><option value="P124">Prof. Leila Rahimi (P124)</option><option value="P123">Prof. Peter Novak (P123)</option><option value="P122">Prof. Sofia Alvarez (P122)</option><option value="P121">Prof. Yuki Tanaka (P121)</option>
+
           </select>
         </div>
 
@@ -60,7 +66,7 @@
   <p><a href="index.html">Back to the timetable</a></p>
 
   <footer class="site-foot">
-    Published November 26, 2026 at 3:30 PM from Class Scheduler.
+    Published December 1, 2026 at 9:04 PM from Class Scheduler.
   </footer>
 </div>
 </body>
