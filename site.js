@@ -64,7 +64,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
   text-decoration: none;
 }
 .jump a:hover { border-color: var(--accent); color: var(--accent); }
-section.block { margin: 0 0 34px; }
+section.page-section { margin: 0 0 34px; }
 h2 {
   margin: 0 0 12px;
   font-size: 13px;
@@ -149,7 +149,7 @@ h3 { margin: 0 0 6px; font-size: 15px; }
 .muted { color: var(--muted); }
 .hint { color: var(--muted); font-size: 12px; }
 .error { color: #b91c1c; font-size: 13px; }
-.narrow { max-width: 620px; }
+.narrow { max-width: 620px; margin: 0 auto; }
 .field { margin: 0 0 16px; }
 .field > label, .field > legend { display: block; font-size: 13px; font-weight: 700; margin: 0 0 6px; }
 .field select, .field input[type="time"], .field textarea {
@@ -192,7 +192,7 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   .jump, .tools, .site-foot, .pick-cell { display: none; }
   .timetable { min-width: 0; }
   .table, .card { break-inside: avoid; }
-  section.block { break-inside: auto; }
+  section.page-section { break-inside: auto; }
   body.printing-mine .site-head .updated { display: none; }
   body.printing-mine #timetable,
   body.printing-mine #classes,
@@ -712,7 +712,7 @@ function availabilityPage(data, generatedAt) {
     <p class="updated">${escapeHtml(term || "Availability")} · no login, nothing is saved on this page</p>
   </header>
 
-  <section class="block">
+  <section class="page-section">
     <div class="card narrow">
       <form id="availability-form">
         <div class="field">
@@ -830,12 +830,12 @@ export function buildSite({ data, placements, generatedAt = new Date() }) {
 
   const body = rows.length === 0
     ? `<div class="empty">No classes have been published yet.</div>`
-    : `<section class="block" id="timetable">
+    : `<section class="page-section" id="timetable">
         <h2>Timetable</h2>
         <div class="card scroll-x">${timetableHtml(data.grid, rows, { colors })}</div>
       </section>
 
-      <section class="block" id="mine">
+      <section class="page-section" id="mine">
         <h2>My timetable</h2>
         <div class="card">
           <p id="mine-empty" class="muted">Tick classes under <a href="#classes">All classes</a> to build your own week.</p>
@@ -852,7 +852,7 @@ export function buildSite({ data, placements, generatedAt = new Date() }) {
         </div>
       </section>
 
-      <section class="block" id="classes">
+      <section class="page-section" id="classes">
         <h2>All classes</h2>
         <div class="tools">
           <input id="class-search" type="search" placeholder="Search course, section, instructor or room" autocomplete="off" aria-label="Search classes">
@@ -861,7 +861,7 @@ export function buildSite({ data, placements, generatedAt = new Date() }) {
         ${classTable(rows, { picker: true })}
       </section>
 
-      <section class="block" id="professors">
+      <section class="page-section" id="professors">
         <h2>By professor</h2>
         ${professors
           .map(
@@ -881,7 +881,7 @@ export function buildSite({ data, placements, generatedAt = new Date() }) {
         }
       </section>
 
-      <section class="block" id="rooms">
+      <section class="page-section" id="rooms">
         <h2>By room</h2>
         ${byRoom
           .map(

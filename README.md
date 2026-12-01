@@ -203,16 +203,17 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Twenty-four checks, no framework: the data folder is complete, every section
+Twenty-five checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse
 broken input, CSV survives commas and quotes, an import changes nothing until
 it is applied, a backup restores exactly what it captured, a version round-trips
-through its index, the reader site is static and complete, the pre-flight
-checklist blocks only a missing draft, every page answers, and the network
-password protects editing while the published timetable stays public. It never
-writes to the repo, so it is safe to run at any time.
+through its index, the reader site is static and complete, its page sections
+stay out of the timetable styles, the pre-flight checklist blocks only a missing
+draft, every page answers, and the network password protects editing while the
+published timetable stays public. It never writes to the repo, so it is safe to
+run at any time.
 
 ---
 

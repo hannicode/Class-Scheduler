@@ -600,6 +600,35 @@ test("the reader site is static and complete", () => {
   assert.ok(site["availability.html"].includes("window.PROFESSORS"), "the availability page has no professor list");
 });
 
+test("the reader site keeps page sections out of the timetable styles", () => {
+  const saved = readSavedSchedule(ROOT);
+  assert.ok(saved, "schedule.csv is missing, so there is nothing to publish");
+
+  const site = buildSite({
+    data,
+    placements: saved.placements,
+    generatedAt: new Date("2026-09-01T10:00:00Z"),
+  });
+
+  const index = site["index.html"];
+  const availability = site["availability.html"];
+  const css = site["assets/site.css"];
+
+  assert.ok(index.includes('<section class="page-section"'), "the reader page did not use page-section");
+  assert.ok(availability.includes('<section class="page-section"'), "the availability page did not use page-section");
+  assert.ok(!index.includes('<section class="block"'), "a page section still uses the timetable block class");
+  assert.ok(!availability.includes('<section class="block"'), "the availability form still uses the timetable block class");
+  assert.ok(css.includes(".timetable .block"), "the timetable block styles are not scoped");
+  assert.ok(!/^\.block\s*\{/m.test(css), "a bare .block rule leaked into the page");
+  assert.ok(/\.narrow\s*\{[^}]*margin:\s*0 auto/.test(css), "the availability form is not centered");
+
+  const tables = index.match(/<table[\s\S]*?<\/table>/g) ?? [];
+  assert.ok(tables.length > 0, "the reader site has no tables");
+  for (const table of tables) {
+    assert.equal((table.match(/<thead>/g) ?? []).length, 1, "a table has more than one header row");
+  }
+});
+
 test("pre-flight blocks without a draft and warns without git", () => {
   const empty = buildPreflight({ data, draft: null, git: { isRepo: false } });
   assert.equal(empty.blocked, true, "publishing without a draft was allowed");
