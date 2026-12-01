@@ -629,6 +629,45 @@ test("the reader site keeps page sections out of the timetable styles", () => {
   }
 });
 
+test("the reader site routes between tabbed views by hash", () => {
+  const saved = readSavedSchedule(ROOT);
+  assert.ok(saved, "schedule.csv is missing, so there is nothing to publish");
+
+  const site = buildSite({
+    data,
+    placements: saved.placements,
+    generatedAt: new Date("2026-09-01T10:00:00Z"),
+  });
+
+  const index = site["index.html"];
+  const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
+  const nav = index.match(/<nav class="jump"[\s\S]*?<\/nav>/);
+  assert.ok(nav, "the reader site has no view navigation");
+
+  for (const view of ["timetable", "my-timetable", "all-classes", "professors", "rooms"]) {
+    assert.ok(
+      nav[0].includes(`href="#${view}" data-view="${view}"`),
+      `the ${view} button is not routed`
+    );
+    assert.ok(
+      index.includes(`<section class="page-section" id="${view}">`),
+      `the ${view} view is missing`
+    );
+  }
+
+  assert.ok(!index.includes('id="mine"'), "the old mine view id remains");
+  assert.ok(!index.includes('id="classes"'), "the old classes view id remains");
+  assert.ok(css.includes("body.tabs-ready .page-section.is-active"), "the active view has no style");
+  assert.ok(css.includes(".jump a.active"), "the active button has no style");
+  assert.ok(js.includes("function initTabs()"), "the tab router is missing");
+  assert.ok(js.includes('window.addEventListener("hashchange"'), "the router ignores hash changes");
+  assert.ok(
+    js.includes('return sectionsById[wanted] ? wanted : "timetable"'),
+    "Timetable is not the default view"
+  );
+});
+
 test("pre-flight blocks without a draft and warns without git", () => {
   const empty = buildPreflight({ data, draft: null, git: { isRepo: false } });
   assert.equal(empty.blocked, true, "publishing without a draft was allowed");

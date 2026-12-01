@@ -79,6 +79,24 @@ h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
   text-decoration: none;
 }
 .jump a:hover { border-color: var(--accent); color: var(--accent); }
+.jump a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.jump a.active:hover { color: #fff; }
+.tab-count {
+  display: inline-block;
+  min-width: 17px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(67, 56, 202, .12);
+  color: var(--accent);
+  font-size: 10px;
+  line-height: 17px;
+  text-align: center;
+}
+.jump a.active .tab-count { background: rgba(255, 255, 255, .22); color: #fff; }
+.tab-count[hidden] { display: none; }
+body.tabs-ready .page-section { display: none; }
+body.tabs-ready .page-section.is-active { display: block; }
 section.page-section { margin: 0 0 34px; }
 h2 {
   margin: 0 0 12px;
@@ -210,7 +228,7 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   section.page-section { break-inside: auto; }
   body.printing-mine .site-head .updated { display: none; }
   body.printing-mine #timetable,
-  body.printing-mine #classes,
+  body.printing-mine #all-classes,
   body.printing-mine #professors,
   body.printing-mine #rooms { display: none; }
 }

@@ -64,6 +64,24 @@ h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
   text-decoration: none;
 }
 .jump a:hover { border-color: var(--accent); color: var(--accent); }
+.jump a.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.jump a.active:hover { color: #fff; }
+.tab-count {
+  display: inline-block;
+  min-width: 17px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(67, 56, 202, .12);
+  color: var(--accent);
+  font-size: 10px;
+  line-height: 17px;
+  text-align: center;
+}
+.jump a.active .tab-count { background: rgba(255, 255, 255, .22); color: #fff; }
+.tab-count[hidden] { display: none; }
+body.tabs-ready .page-section { display: none; }
+body.tabs-ready .page-section.is-active { display: block; }
 section.page-section { margin: 0 0 34px; }
 h2 {
   margin: 0 0 12px;
@@ -195,7 +213,7 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   section.page-section { break-inside: auto; }
   body.printing-mine .site-head .updated { display: none; }
   body.printing-mine #timetable,
-  body.printing-mine #classes,
+  body.printing-mine #all-classes,
   body.printing-mine #professors,
   body.printing-mine #rooms { display: none; }
 }
@@ -313,6 +331,86 @@ const SITE_JS = `
     return parts.join("\\r\\n");
   }
 
+  function initTabs() {
+    var nav = document.querySelector(".jump");
+    if (!nav) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll("a[data-view]"));
+    var sections = Array.prototype.slice.call(document.querySelectorAll(".page-section"));
+    if (links.length === 0 || sections.length === 0) return;
+
+    var sectionsById = {};
+    sections.forEach(function (section) {
+      if (section.id) sectionsById[section.id] = section;
+    });
+
+    var aliases = { mine: "my-timetable", classes: "all-classes" };
+
+    function normalize(value) {
+      var id = String(value || "").replace(/^#/, "");
+      return aliases[id] || id;
+    }
+
+    function viewId() {
+      var wanted = normalize(window.location.hash);
+      return sectionsById[wanted] ? wanted : "timetable";
+    }
+
+    function show(id) {
+      var active = sectionsById[id] ? id : "timetable";
+      sections.forEach(function (section) {
+        section.classList.toggle("is-active", section.id === active);
+      });
+      links.forEach(function (link) {
+        var on = link.getAttribute("data-view") === active;
+        link.classList.toggle("active", on);
+        if (on) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+    }
+
+    function syncHash(id) {
+      var next = "#" + id;
+      if (window.location.hash === next) return;
+      try { window.history.replaceState(null, "", next); } catch (error) { /* file:// */ }
+    }
+
+    function activate(id) {
+      var active = sectionsById[id] ? id : "timetable";
+      show(active);
+      if (normalize(window.location.hash) === active) syncHash(active);
+      else window.location.hash = active;
+      window.scrollTo(0, 0);
+    }
+
+    links.forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        activate(link.getAttribute("data-view"));
+      });
+    });
+
+    window.addEventListener("hashchange", function () {
+      var active = viewId();
+      show(active);
+      syncHash(active);
+      window.scrollTo(0, 0);
+    });
+
+    function resetTop() {
+      window.scrollTo(0, 0);
+      if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(function () { window.scrollTo(0, 0); });
+      }
+    }
+
+    var initial = viewId();
+    show(initial);
+    document.body.classList.add("tabs-ready");
+    if (window.location.hash) syncHash(initial);
+    resetTop();
+    window.addEventListener("load", resetTop);
+  }
+
   function initReader(schedule) {
     var classes = schedule.classes || [];
     var grid = schedule.grid || {};
@@ -331,6 +429,7 @@ const SITE_JS = `
     var clearButton = document.getElementById("clear-mine");
     var search = document.getElementById("class-search");
     var searchCount = document.getElementById("search-count");
+    var mineCount = document.getElementById("mine-count");
     if (!gridBox) return;
 
     try {
@@ -353,7 +452,7 @@ const SITE_JS = `
       url.hash = "";
       var ids = Array.from(selected);
       if (ids.length > 0) url.searchParams.set("sections", ids.join(","));
-      url.hash = "mine";
+      url.hash = "my-timetable";
       return url.href;
     }
 
@@ -454,6 +553,10 @@ const SITE_JS = `
       var list = selectedClasses();
       if (empty) empty.hidden = list.length > 0;
       if (body) body.hidden = list.length === 0;
+      if (mineCount) {
+        mineCount.textContent = String(list.length);
+        mineCount.hidden = list.length === 0;
+      }
       if (gridBox) {
         gridBox.textContent = "";
         if (list.length > 0) gridBox.appendChild(buildGrid(list));
@@ -464,7 +567,7 @@ const SITE_JS = `
     function filterRows() {
       if (!search) return;
       var term = (search.value || "").trim().toLowerCase();
-      var rows = document.querySelectorAll("#classes tbody tr");
+      var rows = document.querySelectorAll("#all-classes tbody tr");
       var shown = 0;
       Array.prototype.forEach.call(rows, function (row) {
         var match = term === "" || row.textContent.toLowerCase().indexOf(term) >= 0;
@@ -670,6 +773,7 @@ const SITE_JS = `
     });
   }
 
+  initTabs();
   var schedule = window.SCHEDULE;
   if (schedule) initReader(schedule);
   var professors = window.PROFESSORS;
@@ -835,10 +939,10 @@ export function buildSite({ data, placements, generatedAt = new Date() }) {
         <div class="card scroll-x">${timetableHtml(data.grid, rows, { colors })}</div>
       </section>
 
-      <section class="page-section" id="mine">
+      <section class="page-section" id="my-timetable">
         <h2>My timetable</h2>
         <div class="card">
-          <p id="mine-empty" class="muted">Tick classes under <a href="#classes">All classes</a> to build your own week.</p>
+          <p id="mine-empty" class="muted">Tick classes under <a href="#all-classes">All classes</a> to build your own week.</p>
           <div id="mine-body" hidden>
             <div class="tools">
               <button type="button" class="btn" id="copy-link">Copy link</button>
@@ -852,7 +956,7 @@ export function buildSite({ data, placements, generatedAt = new Date() }) {
         </div>
       </section>
 
-      <section class="page-section" id="classes">
+      <section class="page-section" id="all-classes">
         <h2>All classes</h2>
         <div class="tools">
           <input id="class-search" type="search" placeholder="Search course, section, instructor or room" autocomplete="off" aria-label="Search classes">
@@ -911,12 +1015,12 @@ export function buildSite({ data, placements, generatedAt = new Date() }) {
     <p class="updated">Updated ${escapeHtml(updated)} · ${escapeHtml(summary)}</p>
   </header>
 
-  <nav class="jump">
-    <a href="#timetable">Timetable</a>
-    <a href="#mine">My timetable</a>
-    <a href="#classes">All classes</a>
-    <a href="#professors">By professor</a>
-    <a href="#rooms">By room</a>
+  <nav class="jump" aria-label="Timetable views">
+    <a href="#timetable" data-view="timetable">Timetable</a>
+    <a href="#my-timetable" data-view="my-timetable">My timetable<span id="mine-count" class="tab-count" hidden></span></a>
+    <a href="#all-classes" data-view="all-classes">All classes</a>
+    <a href="#professors" data-view="professors">By professor</a>
+    <a href="#rooms" data-view="rooms">By room</a>
   </nav>
 
   ${body}

@@ -36,6 +36,86 @@
     return parts.join("\r\n");
   }
 
+  function initTabs() {
+    var nav = document.querySelector(".jump");
+    if (!nav) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll("a[data-view]"));
+    var sections = Array.prototype.slice.call(document.querySelectorAll(".page-section"));
+    if (links.length === 0 || sections.length === 0) return;
+
+    var sectionsById = {};
+    sections.forEach(function (section) {
+      if (section.id) sectionsById[section.id] = section;
+    });
+
+    var aliases = { mine: "my-timetable", classes: "all-classes" };
+
+    function normalize(value) {
+      var id = String(value || "").replace(/^#/, "");
+      return aliases[id] || id;
+    }
+
+    function viewId() {
+      var wanted = normalize(window.location.hash);
+      return sectionsById[wanted] ? wanted : "timetable";
+    }
+
+    function show(id) {
+      var active = sectionsById[id] ? id : "timetable";
+      sections.forEach(function (section) {
+        section.classList.toggle("is-active", section.id === active);
+      });
+      links.forEach(function (link) {
+        var on = link.getAttribute("data-view") === active;
+        link.classList.toggle("active", on);
+        if (on) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+    }
+
+    function syncHash(id) {
+      var next = "#" + id;
+      if (window.location.hash === next) return;
+      try { window.history.replaceState(null, "", next); } catch (error) { /* file:// */ }
+    }
+
+    function activate(id) {
+      var active = sectionsById[id] ? id : "timetable";
+      show(active);
+      if (normalize(window.location.hash) === active) syncHash(active);
+      else window.location.hash = active;
+      window.scrollTo(0, 0);
+    }
+
+    links.forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        activate(link.getAttribute("data-view"));
+      });
+    });
+
+    window.addEventListener("hashchange", function () {
+      var active = viewId();
+      show(active);
+      syncHash(active);
+      window.scrollTo(0, 0);
+    });
+
+    function resetTop() {
+      window.scrollTo(0, 0);
+      if (window.requestAnimationFrame) {
+        window.requestAnimationFrame(function () { window.scrollTo(0, 0); });
+      }
+    }
+
+    var initial = viewId();
+    show(initial);
+    document.body.classList.add("tabs-ready");
+    if (window.location.hash) syncHash(initial);
+    resetTop();
+    window.addEventListener("load", resetTop);
+  }
+
   function initReader(schedule) {
     var classes = schedule.classes || [];
     var grid = schedule.grid || {};
@@ -54,6 +134,7 @@
     var clearButton = document.getElementById("clear-mine");
     var search = document.getElementById("class-search");
     var searchCount = document.getElementById("search-count");
+    var mineCount = document.getElementById("mine-count");
     if (!gridBox) return;
 
     try {
@@ -76,7 +157,7 @@
       url.hash = "";
       var ids = Array.from(selected);
       if (ids.length > 0) url.searchParams.set("sections", ids.join(","));
-      url.hash = "mine";
+      url.hash = "my-timetable";
       return url.href;
     }
 
@@ -177,6 +258,10 @@
       var list = selectedClasses();
       if (empty) empty.hidden = list.length > 0;
       if (body) body.hidden = list.length === 0;
+      if (mineCount) {
+        mineCount.textContent = String(list.length);
+        mineCount.hidden = list.length === 0;
+      }
       if (gridBox) {
         gridBox.textContent = "";
         if (list.length > 0) gridBox.appendChild(buildGrid(list));
@@ -187,7 +272,7 @@
     function filterRows() {
       if (!search) return;
       var term = (search.value || "").trim().toLowerCase();
-      var rows = document.querySelectorAll("#classes tbody tr");
+      var rows = document.querySelectorAll("#all-classes tbody tr");
       var shown = 0;
       Array.prototype.forEach.call(rows, function (row) {
         var match = term === "" || row.textContent.toLowerCase().indexOf(term) >= 0;
@@ -393,6 +478,7 @@
     });
   }
 
+  initTabs();
   var schedule = window.SCHEDULE;
   if (schedule) initReader(schedule);
   var professors = window.PROFESSORS;

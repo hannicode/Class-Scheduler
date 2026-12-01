@@ -203,17 +203,17 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Twenty-five checks, no framework: the data folder is complete, every section
+Twenty-six checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse
 broken input, CSV survives commas and quotes, an import changes nothing until
 it is applied, a backup restores exactly what it captured, a version round-trips
 through its index, the reader site is static and complete, its page sections
-stay out of the timetable styles, the pre-flight checklist blocks only a missing
-draft, every page answers, and the network password protects editing while the
-published timetable stays public. It never writes to the repo, so it is safe to
-run at any time.
+stay out of the timetable styles, its tabs route by hash, the pre-flight
+checklist blocks only a missing draft, every page answers, and the network
+password protects editing while the published timetable stays public. It never
+writes to the repo, so it is safe to run at any time.
 
 ---
 
@@ -283,7 +283,7 @@ One row: what the published timetable says about itself.
 
 | Column | Example | Meaning |
 | --- | --- | --- |
-| `school_name` | `Northgate College` | Shown in the heading |
+| `school_name` | `Systems Plus College Foundation` | Shown in the heading |
 | `term_label` | `Fall 2026` | Shown next to the school name |
 | `term_start` | `2026-09-07` | Term dates, for reference |
 | `term_end` | `2026-12-18` | Term dates, for reference |
@@ -366,10 +366,13 @@ reason for each one.
 4. Stages only those files, commits them, and pushes `main`.
 
 The reader site is plain HTML, CSS and a little JavaScript: the timetable grid,
-all classes, a view by professor and a view by room. Readers can search the
-class list, tick classes to build a personal week, copy a shareable link,
-download a `.ics` calendar file and print just their own timetable. It has no
-login and no server, so it works on GitHub Pages, on a USB stick, or by
+all classes, a view by professor and a view by room, shown as separate tabbed
+views rather than one long page. Each tab has its own address (`#timetable`,
+`#my-timetable`, `#all-classes`, `#professors`, `#rooms`), so a shared or
+refreshed link opens the same view, with Timetable as the default. Readers can
+search the class list, tick classes to build a personal week, copy a shareable
+link, download a `.ics` calendar file and print just their own timetable. It has
+no login and no server, so it works on GitHub Pages, on a USB stick, or by
 double-clicking.
 
 ### Professor availability
