@@ -195,6 +195,10 @@ Every row in each list has **Edit** and **Delete**. A class immediately appears
 in Timetable, All classes, By professor and By room. Delete asks for
 confirmation first.
 
+Time fields are dropdowns, not native browser pickers: they offer every
+half-hour slot from 7:00 AM to 9:00 PM, so a class can never be saved with an
+odd minute that the timetable cannot draw.
+
 The forms refuse bad input instead of saving it:
 
 - a class whose end time is not after its start time;

@@ -83,7 +83,7 @@
         <p id="data-status" class="data-status" role="status"></p>
 
         <div class="setup-block">
-          <form id="professor-form" class="card setup-card" autocomplete="off">
+          <form id="professor-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="professor-title">Add a professor</h2>
             <input type="hidden" name="id">
             <div class="field">
@@ -97,11 +97,11 @@
             <div class="form-grid">
               <div class="field">
                 <label for="professor-start">Available from</label>
-                <input id="professor-start" name="start" type="time" value="08:00" required>
+                <select id="professor-start" name="start" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00" selected>08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
               </div>
               <div class="field">
                 <label for="professor-end">Available until</label>
-                <input id="professor-end" name="end" type="time" value="17:00" required>
+                <select id="professor-end" name="end" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00" selected>05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
               </div>
             </div>
             <p id="professor-error" class="error" hidden></p>
@@ -117,7 +117,7 @@
         </div>
 
         <div class="setup-block">
-          <form id="subject-form" class="card setup-card" autocomplete="off">
+          <form id="subject-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="subject-title">Add a subject</h2>
             <input type="hidden" name="id">
             <div class="form-grid">
@@ -149,7 +149,7 @@
         </div>
 
         <div class="setup-block">
-          <form id="room-form" class="card setup-card" autocomplete="off">
+          <form id="room-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="room-title">Add a room</h2>
             <input type="hidden" name="id">
             <div class="form-grid">
@@ -175,7 +175,7 @@
         </div>
 
         <div class="setup-block">
-          <form id="assignment-form" class="card setup-card" autocomplete="off">
+          <form id="assignment-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="assignment-title">Add a class</h2>
             <input type="hidden" name="id">
             <div class="field">
@@ -203,11 +203,11 @@
               </div>
               <div class="field">
                 <label for="assignment-start">Start</label>
-                <input id="assignment-start" name="start" type="time" value="09:00" required>
+                <select id="assignment-start" name="start" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00" selected>09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
               </div>
               <div class="field">
                 <label for="assignment-end">End</label>
-                <input id="assignment-end" name="end" type="time" value="10:30" required>
+                <select id="assignment-end" name="end" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30" selected>10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
               </div>
             </div>
             <p id="assignment-hint" class="hint setup-hint"></p>

@@ -230,7 +230,13 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   gap: 18px;
   align-items: start;
   margin: 0 0 22px;
+  position: relative;
+  z-index: 1;
 }
+.setup-card { position: relative; }
+.setup-card input,
+.setup-card select,
+.setup-card button { pointer-events: auto; }
 .setup-card h2 { margin-bottom: 12px; }
 .setup-card .field:last-of-type { margin-bottom: 10px; }
 .setup-card input[type="text"],

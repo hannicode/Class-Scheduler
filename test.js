@@ -663,6 +663,38 @@ test("a published schedule seeds only a browser with no saved data", () => {
   assert.ok(!emptySite["index.html"].includes("window.SCHEDULER_SEED"), "an empty install still ships a seed");
 });
 
+test("the setup forms use half-hour time dropdowns", () => {
+  const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  const index = site["index.html"];
+  const availability = site["availability.html"];
+  const js = site["assets/site.js"];
+
+  assert.ok(!index.includes('type="time"'), "Manage Data still uses a browser time picker");
+  assert.ok(!availability.includes('type="time"'), "the availability page still uses a browser time picker");
+  for (const id of ["professor-start", "professor-end", "assignment-start", "assignment-end"]) {
+    assert.ok(index.includes(`<select id="${id}"`), `${id} is not a dropdown`);
+  }
+  for (const id of ["from", "to"]) {
+    assert.ok(availability.includes(`<select id="${id}"`), `availability ${id} is not a dropdown`);
+  }
+  for (const value of ["07:00", "07:30", "08:00", "12:00", "20:30", "21:00"]) {
+    assert.ok(index.includes(`<option value="${value}"`), `the ${value} option is missing`);
+  }
+  assert.ok(index.includes("07:00 AM"), "time options are not labelled with AM/PM");
+  assert.ok(index.includes("09:00 PM"), "the last time option is missing");
+  for (const id of ["professor-form", "subject-form", "room-form", "assignment-form"]) {
+    assert.ok(
+      new RegExp(`id="${id}"[^>]*novalidate`).test(index),
+      `${id} still relies on native validation`
+    );
+  }
+  assert.ok(!js.includes("assignmentSubmit.disabled"), "the Add class button can still be disabled");
+  assert.ok(
+    !/addEventListener\("reset"/.test(js),
+    "a reset listener must not call a reset function that calls form.reset() again"
+  );
+});
+
 test("the reader site keeps page sections out of the timetable styles", () => {
   const saved = readSavedSchedule(ROOT);
   assert.ok(saved, "schedule.csv is missing, so there is nothing to publish");

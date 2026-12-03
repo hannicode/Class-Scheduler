@@ -68,6 +68,26 @@
     return null;
   }
 
+  function setTimeValue(select, value) {
+    if (!select) return;
+    var text = String(value || "");
+    if (!text) return;
+    var found = false;
+    for (var i = 0; i < select.options.length; i += 1) {
+      if (select.options[i].value === text) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      var option = document.createElement("option");
+      option.value = text;
+      option.textContent = text;
+      select.appendChild(option);
+    }
+    select.value = text;
+  }
+
   function uid(prefix) {
     return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
   }
@@ -722,7 +742,6 @@
     var assignmentProfessor = document.getElementById("assignment-professor");
     var assignmentRoom = document.getElementById("assignment-room");
     var assignmentHint = document.getElementById("assignment-hint");
-    var assignmentSubmit = document.getElementById("assignment-submit");
     var professorList = document.getElementById("professor-list");
     var subjectList = document.getElementById("subject-list");
     var roomList = document.getElementById("room-list");
@@ -761,8 +780,8 @@
       professorForm.reset();
       professorForm.elements.id.value = "";
       setDays(professorForm, ["Mon", "Tue", "Wed", "Thu", "Fri"]);
-      professorForm.elements.start.value = "08:00";
-      professorForm.elements.end.value = "17:00";
+      setTimeValue(professorForm.elements.start, "08:00");
+      setTimeValue(professorForm.elements.end, "17:00");
       document.getElementById("professor-title").textContent = "Add a professor";
       document.getElementById("professor-submit").textContent = "Add professor";
       document.getElementById("professor-cancel").hidden = true;
@@ -792,8 +811,8 @@
       assignmentForm.reset();
       assignmentForm.elements.id.value = "";
       assignmentForm.elements.day.value = "Mon";
-      assignmentForm.elements.start.value = "09:00";
-      assignmentForm.elements.end.value = "10:30";
+      setTimeValue(assignmentForm.elements.start, "09:00");
+      setTimeValue(assignmentForm.elements.end, "10:30");
       document.getElementById("assignment-title").textContent = "Add a class";
       document.getElementById("assignment-submit").textContent = "Add class";
       document.getElementById("assignment-cancel").hidden = true;
@@ -836,7 +855,6 @@
       if (assignmentHint) {
         assignmentHint.textContent = missing.length > 0 ? "Add " + missing.join(", ") + " first." : "";
       }
-      if (assignmentSubmit) assignmentSubmit.disabled = missing.length > 0;
     }
 
     function renderProfessorList() {
@@ -1021,10 +1039,6 @@
       changed(existing ? "Professor updated." : "Professor added.");
     });
 
-    professorForm.addEventListener("reset", function () {
-      window.setTimeout(resetProfessor, 0);
-    });
-
     subjectForm.addEventListener("submit", function (event) {
       event.preventDefault();
       var id = subjectForm.elements.id.value;
@@ -1055,10 +1069,6 @@
       changed(existing ? "Subject updated." : "Subject added.");
     });
 
-    subjectForm.addEventListener("reset", function () {
-      window.setTimeout(resetSubject, 0);
-    });
-
     roomForm.addEventListener("submit", function (event) {
       event.preventDefault();
       var id = roomForm.elements.id.value;
@@ -1085,10 +1095,6 @@
       }
       resetRoom();
       changed(existing ? "Room updated." : "Room added.");
-    });
-
-    roomForm.addEventListener("reset", function () {
-      window.setTimeout(resetRoom, 0);
     });
 
     assignmentForm.addEventListener("submit", function (event) {
@@ -1149,10 +1155,6 @@
       changed(existing ? "Class updated." : "Class added.");
     });
 
-    assignmentForm.addEventListener("reset", function () {
-      window.setTimeout(resetAssignment, 0);
-    });
-
     assignmentSubject.addEventListener("change", function () {
       var subject = byId(state.subjects, assignmentSubject.value);
       if (subject && subject.professor_id) {
@@ -1167,8 +1169,8 @@
       professorForm.elements.id.value = item.id;
       professorForm.elements.name.value = item.name;
       setDays(professorForm, item.days);
-      professorForm.elements.start.value = item.start;
-      professorForm.elements.end.value = item.end;
+      setTimeValue(professorForm.elements.start, item.start);
+      setTimeValue(professorForm.elements.end, item.end);
       document.getElementById("professor-title").textContent = "Edit professor";
       document.getElementById("professor-submit").textContent = "Save changes";
       document.getElementById("professor-cancel").hidden = false;
@@ -1211,8 +1213,8 @@
       assignmentForm.elements.professor_id.value = item.professor_id;
       assignmentForm.elements.room_id.value = item.room_id;
       assignmentForm.elements.day.value = item.day;
-      assignmentForm.elements.start.value = item.start;
-      assignmentForm.elements.end.value = item.end;
+      setTimeValue(assignmentForm.elements.start, item.start);
+      setTimeValue(assignmentForm.elements.end, item.end);
       document.getElementById("assignment-title").textContent = "Edit class";
       document.getElementById("assignment-submit").textContent = "Save changes";
       document.getElementById("assignment-cancel").hidden = false;
@@ -1436,8 +1438,8 @@
       dayBoxes.forEach(function (box) {
         box.checked = professor.days.indexOf(box.value) >= 0;
       });
-      if (professor.start) from.value = professor.start;
-      if (professor.end) to.value = professor.end;
+      if (professor.start) setTimeValue(from, professor.start);
+      if (professor.end) setTimeValue(to, professor.end);
     }
 
     select.addEventListener("change", prefill);

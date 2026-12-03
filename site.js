@@ -218,7 +218,13 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   gap: 18px;
   align-items: start;
   margin: 0 0 22px;
+  position: relative;
+  z-index: 1;
 }
+.setup-card { position: relative; }
+.setup-card input,
+.setup-card select,
+.setup-card button { pointer-events: auto; }
 .setup-card h2 { margin-bottom: 12px; }
 .setup-card .field:last-of-type { margin-bottom: 10px; }
 .setup-card input[type="text"],
@@ -425,6 +431,26 @@ const SITE_JS = `
       if (list[i].id === id) return list[i];
     }
     return null;
+  }
+
+  function setTimeValue(select, value) {
+    if (!select) return;
+    var text = String(value || "");
+    if (!text) return;
+    var found = false;
+    for (var i = 0; i < select.options.length; i += 1) {
+      if (select.options[i].value === text) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      var option = document.createElement("option");
+      option.value = text;
+      option.textContent = text;
+      select.appendChild(option);
+    }
+    select.value = text;
   }
 
   function uid(prefix) {
@@ -1081,7 +1107,6 @@ const SITE_JS = `
     var assignmentProfessor = document.getElementById("assignment-professor");
     var assignmentRoom = document.getElementById("assignment-room");
     var assignmentHint = document.getElementById("assignment-hint");
-    var assignmentSubmit = document.getElementById("assignment-submit");
     var professorList = document.getElementById("professor-list");
     var subjectList = document.getElementById("subject-list");
     var roomList = document.getElementById("room-list");
@@ -1120,8 +1145,8 @@ const SITE_JS = `
       professorForm.reset();
       professorForm.elements.id.value = "";
       setDays(professorForm, ["Mon", "Tue", "Wed", "Thu", "Fri"]);
-      professorForm.elements.start.value = "08:00";
-      professorForm.elements.end.value = "17:00";
+      setTimeValue(professorForm.elements.start, "08:00");
+      setTimeValue(professorForm.elements.end, "17:00");
       document.getElementById("professor-title").textContent = "Add a professor";
       document.getElementById("professor-submit").textContent = "Add professor";
       document.getElementById("professor-cancel").hidden = true;
@@ -1151,8 +1176,8 @@ const SITE_JS = `
       assignmentForm.reset();
       assignmentForm.elements.id.value = "";
       assignmentForm.elements.day.value = "Mon";
-      assignmentForm.elements.start.value = "09:00";
-      assignmentForm.elements.end.value = "10:30";
+      setTimeValue(assignmentForm.elements.start, "09:00");
+      setTimeValue(assignmentForm.elements.end, "10:30");
       document.getElementById("assignment-title").textContent = "Add a class";
       document.getElementById("assignment-submit").textContent = "Add class";
       document.getElementById("assignment-cancel").hidden = true;
@@ -1195,7 +1220,6 @@ const SITE_JS = `
       if (assignmentHint) {
         assignmentHint.textContent = missing.length > 0 ? "Add " + missing.join(", ") + " first." : "";
       }
-      if (assignmentSubmit) assignmentSubmit.disabled = missing.length > 0;
     }
 
     function renderProfessorList() {
@@ -1380,10 +1404,6 @@ const SITE_JS = `
       changed(existing ? "Professor updated." : "Professor added.");
     });
 
-    professorForm.addEventListener("reset", function () {
-      window.setTimeout(resetProfessor, 0);
-    });
-
     subjectForm.addEventListener("submit", function (event) {
       event.preventDefault();
       var id = subjectForm.elements.id.value;
@@ -1414,10 +1434,6 @@ const SITE_JS = `
       changed(existing ? "Subject updated." : "Subject added.");
     });
 
-    subjectForm.addEventListener("reset", function () {
-      window.setTimeout(resetSubject, 0);
-    });
-
     roomForm.addEventListener("submit", function (event) {
       event.preventDefault();
       var id = roomForm.elements.id.value;
@@ -1444,10 +1460,6 @@ const SITE_JS = `
       }
       resetRoom();
       changed(existing ? "Room updated." : "Room added.");
-    });
-
-    roomForm.addEventListener("reset", function () {
-      window.setTimeout(resetRoom, 0);
     });
 
     assignmentForm.addEventListener("submit", function (event) {
@@ -1508,10 +1520,6 @@ const SITE_JS = `
       changed(existing ? "Class updated." : "Class added.");
     });
 
-    assignmentForm.addEventListener("reset", function () {
-      window.setTimeout(resetAssignment, 0);
-    });
-
     assignmentSubject.addEventListener("change", function () {
       var subject = byId(state.subjects, assignmentSubject.value);
       if (subject && subject.professor_id) {
@@ -1526,8 +1534,8 @@ const SITE_JS = `
       professorForm.elements.id.value = item.id;
       professorForm.elements.name.value = item.name;
       setDays(professorForm, item.days);
-      professorForm.elements.start.value = item.start;
-      professorForm.elements.end.value = item.end;
+      setTimeValue(professorForm.elements.start, item.start);
+      setTimeValue(professorForm.elements.end, item.end);
       document.getElementById("professor-title").textContent = "Edit professor";
       document.getElementById("professor-submit").textContent = "Save changes";
       document.getElementById("professor-cancel").hidden = false;
@@ -1570,8 +1578,8 @@ const SITE_JS = `
       assignmentForm.elements.professor_id.value = item.professor_id;
       assignmentForm.elements.room_id.value = item.room_id;
       assignmentForm.elements.day.value = item.day;
-      assignmentForm.elements.start.value = item.start;
-      assignmentForm.elements.end.value = item.end;
+      setTimeValue(assignmentForm.elements.start, item.start);
+      setTimeValue(assignmentForm.elements.end, item.end);
       document.getElementById("assignment-title").textContent = "Edit class";
       document.getElementById("assignment-submit").textContent = "Save changes";
       document.getElementById("assignment-cancel").hidden = false;
@@ -1795,8 +1803,8 @@ const SITE_JS = `
       dayBoxes.forEach(function (box) {
         box.checked = professor.days.indexOf(box.value) >= 0;
       });
-      if (professor.start) from.value = professor.start;
-      if (professor.end) to.value = professor.end;
+      if (professor.start) setTimeValue(from, professor.start);
+      if (professor.end) setTimeValue(to, professor.end);
     }
 
     select.addEventListener("change", prefill);
@@ -1930,11 +1938,11 @@ function availabilityPage(data, generatedAt) {
 
         <div class="field">
           <label for="from">From</label>
-          <input type="time" id="from" value="09:00" required>
+          <select id="from" required>${timeOptions("09:00")}</select>
         </div>
         <div class="field">
           <label for="to">Until</label>
-          <input type="time" id="to" value="17:00" required>
+          <select id="to" required>${timeOptions("17:00")}</select>
         </div>
 
         <p id="availability-error" class="error" hidden></p>
@@ -1972,6 +1980,22 @@ function seedId(prefix, value) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return `${prefix}-${slug || "item"}`;
+}
+
+/** Build 30-minute <option> tags from 07:00 AM to 09:00 PM. */
+function timeOptions(selected) {
+  const options = [];
+  for (let minutes = 7 * 60; minutes <= 21 * 60; minutes += 30) {
+    const value = formatHhmm(minutes);
+    const hours = Math.floor(minutes / 60);
+    const suffix = hours >= 12 ? "PM" : "AM";
+    const hour = hours % 12 === 0 ? 12 : hours % 12;
+    const label = `${String(hour).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")} ${suffix}`;
+    options.push(
+      `<option value="${value}"${value === selected ? " selected" : ""}>${label}</option>`
+    );
+  }
+  return options.join("");
 }
 
 /**
@@ -2130,7 +2154,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
         <p id="data-status" class="data-status" role="status"></p>
 
         <div class="setup-block">
-          <form id="professor-form" class="card setup-card" autocomplete="off">
+          <form id="professor-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="professor-title">Add a professor</h2>
             <input type="hidden" name="id">
             <div class="field">
@@ -2144,11 +2168,11 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
             <div class="form-grid">
               <div class="field">
                 <label for="professor-start">Available from</label>
-                <input id="professor-start" name="start" type="time" value="08:00" required>
+                <select id="professor-start" name="start" required>${timeOptions("08:00")}</select>
               </div>
               <div class="field">
                 <label for="professor-end">Available until</label>
-                <input id="professor-end" name="end" type="time" value="17:00" required>
+                <select id="professor-end" name="end" required>${timeOptions("17:00")}</select>
               </div>
             </div>
             <p id="professor-error" class="error" hidden></p>
@@ -2164,7 +2188,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
         </div>
 
         <div class="setup-block">
-          <form id="subject-form" class="card setup-card" autocomplete="off">
+          <form id="subject-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="subject-title">Add a subject</h2>
             <input type="hidden" name="id">
             <div class="form-grid">
@@ -2196,7 +2220,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
         </div>
 
         <div class="setup-block">
-          <form id="room-form" class="card setup-card" autocomplete="off">
+          <form id="room-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="room-title">Add a room</h2>
             <input type="hidden" name="id">
             <div class="form-grid">
@@ -2222,7 +2246,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
         </div>
 
         <div class="setup-block">
-          <form id="assignment-form" class="card setup-card" autocomplete="off">
+          <form id="assignment-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="assignment-title">Add a class</h2>
             <input type="hidden" name="id">
             <div class="field">
@@ -2250,11 +2274,11 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
               </div>
               <div class="field">
                 <label for="assignment-start">Start</label>
-                <input id="assignment-start" name="start" type="time" value="09:00" required>
+                <select id="assignment-start" name="start" required>${timeOptions("09:00")}</select>
               </div>
               <div class="field">
                 <label for="assignment-end">End</label>
-                <input id="assignment-end" name="end" type="time" value="10:30" required>
+                <select id="assignment-end" name="end" required>${timeOptions("10:30")}</select>
               </div>
             </div>
             <p id="assignment-hint" class="hint setup-hint"></p>
