@@ -36,6 +36,11 @@
     return parts.join("\r\n");
   }
 
+  var ICON_ROOM = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5 8 2l5.5 4.5"/><path d="M4 6v7h8V6"/><path d="M6.5 13V9.5h3V13"/></svg>';
+  var ICON_CLOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/></svg>';
+  var ICON_USER = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c.4-2.4 2.2-3.8 4.5-3.8s4.1 1.4 4.5 3.8"/></svg>';
+  var ICON_PRINT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6V2.5h7V6"/><path d="M4.5 11.5H3A1.5 1.5 0 0 1 1.5 10V7.5A1.5 1.5 0 0 1 3 6h10a1.5 1.5 0 0 1 1.5 1.5V10a1.5 1.5 0 0 1-1.5 1.5h-1.5"/><path d="M4.5 9h7v4.5h-7z"/></svg>';
+
   var STORAGE_KEY = "class-scheduler-data-v1";
   var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var PALETTE = [
@@ -97,6 +102,14 @@
   var CLASS_TYPES = ["LEC", "LAB"];
   var CATEGORIES = ["MAJOR", "MINOR"];
   var ACTIVE_SECTION_KEY = "class-scheduler-section-v1";
+  var THEME_KEY = "class-scheduler-theme-v1";
+  var PALETTE_KEY = "class-scheduler-palette-v1";
+  var PALETTES = {
+    spcf: { label: "SPCF Blue & Gold" },
+    indigo: { label: "Classic Indigo" },
+    emerald: { label: "Emerald Green" },
+    crimson: { label: "Crimson" }
+  };
 
   function blankData() {
     return { version: 2, professors: [], sections: [], subjects: [], rooms: [], assignments: [] };
@@ -261,6 +274,113 @@
     var total = 0;
     for (var i = 0; i < text.length; i += 1) total = (total * 31 + text.charCodeAt(i)) >>> 0;
     return PALETTE[total % PALETTE.length];
+  }
+
+  function edgeFor(hex) {
+    var value = String(hex || "").replace("#", "");
+    if (value.length !== 6) return "rgba(15, 23, 42, .35)";
+    var factor = 0.7;
+    var parts = [0, 2, 4].map(function (index) {
+      var channel = parseInt(value.slice(index, index + 2), 16);
+      if (!Number.isFinite(channel)) channel = 0;
+      var mixed = Math.round(channel * factor);
+      return ("0" + mixed.toString(16)).slice(-2);
+    });
+    return "#" + parts.join("");
+  }
+
+  function readSetting(key) {
+    try { return window.localStorage.getItem(key) || ""; } catch (error) { return ""; }
+  }
+
+  function saveSetting(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (error) { /* private mode */ }
+  }
+
+  function initTheme() {
+    var root = document.documentElement;
+    var toggle = document.getElementById("theme-toggle");
+    var icon = document.getElementById("theme-toggle-icon");
+    var paletteToggle = document.getElementById("palette-toggle");
+    var paletteLabel = document.getElementById("palette-label");
+    var menu = document.getElementById("palette-menu");
+    var options = Array.prototype.slice.call(document.querySelectorAll(".palette-option"));
+    var palette = root.getAttribute("data-palette") || readSetting(PALETTE_KEY) || "spcf";
+    if (!PALETTES[palette]) palette = "spcf";
+    root.setAttribute("data-palette", palette);
+
+    function paintTheme() {
+      var dark = root.getAttribute("data-theme") === "dark";
+      if (toggle) {
+        toggle.setAttribute("aria-pressed", dark ? "true" : "false");
+        toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+        toggle.title = dark ? "Switch to light mode" : "Switch to dark mode";
+      }
+      if (icon) icon.textContent = dark ? "☀️" : "🌙";
+    }
+
+    function paintPalette() {
+      var info = PALETTES[palette] || PALETTES.spcf;
+      if (paletteLabel) paletteLabel.textContent = info.label;
+      options.forEach(function (button) {
+        var selected = button.getAttribute("data-palette") === palette;
+        button.classList.toggle("is-selected", selected);
+        button.setAttribute("aria-selected", selected ? "true" : "false");
+      });
+    }
+
+    function closeMenu() {
+      if (!menu || !paletteToggle) return;
+      menu.hidden = true;
+      paletteToggle.setAttribute("aria-expanded", "false");
+    }
+
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        var dark = root.getAttribute("data-theme") === "dark";
+        root.setAttribute("data-theme", dark ? "light" : "dark");
+        saveSetting(THEME_KEY, dark ? "light" : "dark");
+        paintTheme();
+      });
+    }
+
+    if (paletteToggle && menu) {
+      paletteToggle.addEventListener("click", function () {
+        var open = menu.hidden;
+        menu.hidden = !open;
+        paletteToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) {
+          var active = menu.querySelector(".palette-option.is-selected") || menu.querySelector(".palette-option");
+          if (active) active.focus();
+        }
+      });
+    }
+
+    options.forEach(function (button) {
+      button.addEventListener("click", function () {
+        var next = button.getAttribute("data-palette");
+        if (!PALETTES[next]) return;
+        palette = next;
+        root.setAttribute("data-palette", palette);
+        saveSetting(PALETTE_KEY, palette);
+        paintPalette();
+        closeMenu();
+        if (paletteToggle) paletteToggle.focus();
+      });
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!menu || menu.hidden) return;
+      if (event.target.closest && event.target.closest(".palette-picker")) return;
+      closeMenu();
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") closeMenu();
+    });
+
+    paintTheme();
+    paintPalette();
   }
 
   function minutesText(value) {
@@ -656,6 +776,20 @@
       return pad(hour) + ":" + pad(mins) + " " + suffix;
     }
 
+    function clockRange(start, end) {
+      function part(minutes) {
+        var hours = Math.floor(minutes / 60);
+        var mins = minutes % 60;
+        var hour = hours % 12;
+        if (hour === 0) hour = 12;
+        return { time: hour + ":" + pad(mins), suffix: hours >= 12 ? "PM" : "AM" };
+      }
+      var from = part(start);
+      var to = part(end);
+      if (from.suffix === to.suffix) return from.time + "–" + to.time + " " + from.suffix;
+      return from.time + " " + from.suffix + "–" + to.time + " " + to.suffix;
+    }
+
     function classBlock(item) {
       var info = infoFor(item);
       var start = toMinutes(item.start);
@@ -666,15 +800,21 @@
       if (to <= from) return "";
       var label = info.code + " · " + info.name + " · " + info.classType + " / " + info.category +
         " · " + info.room + " · " + clockLabel(start) + "-" + clockLabel(end) + " · " + info.professor;
-      return '<div class="class-block" style="top:' + (from - 420) + "px;height:" + (to - from) +
-        "px;background:" + colorFor(info.code) + '" title="' + esc(label) + '">' +
-        '<div class="class-block-code">' + esc(info.code) +
-          '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span>" +
-          '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>" +
+      var bg = colorFor(info.code);
+      var span = to - from;
+      var compact = span < 45 ? " is-short" : span < 75 ? " is-tight" : "";
+      return '<div class="class-block' + compact + '" style="top:' + (from - 420) + "px;height:" + (to - from) +
+        "px;--class-bg:" + bg + ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
+        '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
+          '<span class="class-badges">' +
+            '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span>" +
+            '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>" +
+          "</span></div>" +
+        '<div class="class-block-details">' +
+          '<span class="class-line">' + ICON_ROOM + "<span>" + esc(info.room) + "</span></span>" +
+          '<span class="class-line">' + ICON_CLOCK + "<span>" + esc(clockRange(start, end)) + "</span></span>" +
+          '<span class="class-line class-block-prof">' + ICON_USER + "<span>" + esc(info.professor) + "</span></span>" +
         "</div>" +
-        '<div class="class-block-meta">' + esc(info.room) + " · " + esc(clockLabel(start)) +
-        "-" + esc(clockLabel(end)) + "</div>" +
-        '<div class="class-block-prof">' + esc(info.professor) + "</div>" +
         "</div>";
     }
 
@@ -683,7 +823,8 @@
       var last = 21 * 60;
       var times = "";
       for (var minute = first; minute < last; minute += 30) {
-        times += '<div class="schedule-time">' + clockLabel(minute) + "</div>";
+        times += '<div class="schedule-time' + (minute % 60 === 0 ? " is-hour" : "") + '">' +
+          clockLabel(minute) + "</div>";
       }
       var heads = DAYS.map(function (day) { return "<div>" + day + "</div>"; }).join("");
       var columns = DAYS.map(function (day) {
@@ -719,13 +860,16 @@
       }
       activeSectionId = section.id;
       var list = state.assignments.filter(function (item) { return item.section_id === section.id; });
-      var header = '<div class="schedule-head"><h2>' + esc(section.name) + " — Full Class Schedule</h2>" +
+      var header = '<div class="schedule-card-head"><div class="schedule-head"><h2>' + esc(section.name) +
+        " — Full Class Schedule</h2>" +
         "<p>Program: " + esc(section.program || "—") + " • Year Level: " + esc(section.year) +
-        " • Term: " + esc(section.term || "—") + "</p></div>";
+        " • Term: " + esc(section.term || "—") + "</p></div>" +
+        '<button type="button" class="btn btn-print" id="print-timetable">' + ICON_PRINT +
+        "<span>Print / Save PDF</span></button></div>";
       var note = list.length === 0
         ? '<p class="muted section-note">No classes assigned to this section yet.</p>'
         : "";
-      timetableBox.innerHTML = header + note + buildSectionGrid(list);
+      timetableBox.innerHTML = '<div class="schedule-card">' + header + note + buildSectionGrid(list) + "</div>";
     }
 
     function filterRows() {
@@ -855,6 +999,12 @@
       });
     }
     if (sectionSearch) sectionSearch.addEventListener("input", applySectionFilter);
+    if (timetableBox) {
+      timetableBox.addEventListener("click", function (event) {
+        var button = event.target && event.target.closest ? event.target.closest("#print-timetable") : null;
+        if (button) window.print();
+      });
+    }
     if (rail && sidebar) {
       rail.addEventListener("click", function () {
         sidebar.classList.toggle("is-open");
@@ -1886,6 +2036,7 @@
     });
   }
 
+  initTheme();
   initTabs();
   var state = loadData();
   saveData(state);

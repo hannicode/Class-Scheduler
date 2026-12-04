@@ -727,6 +727,51 @@ test("the timetable is a searchable split view grouped by year", () => {
   assert.ok(js.includes("FACULTY TBD"), "the reader cannot show an unassigned professor");
 });
 
+test("the timetable supports dark mode and color themes", () => {
+  const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  const index = site["index.html"];
+  const availability = site["availability.html"];
+  const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
+
+  assert.ok(index.includes('id="theme-toggle"'), "the header has no dark mode toggle");
+  assert.ok(index.includes('id="palette-toggle"'), "the header has no theme picker");
+  for (const palette of ["spcf", "indigo", "emerald", "crimson"]) {
+    assert.ok(index.includes(`data-palette="${palette}"`), `the ${palette} theme is missing`);
+  }
+  assert.ok(index.includes("SPCF Blue &amp; Gold"), "the SPCF theme has no label");
+  assert.ok(index.includes("Classic Indigo") && index.includes("Emerald Green") && index.includes("Crimson"),
+    "a color theme lost its label");
+
+  const boot = index.indexOf("class-scheduler-theme-v1");
+  assert.ok(boot >= 0 && boot < index.indexOf("assets/site.css"), "the saved theme is not applied before the stylesheet");
+  assert.ok(availability.includes("class-scheduler-theme-v1"), "the availability page ignores the saved theme");
+
+  for (const token of ["--bg-page: #0f172a", "--bg-card: #1e293b", "--border-color: #334155",
+    "--accent-primary: #1d4ed8", "--accent-highlight: #eab308"]) {
+    assert.ok(css.includes(token), `the palette is missing ${token}`);
+  }
+  assert.ok(css.includes('html[data-theme="dark"]'), "dark mode has no token overrides");
+  assert.ok(css.includes("--accent-text: #93c5fd"), "dark mode has no high-contrast link color");
+  assert.ok(css.includes('html[data-theme="dark"][data-palette="emerald"]'), "a palette has no dark-mode text color");
+  assert.ok(css.includes("transition: width .25s ease"), "the theme changes cannot repaint instantly");
+  assert.ok(css.includes(".schedule-card {") && css.includes("border-top: 3px solid var(--accent-highlight)"),
+    "the schedule has no elevated themed card");
+  assert.ok(/\.schedule-top \{[\s\S]*?position: sticky/.test(css), "the day header is not sticky");
+  assert.ok(/\.class-block \{[\s\S]*?border-left: 4px/.test(css), "class blocks have no 4px color edge");
+  assert.ok(/\.class-block:hover \{[\s\S]*?translateY\(-1px\)/.test(css), "class blocks have no hover lift");
+  assert.ok(css.includes("--grid-hour") && css.includes("--grid-half"), "the grid has no hour and half-hour tokens");
+  assert.ok(/@media print \{[\s\S]*\.theme-tools[\s\S]*?display: none/.test(css), "printing still shows the theme tools");
+  assert.ok(/@media print \{[\s\S]*\.section-sidebar[\s\S]*?display: none/.test(css), "printing still shows the sidebar");
+
+  for (const text of ["function initTheme", "function clockRange", "print-timetable", "edgeFor("]) {
+    assert.ok(js.includes(text), `the reader script is missing ${text}`);
+  }
+  for (const key of ["class-scheduler-theme-v1", "class-scheduler-palette-v1"]) {
+    assert.ok(js.includes(key), `the reader does not save ${key}`);
+  }
+});
+
 test("the setup forms use half-hour time dropdowns", () => {
   const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
   const index = site["index.html"];

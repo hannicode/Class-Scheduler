@@ -228,6 +228,18 @@ year level and term underneath the heading. The grid runs Monday to Saturday and
 class block shows the subject code, LEC/LAB and MAJOR/MINOR badges, room, time
 range and professor.
 
+The header carries a dark mode toggle and a color-theme menu. The four themes are
+**SPCF Blue & Gold** (navy with gold highlights), **Classic Indigo**, **Emerald
+Green** and **Crimson**. Both choices are saved in this browser, and the page
+applies them before the stylesheet loads so there is no flash of the wrong
+theme. Dark mode repaints the whole site in slate, with translucent class blocks
+that keep their subject colors readable.
+
+The schedule sits in an elevated card. Its TIME and MON-SAT header stays in place
+while the grid scrolls, full hours use solid lines and half hours use dashed
+ones. **Print / Save PDF** prints just the schedule in light mode and hides the
+sidebar, tabs and theme controls.
+
 ### Export, import and reset
 
 **Export JSON** downloads a single backup file with all five lists. **Import
@@ -291,17 +303,18 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Thirty checks, no framework: the data folder is complete, every section
+Thirty-one checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse
 broken input, CSV survives commas and quotes, an import changes nothing until
 it is applied, a backup restores exactly what it captured, a version round-trips
 through its index, the reader site is static and complete, its page sections
-stay out of the timetable styles, its tabs route by hash, the pre-flight
-checklist blocks only a missing draft, every page answers, and the network
-password protects editing while the published timetable stays public. It never
-writes to the repo, so it is safe to run at any time.
+stay out of the timetable styles, its tabs route by hash, its dark mode and color
+themes are wired to storage, the pre-flight checklist blocks only a missing
+draft, every page answers, and the network password protects editing while the
+published timetable stays public. It never writes to the repo, so it is safe to
+run at any time.
 
 ---
 
@@ -460,8 +473,9 @@ address (`#timetable`, `#my-timetable`, `#all-classes`, `#professors`,
 `#rooms`, `#manage-data`), so a shared or refreshed link opens the same view,
 with Timetable as the default. Readers can search the class list, tick classes
 to build a personal week, copy a shareable link, download a `.ics` calendar file
-and print just their own timetable. It has no login and no server, so it works
-on GitHub Pages, on a USB stick, or by double-clicking.
+and print just their own timetable. Dark mode and four color themes are saved in
+the browser and shared by the timetable and availability pages. It has no login
+and no server, so it works on GitHub Pages, on a USB stick, or by double-clicking.
 
 A published schedule is embedded once as a starting point. A browser that has
 never saved reader data adopts it and then keeps its own copy in `localStorage`.

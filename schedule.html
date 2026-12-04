@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fall 2026 timetable · Systems Plus College Foundation</title>
+<script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="spcf"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
 <link rel="stylesheet" href="assets/site.css">
 <script>window.SCHEDULER_META = {"school":"Systems Plus College Foundation","term":"Fall 2026","term_start":"2026-09-07","term_end":"2026-12-18"};</script>
 
@@ -12,9 +13,29 @@
 <body>
 <div class="wrap">
   <header class="site-head">
-    <p class="eyebrow">Systems Plus College Foundation</p>
-    <h1>Fall 2026 timetable</h1>
-    <p class="updated">Updated December 1, 2026 at 9:04 PM · <span id="site-summary">No classes yet</span></p>
+    <div class="site-head-main">
+      <p class="eyebrow">Systems Plus College Foundation</p>
+      <h1>Fall 2026 timetable</h1>
+      <p class="updated">Updated December 1, 2026 at 9:04 PM · <span id="site-summary">No classes yet</span></p>
+    </div>
+    <div class="theme-tools" aria-label="Appearance settings">
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" aria-pressed="false" title="Toggle dark mode">
+        <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
+      </button>
+      <div class="palette-picker">
+        <button type="button" class="palette-toggle" id="palette-toggle" aria-haspopup="listbox" aria-expanded="false" title="Choose a color theme">
+          <span class="palette-dot" aria-hidden="true"></span>
+          <span id="palette-label">SPCF Blue &amp; Gold</span>
+          <span class="palette-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="palette-menu" id="palette-menu" role="listbox" aria-label="Color theme" hidden>
+          <button type="button" class="palette-option is-selected" data-palette="spcf" role="option" aria-selected="true"><span class="palette-dot"></span><span>SPCF Blue &amp; Gold</span><span class="option-check">✓</span></button>
+          <button type="button" class="palette-option" data-palette="indigo" role="option" aria-selected="false"><span class="palette-dot"></span><span>Classic Indigo</span><span class="option-check">✓</span></button>
+          <button type="button" class="palette-option" data-palette="emerald" role="option" aria-selected="false"><span class="palette-dot"></span><span>Emerald Green</span><span class="option-check">✓</span></button>
+          <button type="button" class="palette-option" data-palette="crimson" role="option" aria-selected="false"><span class="palette-dot"></span><span>Crimson</span><span class="option-check">✓</span></button>
+        </div>
+      </div>
+    </div>
   </header>
 
   <nav class="jump" aria-label="Timetable views">
@@ -29,7 +50,11 @@
   <section class="page-section" id="timetable">
         <div class="section-split">
           <aside class="section-sidebar" id="section-sidebar" aria-label="Sections">
-            <button type="button" class="section-rail" id="section-rail">Sections</button>
+            <button type="button" class="section-rail" id="section-rail" aria-label="Open sections">
+              <span class="rail-icon" aria-hidden="true">☰</span>
+              <span class="rail-text">Sections</span>
+              <span class="rail-chevron" aria-hidden="true">›</span>
+            </button>
             <div class="section-sidebar-inner">
               <span class="section-search-label">Sections</span>
               <input id="section-picker-search" type="search" placeholder="Search section, e.g. CCIS 2A..." autocomplete="off" aria-label="Search sections">
