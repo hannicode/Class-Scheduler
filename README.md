@@ -182,18 +182,20 @@ address (`#timetable`, `#my-timetable`, `#all-classes`, `#professors`,
 `#rooms`, `#manage-data`), so a shared or refreshed link reopens the same view.
 Timetable is the default.
 
-**Manage Data** contains four forms and four lists:
+**Manage Data** contains five forms and five lists:
 
 | Form | Fields |
 | --- | --- |
+| Section | section name, program, year level, term or semester |
 | Professor | name, available days, available time window |
 | Subject | course code, subject name, optional assigned professor |
 | Room | name or number, optional capacity |
-| Class | subject, professor, room, day, start and end time |
+| Class | section, subject, class type (LEC/LAB), category (MAJOR/MINOR), professor, room, day, start and end time |
 
 Every row in each list has **Edit** and **Delete**. A class immediately appears
-in Timetable, All classes, By professor and By room. Delete asks for
-confirmation first.
+in Timetable, All classes, By professor and By room. Deleting a section also
+deletes its classes. A class with no professor is shown as **FACULTY TBD** and
+skips the availability check. Delete asks for confirmation first.
 
 Time fields are dropdowns, not native browser pickers: they offer every
 half-hour slot from 7:00 AM to 9:00 PM, so a class can never be saved with an
@@ -202,20 +204,37 @@ odd minute that the timetable cannot draw.
 The forms refuse bad input instead of saving it:
 
 - a class whose end time is not after its start time;
+- a class that overlaps another class in the same section;
 - a professor or room booked twice at overlapping times;
 - a class outside the professor's available days or time window;
-- duplicate professor names, course codes or room names.
+- duplicate section names, professor names, course codes or room names.
 
 Two professors can still share a room only when their times do not overlap —
 that is exactly the room-clash check. Professors with no saved availability are
 treated as available at any time.
 
+### Sections and the timetable
+
+The Timetable tab is a split view. A slim **Sections** strip on the left expands
+to a searchable list when you hover or focus it, and stays open on a narrow
+screen as a normal panel above the schedule. Sections are grouped under
+**1ST YEAR** through **4TH YEAR**; each card shows the section name, its program
+and its year badge, and the selected card is highlighted in blue. The choice is
+remembered in this browser.
+
+The main panel shows the selected section's full schedule, with its program,
+year level and term underneath the heading. The grid runs Monday to Saturday and
+7:00 AM to 9:00 PM in half-hour rows, with a time column on both sides. Each
+class block shows the subject code, LEC/LAB and MAJOR/MINOR badges, room, time
+range and professor.
+
 ### Export, import and reset
 
-**Export JSON** downloads a single backup file with all four lists. **Import
+**Export JSON** downloads a single backup file with all five lists. **Import
 JSON** replaces the browser's data after a confirmation. **Reset / Clear All
 Data** deletes everything saved in this browser; it does not touch any file on
-the server.
+the server. If an older backup has classes but no sections, those classes are
+kept in an **Unassigned** section instead of being dropped.
 
 The reader site never sends this data anywhere. Clearing your browser's site
 data, or using Reset, is the only way to lose it — so export a backup first if
@@ -272,7 +291,7 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Twenty-six checks, no framework: the data folder is complete, every section
+Thirty checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse

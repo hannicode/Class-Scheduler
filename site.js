@@ -17,6 +17,9 @@
 import { DAYS, formatHhmm } from "./data.js";
 import { escapeHtml, TIMETABLE_CSS } from "./pages.js";
 
+const YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
+const TERM_LABELS = ["1st Semester", "2nd Semester", "Summer"];
+
 const SITE_CSS = `
 ${TIMETABLE_CSS}
 :root {
@@ -164,6 +167,7 @@ h3 { margin: 0 0 6px; font-size: 15px; }
   cursor: pointer;
   text-decoration: none;
 }
+.btn[hidden] { display: none; }
 .btn:hover { border-color: var(--accent); color: var(--accent); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn-primary:hover { color: #fff; filter: brightness(1.08); }
@@ -221,10 +225,11 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   position: relative;
   z-index: 1;
 }
-.setup-card { position: relative; }
+.setup-card { position: relative; min-width: 0; }
 .setup-card input,
 .setup-card select,
 .setup-card button { pointer-events: auto; }
+.setup-card select { width: 100%; min-width: 0; }
 .setup-card h2 { margin-bottom: 12px; }
 .setup-card .field:last-of-type { margin-bottom: 10px; }
 .setup-card input[type="text"],
@@ -238,9 +243,10 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+.form-grid > * { min-width: 0; }
 .form-grid .full { grid-column: 1 / -1; }
 .form-actions {
   display: flex;
@@ -266,8 +272,329 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 .data-status.good { color: #15803d; }
 .data-status.bad { color: #b91c1c; }
 .setup-hint { margin: 0 0 10px; }
+
+/* Split timetable with an auto-hiding section sidebar */
+.section-split {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 0;
+}
+.section-sidebar {
+  position: sticky;
+  top: 14px;
+  align-self: flex-start;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 72vh;
+  max-height: 720px;
+  min-height: 360px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  z-index: 20;
+  transition: width .25s ease, box-shadow .25s ease;
+}
+.section-sidebar:hover,
+.section-sidebar:focus-within,
+.section-sidebar.is-open {
+  width: 288px;
+  box-shadow: 0 18px 44px rgba(16, 24, 40, .16);
+}
+.section-rail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+  transition: opacity .15s ease;
+}
+.section-sidebar:hover .section-rail,
+.section-sidebar:focus-within .section-rail,
+.section-sidebar.is-open .section-rail {
+  opacity: 0;
+  pointer-events: none;
+}
+.section-sidebar-inner {
+  width: 288px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease .04s;
+}
+.section-sidebar:hover .section-sidebar-inner,
+.section-sidebar:focus-within .section-sidebar-inner,
+.section-sidebar.is-open .section-sidebar-inner {
+  opacity: 1;
+  pointer-events: auto;
+}
+.section-search-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.section-sidebar-inner input[type="search"] {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font: inherit;
+  font-size: 12px;
+}
+.section-picker-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  margin-top: 8px;
+  padding-right: 2px;
+}
+.year-heading {
+  margin: 12px 0 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.section-card {
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.section-card:hover { border-color: #a5b4fc; }
+.section-card[hidden], .year-heading[hidden] { display: none; }
+.section-card.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.section-card-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.section-card-program {
+  display: block;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.section-card.is-active .section-card-program { color: rgba(255, 255, 255, .82); }
+.year-badge {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.section-card.is-active .year-badge {
+  background: rgba(255, 255, 255, .2);
+  color: #fff;
+}
+.section-sidebar-empty {
+  margin: 10px 0;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.section-main { flex: 1 1 auto; min-width: 0; }
+.schedule-head { margin: 0 0 10px; }
+.schedule-head h2 {
+  margin: 0 0 3px;
+  color: var(--ink);
+  font-size: 21px;
+  letter-spacing: -.01em;
+  text-transform: none;
+}
+.schedule-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.section-note { margin: 0 0 10px; }
+.schedule-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.schedule { min-width: 780px; }
+.schedule-top {
+  display: grid;
+  grid-template-columns: 76px 1fr 76px;
+  border-bottom: 1px solid var(--line);
+  background: #f8f9fb;
+}
+.schedule-top-gutter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.schedule-days-head {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.schedule-days-head div {
+  padding: 8px 4px;
+  border-left: 1px solid var(--line);
+  color: #3f3f46;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.schedule-days-head div:first-child { border-left: none; }
+.schedule-body {
+  display: grid;
+  grid-template-columns: 76px 1fr 76px;
+  align-items: stretch;
+}
+.schedule-times { display: flex; flex-direction: column; background: #fafafb; }
+.schedule-time {
+  flex: 0 0 30px;
+  height: 30px;
+  padding: 2px 6px 0 2px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: right;
+}
+.schedule-times:last-child .schedule-time {
+  padding: 2px 2px 0 6px;
+  text-align: left;
+}
+.schedule-days {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  min-width: 0;
+}
+.schedule-day {
+  position: relative;
+  min-height: 840px;
+  border-left: 1px solid var(--line);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--line) 0,
+    var(--line) 1px,
+    transparent 1px,
+    transparent 30px
+  );
+}
+.schedule-day:first-child { border-left: none; }
+.class-block {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  min-height: 26px;
+  padding: 3px 5px;
+  border: 1px solid rgba(0, 0, 0, .08);
+  border-radius: 7px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .12);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+}
+.class-block-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.class-block-meta {
+  color: #3f3f46;
+  font-size: 9px;
+  line-height: 1.2;
+}
+.class-block-prof {
+  margin-top: auto;
+  overflow: hidden;
+  color: #27272a;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.role-badge {
+  display: inline-block;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  line-height: 13px;
+}
+.role-badge.lec { background: #1d4ed8; color: #fff; }
+.role-badge.lab { background: #7c3aed; color: #fff; }
+.role-badge.major { background: #065f46; color: #fff; }
+.role-badge.minor { background: #92400e; color: #fff; }
 @media (max-width: 900px) {
-  .setup-block { grid-template-columns: 1fr; }
+  .setup-block { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .section-split { flex-direction: column; }
+  .section-sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: 300px;
+    min-height: 0;
+  }
+  .section-sidebar:hover,
+  .section-sidebar:focus-within,
+  .section-sidebar.is-open { width: 100%; box-shadow: none; }
+  .section-rail { display: none; }
+  .section-sidebar-inner {
+    width: 100%;
+    height: auto;
+    max-height: 300px;
+    opacity: 1;
+  }
 }
 @media (max-width: 720px) {
   .wrap { padding: 18px 12px 44px; }
@@ -278,6 +605,9 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   body { background: #fff; font-size: 11px; }
   .wrap { max-width: none; padding: 0; }
   .jump, .tools, .site-foot, .pick-cell { display: none; }
+  .section-sidebar { display: none; }
+  .schedule-scroll { overflow: visible; }
+  .schedule { min-width: 0; }
   .timetable { min-width: 0; }
   .table, .card { break-inside: avoid; }
   section.page-section { break-inside: auto; }
@@ -457,8 +787,14 @@ const SITE_JS = `
     return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
   }
 
+  var YEARS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
+  var TERMS = ["1st Semester", "2nd Semester", "Summer"];
+  var CLASS_TYPES = ["LEC", "LAB"];
+  var CATEGORIES = ["MAJOR", "MINOR"];
+  var ACTIVE_SECTION_KEY = "class-scheduler-section-v1";
+
   function blankData() {
-    return { version: 1, professors: [], subjects: [], rooms: [], assignments: [] };
+    return { version: 2, professors: [], sections: [], subjects: [], rooms: [], assignments: [] };
   }
 
   function cleanDays(value) {
@@ -486,6 +822,34 @@ const SITE_JS = `
         end: String(item.end || item.available_end || "")
       });
     });
+
+    (Array.isArray(raw.sections) ? raw.sections : []).forEach(function (item) {
+      if (!item || typeof item !== "object") return;
+      var name = String(item.name || item.section_name || "").trim();
+      if (!name) return;
+      var year = String(item.year || "");
+      var term = String(item.term || item.term_label || "").trim();
+      out.sections.push({
+        id: String(item.id || uid("sec")),
+        name: name,
+        program: String(item.program || "").trim(),
+        year: YEARS.indexOf(year) >= 0 ? year : "1st Year",
+        term: term
+      });
+    });
+
+    var legacySectionId = "";
+    var rawAssignments = Array.isArray(raw.assignments) ? raw.assignments : [];
+    if (out.sections.length === 0 && rawAssignments.length > 0) {
+      legacySectionId = "sec-unassigned";
+      out.sections.push({
+        id: legacySectionId,
+        name: "Unassigned",
+        program: "",
+        year: "1st Year",
+        term: ""
+      });
+    }
 
     (Array.isArray(raw.subjects) ? raw.subjects : []).forEach(function (item) {
       if (!item || typeof item !== "object") return;
@@ -515,6 +879,9 @@ const SITE_JS = `
     function keepProfessor(id) {
       return out.professors.some(function (item) { return item.id === id; }) ? id : "";
     }
+    function keepSection(id) {
+      return out.sections.some(function (item) { return item.id === id; }) ? id : "";
+    }
     function keepSubject(id) {
       return out.subjects.some(function (item) { return item.id === id; }) ? id : "";
     }
@@ -526,20 +893,26 @@ const SITE_JS = `
       item.professor_id = keepProfessor(item.professor_id);
     });
 
-    (Array.isArray(raw.assignments) ? raw.assignments : []).forEach(function (item) {
+    rawAssignments.forEach(function (item) {
       if (!item || typeof item !== "object") return;
+      var sectionId = keepSection(String(item.section_id || "")) || legacySectionId;
       var subjectId = keepSubject(String(item.subject_id || ""));
       var professorId = keepProfessor(String(item.professor_id || ""));
       var roomId = keepRoom(String(item.room_id || ""));
       var day = String(item.day || "");
       var start = String(item.start || "");
       var end = String(item.end || "");
-      if (!subjectId || !professorId || !roomId) return;
+      var classType = String(item.class_type || "").toUpperCase();
+      var category = String(item.category || "").toUpperCase();
+      if (!sectionId || !subjectId || !roomId) return;
       if (DAYS.indexOf(day) < 0) return;
       if (!(toMinutes(start) < toMinutes(end))) return;
       out.assignments.push({
         id: String(item.id || uid("a")),
+        section_id: sectionId,
         subject_id: subjectId,
+        class_type: CLASS_TYPES.indexOf(classType) >= 0 ? classType : "LEC",
+        category: CATEGORIES.indexOf(category) >= 0 ? category : "MAJOR",
         professor_id: professorId,
         room_id: roomId,
         day: day,
@@ -688,6 +1061,43 @@ const SITE_JS = `
     var roomsView = document.getElementById("rooms-view");
     if (!gridBox || !classesView || !timetableBox) return { render: function () {} };
 
+    var sectionPicker = document.getElementById("section-picker");
+    var sectionSearch = document.getElementById("section-picker-search");
+    var sidebar = document.getElementById("section-sidebar");
+    var rail = document.getElementById("section-rail");
+
+    var activeSectionId = "";
+    try {
+      activeSectionId = window.localStorage.getItem(ACTIVE_SECTION_KEY) || "";
+    } catch (error) {
+      activeSectionId = "";
+    }
+
+    function yearRank(year) {
+      var index = YEARS.indexOf(year);
+      return index < 0 ? 99 : index;
+    }
+
+    function sortedSections() {
+      return state.sections.slice().sort(function (a, b) {
+        return yearRank(a.year) - yearRank(b.year) || a.name.localeCompare(b.name);
+      });
+    }
+
+    function activeSection() {
+      var found = byId(state.sections, activeSectionId);
+      if (found) return found;
+      var list = sortedSections();
+      return list.length > 0 ? list[0] : null;
+    }
+
+    function setActiveSection(id) {
+      activeSectionId = id;
+      try { window.localStorage.setItem(ACTIVE_SECTION_KEY, id); } catch (error) { /* private mode */ }
+      renderSectionPicker();
+      renderTimetable();
+    }
+
     try {
       var raw = new URL(window.location.href).searchParams.get("sections") || "";
       raw.split(",").forEach(function (id) {
@@ -700,12 +1110,16 @@ const SITE_JS = `
 
     function infoFor(assignment) {
       var subject = byId(state.subjects, assignment.subject_id);
+      var section = byId(state.sections, assignment.section_id);
       var professor = byId(state.professors, assignment.professor_id);
       var room = byId(state.rooms, assignment.room_id);
       return {
         code: subject ? subject.code : "Class",
         name: subject ? subject.name : "",
-        professor: professor ? professor.name : "No professor",
+        section: section ? section.name : "Unassigned",
+        classType: assignment.class_type === "LAB" ? "LAB" : "LEC",
+        category: assignment.category === "MINOR" ? "MINOR" : "MAJOR",
+        professor: professor ? professor.name : "FACULTY TBD",
         room: room ? room.name : "No room"
       };
     }
@@ -834,7 +1248,7 @@ const SITE_JS = `
       var withRoom = options.room !== false;
       var head = "<tr>" +
         (withPicker ? '<th class="pick-cell"></th>' : "") +
-        "<th>Course</th>" +
+        "<th>Course</th><th>Section</th><th>Tags</th>" +
         (withProfessor ? "<th>Professor</th>" : "") +
         (withRoom ? "<th>Room</th>" : "") +
         "<th>Day</th><th>Time</th></tr>";
@@ -843,6 +1257,8 @@ const SITE_JS = `
         var info = infoFor(item);
         var course = "<strong>" + esc(info.code) + "</strong>" +
           (info.name ? '<br><span class="muted">' + esc(info.name) + "</span>" : "");
+        var badges = '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span> " +
+          '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>";
         var picker = withPicker
           ? '<td class="pick-cell"><input type="checkbox" class="pick" value="' + esc(item.id) + '"' +
             (selected.has(item.id) ? " checked" : "") +
@@ -850,6 +1266,8 @@ const SITE_JS = `
           : "";
         return "<tr" + (selected.has(item.id) ? ' class="picked"' : "") + ">" + picker +
           "<td>" + course + "</td>" +
+          "<td>" + esc(info.section) + "</td>" +
+          "<td>" + badges + "</td>" +
           (withProfessor ? "<td>" + esc(info.professor) + "</td>" : "") +
           (withRoom ? "<td>" + esc(info.room) + "</td>" : "") +
           "<td>" + esc(item.day) + "</td>" +
@@ -861,23 +1279,148 @@ const SITE_JS = `
         "</thead><tbody>" + bodyRows + "</tbody></table></div>";
     }
 
+    function renderSectionPicker() {
+      if (!sectionPicker) return;
+      var active = activeSection();
+      if (active) activeSectionId = active.id;
+      var list = sortedSections();
+      if (list.length === 0) {
+        sectionPicker.innerHTML = '<p class="section-sidebar-empty">No sections yet. Add one in Manage Data.</p>';
+        return;
+      }
+      var html = "";
+      YEARS.forEach(function (year) {
+        var group = list.filter(function (item) { return item.year === year; });
+        if (group.length === 0) return;
+        html += '<h3 class="year-heading">' + esc(year.toUpperCase()) + "</h3>";
+        group.forEach(function (item) {
+          html += '<button type="button" class="section-card' +
+            (item.id === activeSectionId ? " is-active" : "") +
+            '" data-section-id="' + esc(item.id) + '">' +
+            '<span class="section-card-main"><span class="section-card-name">' + esc(item.name) + "</span>" +
+            '<span class="section-card-program">' + esc(item.program || "Program not set") +
+            (item.term ? " · " + esc(item.term) : "") + "</span></span>" +
+            '<span class="year-badge">' + esc(item.year) + "</span>" +
+            "</button>";
+        });
+      });
+      sectionPicker.innerHTML = html;
+      applySectionFilter();
+    }
+
+    function applySectionFilter() {
+      if (!sectionPicker) return;
+      var term = sectionSearch ? sectionSearch.value.trim().toLowerCase() : "";
+      var cards = sectionPicker.querySelectorAll(".section-card");
+      var shown = 0;
+      Array.prototype.forEach.call(cards, function (card) {
+        var match = term === "" || card.textContent.toLowerCase().indexOf(term) >= 0;
+        card.hidden = !match;
+        if (match) shown += 1;
+      });
+      var headings = sectionPicker.querySelectorAll(".year-heading");
+      Array.prototype.forEach.call(headings, function (heading) {
+        var node = heading.nextElementSibling;
+        var any = false;
+        while (node && node.className !== "year-heading") {
+          if (node.classList && node.classList.contains("section-card") && !node.hidden) {
+            any = true;
+            break;
+          }
+          node = node.nextElementSibling;
+        }
+        heading.hidden = term !== "" && !any;
+      });
+      var empty = sectionPicker.querySelector(".section-filter-empty");
+      if (term !== "" && shown === 0) {
+        if (!empty) {
+          empty = el("p", "section-sidebar-empty section-filter-empty", "No sections match.");
+          sectionPicker.appendChild(empty);
+        }
+      } else if (empty) {
+        empty.remove();
+      }
+    }
+
+    function clockLabel(minutes) {
+      var hours = Math.floor(minutes / 60);
+      var mins = minutes % 60;
+      var suffix = hours >= 12 ? "PM" : "AM";
+      var hour = hours % 12;
+      if (hour === 0) hour = 12;
+      return pad(hour) + ":" + pad(mins) + " " + suffix;
+    }
+
+    function classBlock(item) {
+      var info = infoFor(item);
+      var start = toMinutes(item.start);
+      var end = toMinutes(item.end);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return "";
+      var from = Math.max(420, Math.min(1260, start));
+      var to = Math.max(420, Math.min(1260, end));
+      if (to <= from) return "";
+      var label = info.code + " · " + info.name + " · " + info.classType + " / " + info.category +
+        " · " + info.room + " · " + clockLabel(start) + "-" + clockLabel(end) + " · " + info.professor;
+      return '<div class="class-block" style="top:' + (from - 420) + "px;height:" + (to - from) +
+        "px;background:" + colorFor(info.code) + '" title="' + esc(label) + '">' +
+        '<div class="class-block-code">' + esc(info.code) +
+          '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span>" +
+          '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>" +
+        "</div>" +
+        '<div class="class-block-meta">' + esc(info.room) + " · " + esc(clockLabel(start)) +
+        "-" + esc(clockLabel(end)) + "</div>" +
+        '<div class="class-block-prof">' + esc(info.professor) + "</div>" +
+        "</div>";
+    }
+
+    function buildSectionGrid(list) {
+      var first = 7 * 60;
+      var last = 21 * 60;
+      var times = "";
+      for (var minute = first; minute < last; minute += 30) {
+        times += '<div class="schedule-time">' + clockLabel(minute) + "</div>";
+      }
+      var heads = DAYS.map(function (day) { return "<div>" + day + "</div>"; }).join("");
+      var columns = DAYS.map(function (day) {
+        var blocks = list
+          .filter(function (item) { return item.day === day; })
+          .sort(function (a, b) { return toMinutes(a.start) - toMinutes(b.start); })
+          .map(classBlock)
+          .join("");
+        return '<div class="schedule-day">' + blocks + "</div>";
+      }).join("");
+      return '<div class="schedule-scroll"><div class="schedule">' +
+        '<div class="schedule-top"><div class="schedule-top-gutter">Time</div>' +
+        '<div class="schedule-days-head">' + heads + "</div>" +
+        '<div class="schedule-top-gutter">Time</div></div>' +
+        '<div class="schedule-body">' +
+        '<div class="schedule-times">' + times + "</div>" +
+        '<div class="schedule-days">' + columns + "</div>" +
+        '<div class="schedule-times">' + times + "</div>" +
+        "</div></div></div>";
+    }
+
     function renderTimetable() {
-      if (state.assignments.length === 0) {
+      if (!timetableBox) return;
+      var section = activeSection();
+      if (!section) {
         timetableBox.innerHTML = emptyState(
-          "No classes yet",
-          "Add your professors, subjects, rooms and classes in Manage Data.",
+          "No sections yet",
+          "Create a section in Manage Data, then add classes to it.",
           "#manage-data",
           "Open Manage Data"
         );
         return;
       }
-      var grid = buildGrid(state.assignments);
-      if (!grid) {
-        timetableBox.innerHTML = emptyState("No classes yet", "Add a class to see the timetable.");
-        return;
-      }
-      timetableBox.innerHTML = '<div class="card scroll-x"></div>';
-      timetableBox.firstChild.appendChild(grid);
+      activeSectionId = section.id;
+      var list = state.assignments.filter(function (item) { return item.section_id === section.id; });
+      var header = '<div class="schedule-head"><h2>' + esc(section.name) + " — Full Class Schedule</h2>" +
+        "<p>Program: " + esc(section.program || "—") + " • Year Level: " + esc(section.year) +
+        " • Term: " + esc(section.term || "—") + "</p></div>";
+      var note = list.length === 0
+        ? '<p class="muted section-note">No classes assigned to this section yet.</p>'
+        : "";
+      timetableBox.innerHTML = header + note + buildSectionGrid(list);
     }
 
     function filterRows() {
@@ -913,7 +1456,10 @@ const SITE_JS = `
       var container = kind === "professors" ? professorsView : roomsView;
       var items = kind === "professors" ? state.professors : state.rooms;
       var key = kind === "professors" ? "professor_id" : "room_id";
-      if (items.length === 0) {
+      var unassigned = kind === "professors"
+        ? state.assignments.filter(function (assignment) { return !assignment.professor_id; })
+        : [];
+      if (items.length === 0 && unassigned.length === 0) {
         container.innerHTML = emptyState(
           kind === "professors" ? "No professors yet" : "No rooms yet",
           "Add them in Manage Data.",
@@ -924,7 +1470,7 @@ const SITE_JS = `
       }
 
       var sorted = items.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-      container.innerHTML = sorted.map(function (item) {
+      var html = sorted.map(function (item) {
         var list = state.assignments.filter(function (assignment) { return assignment[key] === item.id; });
         var meta = list.length + " class" + (list.length === 1 ? "" : "es");
         var body = list.length === 0
@@ -933,6 +1479,13 @@ const SITE_JS = `
         return '<div class="person"><h3>' + esc(item.name) +
           ' <span class="count">· ' + meta + "</span></h3>" + body + "</div>";
       }).join("");
+
+      if (unassigned.length > 0) {
+        html += '<div class="person"><h3>FACULTY TBD <span class="count">· ' + unassigned.length +
+          " class" + (unassigned.length === 1 ? "" : "es") + "</span></h3>" +
+          assignmentTable(unassigned, { professor: false }) + "</div>";
+      }
+      container.innerHTML = html;
     }
 
     function renderPersonal() {
@@ -962,9 +1515,13 @@ const SITE_JS = `
       var summary = document.getElementById("site-summary");
       if (summary) {
         var total = state.assignments.length;
-        summary.textContent = total + " class" + (total === 1 ? "" : "es") + " · saved in this browser";
+        var sectionCount = state.sections.length;
+        summary.textContent = total + " class" + (total === 1 ? "" : "es") +
+          " · " + sectionCount + " section" + (sectionCount === 1 ? "" : "s") +
+          " · saved in this browser";
       }
 
+      renderSectionPicker();
       renderTimetable();
       renderAllClasses();
       renderGroups("professors");
@@ -983,6 +1540,22 @@ const SITE_JS = `
     });
 
     if (search) search.addEventListener("input", filterRows);
+    if (sectionPicker) {
+      sectionPicker.addEventListener("click", function (event) {
+        var card = event.target && event.target.closest
+          ? event.target.closest("[data-section-id]")
+          : null;
+        if (!card) return;
+        setActiveSection(card.getAttribute("data-section-id"));
+      });
+    }
+    if (sectionSearch) sectionSearch.addEventListener("input", applySectionFilter);
+    if (rail && sidebar) {
+      rail.addEventListener("click", function () {
+        sidebar.classList.toggle("is-open");
+        if (sidebar.classList.contains("is-open") && sectionSearch) sectionSearch.focus();
+      });
+    }
     if (clearButton) {
       clearButton.addEventListener("click", function () {
         selected.clear();
@@ -1098,16 +1671,19 @@ const SITE_JS = `
     if (!section) return { refresh: function () {} };
 
     var professorForm = document.getElementById("professor-form");
+    var sectionForm = document.getElementById("section-form");
     var subjectForm = document.getElementById("subject-form");
     var roomForm = document.getElementById("room-form");
     var assignmentForm = document.getElementById("assignment-form");
     var status = document.getElementById("data-status");
     var subjectProfessor = document.getElementById("subject-professor");
+    var assignmentSection = document.getElementById("assignment-section");
     var assignmentSubject = document.getElementById("assignment-subject");
     var assignmentProfessor = document.getElementById("assignment-professor");
     var assignmentRoom = document.getElementById("assignment-room");
     var assignmentHint = document.getElementById("assignment-hint");
     var professorList = document.getElementById("professor-list");
+    var sectionManagerList = document.getElementById("section-manager-list");
     var subjectList = document.getElementById("subject-list");
     var roomList = document.getElementById("room-list");
     var assignmentList = document.getElementById("assignment-list");
@@ -1139,6 +1715,17 @@ const SITE_JS = `
       dayBoxes(form).forEach(function (box) {
         box.checked = days.indexOf(box.value) >= 0;
       });
+    }
+
+    function resetSection() {
+      sectionForm.reset();
+      sectionForm.elements.id.value = "";
+      sectionForm.elements.year.value = YEARS[0];
+      sectionForm.elements.term.value = TERMS[0];
+      document.getElementById("section-title").textContent = "Add a section";
+      document.getElementById("section-submit").textContent = "Add section";
+      document.getElementById("section-cancel").hidden = true;
+      formError("section", "");
     }
 
     function resetProfessor() {
@@ -1175,6 +1762,14 @@ const SITE_JS = `
     function resetAssignment() {
       assignmentForm.reset();
       assignmentForm.elements.id.value = "";
+      var first = state.sections.slice().sort(function (a, b) {
+        var rankA = YEARS.indexOf(a.year);
+        var rankB = YEARS.indexOf(b.year);
+        return (rankA < 0 ? 99 : rankA) - (rankB < 0 ? 99 : rankB) || a.name.localeCompare(b.name);
+      })[0];
+      assignmentForm.elements.section_id.value = first ? first.id : "";
+      assignmentForm.elements.class_type.value = "LEC";
+      assignmentForm.elements.category.value = "MAJOR";
       assignmentForm.elements.day.value = "Mon";
       setTimeValue(assignmentForm.elements.start, "09:00");
       setTimeValue(assignmentForm.elements.end, "10:30");
@@ -1201,25 +1796,53 @@ const SITE_JS = `
 
     function renderOptions() {
       var professors = state.professors.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+      var sections = state.sections.slice().sort(function (a, b) {
+        var rankA = YEARS.indexOf(a.year);
+        var rankB = YEARS.indexOf(b.year);
+        return (rankA < 0 ? 99 : rankA) - (rankB < 0 ? 99 : rankB) || a.name.localeCompare(b.name);
+      });
       var subjects = state.subjects.slice().sort(function (a, b) { return a.code.localeCompare(b.code); });
       var rooms = state.rooms.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
 
       fill(subjectProfessor, '<option value="">No assigned professor</option>' +
         optionList(professors, function (item) { return item.name; }, subjectProfessor.value), subjectProfessor.value);
+      fill(assignmentSection, '<option value="">Choose a section</option>' +
+        optionList(sections, function (item) { return item.name + " · " + item.year; }, assignmentSection.value), assignmentSection.value);
       fill(assignmentSubject, '<option value="">Choose a subject</option>' +
         optionList(subjects, function (item) { return item.code + " · " + item.name; }, assignmentSubject.value), assignmentSubject.value);
-      fill(assignmentProfessor, '<option value="">Choose a professor</option>' +
+      fill(assignmentProfessor, '<option value="">FACULTY TBD</option>' +
         optionList(professors, function (item) { return item.name; }, assignmentProfessor.value), assignmentProfessor.value);
       fill(assignmentRoom, '<option value="">Choose a room</option>' +
         optionList(rooms, function (item) { return item.name; }, assignmentRoom.value), assignmentRoom.value);
 
       var missing = [];
-      if (professors.length === 0) missing.push("a professor");
+      if (sections.length === 0) missing.push("a section");
       if (subjects.length === 0) missing.push("a subject");
       if (rooms.length === 0) missing.push("a room");
       if (assignmentHint) {
         assignmentHint.textContent = missing.length > 0 ? "Add " + missing.join(", ") + " first." : "";
       }
+    }
+
+    function renderSectionList() {
+      if (!sectionManagerList) return;
+      if (state.sections.length === 0) {
+        sectionManagerList.innerHTML = '<p class="muted">No sections yet.</p>';
+        return;
+      }
+      var rows = state.sections.slice().sort(function (a, b) {
+        var rankA = YEARS.indexOf(a.year);
+        var rankB = YEARS.indexOf(b.year);
+        return (rankA < 0 ? 99 : rankA) - (rankB < 0 ? 99 : rankB) || a.name.localeCompare(b.name);
+      }).map(function (item) {
+        return "<tr><td><strong>" + esc(item.name) + "</strong></td><td>" + esc(item.program || "—") +
+          "</td><td>" + esc(item.year) + "</td><td>" + esc(item.term || "—") +
+          '</td><td class="row-actions">' +
+          '<button type="button" class="btn btn-small" data-action="edit-section" data-id="' + esc(item.id) + '">Edit</button>' +
+          '<button type="button" class="btn btn-small btn-danger" data-action="delete-section" data-id="' + esc(item.id) + '">Delete</button>' +
+          "</td></tr>";
+      }).join("");
+      sectionManagerList.innerHTML = '<div class="scroll-x"><table class="table"><thead><tr><th>Section</th><th>Program</th><th>Year</th><th>Term</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
     }
 
     function renderProfessorList() {
@@ -1280,30 +1903,38 @@ const SITE_JS = `
         return (order[a.day] || 9) - (order[b.day] || 9) || a.start.localeCompare(b.start);
       }).map(function (item) {
         var info = infoFor(item);
+        var badges = '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span> " +
+          '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>";
         return "<tr><td><strong>" + esc(info.code) + "</strong><br><span class=\\\"muted\\\">" + esc(info.name) + "</span></td><td>" +
+          esc(info.section) + "</td><td>" + badges + "</td><td>" +
           esc(info.professor) + "</td><td>" + esc(info.room) + "</td><td>" + esc(item.day) +
           '<br><span class="muted">' + esc(item.start) + "-" + esc(item.end) + '</span></td><td class="row-actions">' +
           '<button type="button" class="btn btn-small" data-action="edit-assignment" data-id="' + esc(item.id) + '">Edit</button>' +
           '<button type="button" class="btn btn-small btn-danger" data-action="delete-assignment" data-id="' + esc(item.id) + '">Delete</button>' +
           "</td></tr>";
       }).join("");
-      assignmentList.innerHTML = '<div class="scroll-x"><table class="table"><thead><tr><th>Class</th><th>Professor</th><th>Room</th><th>Day / time</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+      assignmentList.innerHTML = '<div class="scroll-x"><table class="table"><thead><tr><th>Class</th><th>Section</th><th>Tags</th><th>Professor</th><th>Room</th><th>Day / time</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
     }
 
     function infoFor(assignment) {
       var subject = byId(state.subjects, assignment.subject_id);
+      var section = byId(state.sections, assignment.section_id);
       var professor = byId(state.professors, assignment.professor_id);
       var room = byId(state.rooms, assignment.room_id);
       return {
         code: subject ? subject.code : "Class",
         name: subject ? subject.name : "",
-        professor: professor ? professor.name : "No professor",
+        section: section ? section.name : "Unassigned",
+        classType: assignment.class_type === "LAB" ? "LAB" : "LEC",
+        category: assignment.category === "MINOR" ? "MINOR" : "MAJOR",
+        professor: professor ? professor.name : "FACULTY TBD",
         room: room ? room.name : "No room"
       };
     }
 
     function refresh() {
       renderOptions();
+      renderSectionList();
       renderProfessorList();
       renderSubjectList();
       renderRoomList();
@@ -1334,6 +1965,7 @@ const SITE_JS = `
 
     function overlapError(assignment, ignoreId) {
       var info = infoFor(assignment);
+      var section = byId(state.sections, assignment.section_id);
       var professor = byId(state.professors, assignment.professor_id);
       var room = byId(state.rooms, assignment.room_id);
       var from = toMinutes(assignment.start);
@@ -1344,7 +1976,12 @@ const SITE_JS = `
         if (other.id === ignoreId) return false;
         if (other.day !== assignment.day) return false;
         if (!(from < toMinutes(other.end) && toMinutes(other.start) < to)) return false;
-        if (other.professor_id === assignment.professor_id) {
+        if (other.section_id === assignment.section_id) {
+          clash = (section ? section.name : "This section") + " already has " +
+            infoFor(other).code + " from " + other.start + " to " + other.end + " on " + other.day + ".";
+          return true;
+        }
+        if (assignment.professor_id && other.professor_id === assignment.professor_id) {
           clash = (professor ? professor.name : "This professor") + " already has " +
             infoFor(other).code + " from " + other.start + " to " + other.end + " on " + other.day + ".";
           return true;
@@ -1359,6 +1996,36 @@ const SITE_JS = `
 
       return clash || "";
     }
+
+    sectionForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var id = sectionForm.elements.id.value;
+      var name = sectionForm.elements.name.value.trim();
+      var program = sectionForm.elements.program.value.trim();
+      var year = sectionForm.elements.year.value;
+      var term = sectionForm.elements.term.value;
+
+      if (!name) { formError("section", "Enter a section name, e.g. CCIS 2A."); return; }
+      if (!program) { formError("section", "Enter a program, e.g. BSCS."); return; }
+      if (YEARS.indexOf(year) < 0) { formError("section", "Choose a year level."); return; }
+      if (TERMS.indexOf(term) < 0) { formError("section", "Choose a term."); return; }
+      var duplicate = state.sections.some(function (item) {
+        return item.id !== id && item.name.toLowerCase() === name.toLowerCase();
+      });
+      if (duplicate) { formError("section", "A section with that name already exists."); return; }
+
+      var existing = byId(state.sections, id);
+      if (existing) {
+        existing.name = name;
+        existing.program = program;
+        existing.year = year;
+        existing.term = term;
+      } else {
+        state.sections.push({ id: uid("sec"), name: name, program: program, year: year, term: term });
+      }
+      resetSection();
+      changed(existing ? "Section updated." : "Section added.");
+    });
 
     professorForm.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -1465,29 +2132,41 @@ const SITE_JS = `
     assignmentForm.addEventListener("submit", function (event) {
       event.preventDefault();
       var id = assignmentForm.elements.id.value;
+      var sectionId = assignmentForm.elements.section_id.value;
       var subjectId = assignmentForm.elements.subject_id.value;
       var professorId = assignmentForm.elements.professor_id.value;
       var roomId = assignmentForm.elements.room_id.value;
+      var classType = assignmentForm.elements.class_type.value;
+      var category = assignmentForm.elements.category.value;
       var day = assignmentForm.elements.day.value;
       var start = assignmentForm.elements.start.value;
       var end = assignmentForm.elements.end.value;
 
+      if (!sectionId || !byId(state.sections, sectionId)) { formError("assignment", "Choose a section."); return; }
       if (!subjectId || !byId(state.subjects, subjectId)) { formError("assignment", "Choose a subject."); return; }
-      if (!professorId || !byId(state.professors, professorId)) { formError("assignment", "Choose a professor."); return; }
+      if (professorId && !byId(state.professors, professorId)) {
+        formError("assignment", "Choose a professor from the list, or leave FACULTY TBD.");
+        return;
+      }
       if (!roomId || !byId(state.rooms, roomId)) { formError("assignment", "Choose a room."); return; }
       if (DAYS.indexOf(day) < 0) { formError("assignment", "Choose a day."); return; }
       if (!start || !end || !(toMinutes(start) < toMinutes(end))) {
         formError("assignment", "The end time must be after the start time.");
         return;
       }
+      if (CLASS_TYPES.indexOf(classType) < 0) classType = "LEC";
+      if (CATEGORIES.indexOf(category) < 0) category = "MAJOR";
 
-      var professor = byId(state.professors, professorId);
-      var outside = availabilityError(professor, day, start, end);
+      var professor = professorId ? byId(state.professors, professorId) : null;
+      var outside = professor ? availabilityError(professor, day, start, end) : "";
       if (outside) { formError("assignment", outside); return; }
 
       var candidate = {
         id: id || "candidate",
+        section_id: sectionId,
         subject_id: subjectId,
+        class_type: classType,
+        category: category,
         professor_id: professorId,
         room_id: roomId,
         day: day,
@@ -1499,7 +2178,10 @@ const SITE_JS = `
 
       var existing = byId(state.assignments, id);
       if (existing) {
+        existing.section_id = sectionId;
         existing.subject_id = subjectId;
+        existing.class_type = classType;
+        existing.category = category;
         existing.professor_id = professorId;
         existing.room_id = roomId;
         existing.day = day;
@@ -1508,7 +2190,10 @@ const SITE_JS = `
       } else {
         state.assignments.push({
           id: uid("a"),
+          section_id: sectionId,
           subject_id: subjectId,
+          class_type: classType,
+          category: category,
           professor_id: professorId,
           room_id: roomId,
           day: day,
@@ -1526,6 +2211,21 @@ const SITE_JS = `
         assignmentProfessor.value = subject.professor_id;
       }
     });
+
+    function editSection(id) {
+      var item = byId(state.sections, id);
+      if (!item) return;
+      resetSection();
+      sectionForm.elements.id.value = item.id;
+      sectionForm.elements.name.value = item.name;
+      sectionForm.elements.program.value = item.program;
+      sectionForm.elements.year.value = item.year;
+      sectionForm.elements.term.value = TERMS.indexOf(item.term) >= 0 ? item.term : TERMS[0];
+      document.getElementById("section-title").textContent = "Edit section";
+      document.getElementById("section-submit").textContent = "Save changes";
+      document.getElementById("section-cancel").hidden = false;
+      sectionForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
     function editProfessor(id) {
       var item = byId(state.professors, id);
@@ -1574,7 +2274,10 @@ const SITE_JS = `
       if (!item) return;
       resetAssignment();
       assignmentForm.elements.id.value = item.id;
+      assignmentForm.elements.section_id.value = item.section_id;
       assignmentForm.elements.subject_id.value = item.subject_id;
+      assignmentForm.elements.class_type.value = item.class_type;
+      assignmentForm.elements.category.value = item.category;
       assignmentForm.elements.professor_id.value = item.professor_id;
       assignmentForm.elements.room_id.value = item.room_id;
       assignmentForm.elements.day.value = item.day;
@@ -1584,6 +2287,18 @@ const SITE_JS = `
       document.getElementById("assignment-submit").textContent = "Save changes";
       document.getElementById("assignment-cancel").hidden = false;
       assignmentForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function removeSection(id) {
+      var item = byId(state.sections, id);
+      if (!item) return;
+      var count = state.assignments.filter(function (assignment) { return assignment.section_id === id; }).length;
+      if (!window.confirm("Delete section " + item.name + "?" +
+        (count > 0 ? " This also removes " + count + " class" + (count === 1 ? "" : "es") + "." : ""))) return;
+      state.sections = state.sections.filter(function (row) { return row.id !== id; });
+      state.assignments = state.assignments.filter(function (assignment) { return assignment.section_id !== id; });
+      resetSection();
+      changed("Section deleted.");
     }
 
     function removeProfessor(id) {
@@ -1637,21 +2352,24 @@ const SITE_JS = `
       if (!button) return;
       var action = button.getAttribute("data-action");
       var id = button.getAttribute("data-id");
-      if (action === "edit-professor") editProfessor(id);
+      if (action === "edit-section") editSection(id);
+      else if (action === "edit-professor") editProfessor(id);
       else if (action === "edit-subject") editSubject(id);
       else if (action === "edit-room") editRoom(id);
       else if (action === "edit-assignment") editAssignment(id);
+      else if (action === "delete-section") removeSection(id);
       else if (action === "delete-professor") removeProfessor(id);
       else if (action === "delete-subject") removeSubject(id);
       else if (action === "delete-room") removeRoom(id);
       else if (action === "delete-assignment") removeAssignment(id);
     });
 
-    ["professor", "subject", "room", "assignment"].forEach(function (name) {
+    ["section", "professor", "subject", "room", "assignment"].forEach(function (name) {
       var cancel = document.getElementById(name + "-cancel");
       if (!cancel) return;
       cancel.addEventListener("click", function () {
-        if (name === "professor") resetProfessor();
+        if (name === "section") resetSection();
+        else if (name === "professor") resetProfessor();
         else if (name === "subject") resetSubject();
         else if (name === "room") resetRoom();
         else resetAssignment();
@@ -1663,9 +2381,10 @@ const SITE_JS = `
       exportButton.addEventListener("click", function () {
         var payload = JSON.stringify({
           format: "class-scheduler-data",
-          version: 1,
+          version: 2,
           exported_at: new Date().toISOString(),
           professors: state.professors,
+          sections: state.sections,
           subjects: state.subjects,
           rooms: state.rooms,
           assignments: state.assignments
@@ -1701,9 +2420,11 @@ const SITE_JS = `
           if (!window.confirm("Replace all current data with this file?")) return;
           var imported = normalizeData(raw);
           state.professors = imported.professors;
+          state.sections = imported.sections;
           state.subjects = imported.subjects;
           state.rooms = imported.rooms;
           state.assignments = imported.assignments;
+          resetSection();
           resetProfessor();
           resetSubject();
           resetRoom();
@@ -1725,11 +2446,13 @@ const SITE_JS = `
     var resetButton = document.getElementById("reset-data");
     if (resetButton) {
       resetButton.addEventListener("click", function () {
-        if (!window.confirm("Delete all professors, subjects, rooms and classes saved in this browser?")) return;
+        if (!window.confirm("Delete all professors, sections, subjects, rooms and classes saved in this browser?")) return;
         state.professors = [];
+        state.sections = [];
         state.subjects = [];
         state.rooms = [];
         state.assignments = [];
+        resetSection();
         resetProfessor();
         resetSubject();
         resetRoom();
@@ -1738,6 +2461,7 @@ const SITE_JS = `
       });
     }
 
+    resetSection();
     resetProfessor();
     resetSubject();
     resetRoom();
@@ -2017,21 +2741,22 @@ function buildSeed(data, placements) {
   if (rows.length === 0) return null;
 
   const professors = new Map();
+  const sections = new Map();
   const subjects = new Map();
   const rooms = new Map();
   const assignments = [];
 
   for (const row of rows) {
     const instructor = String(row.instructor ?? "").trim();
-    const professorId = seedId("p", instructor || "no-professor");
-    if (!professors.has(professorId)) {
+    const professorId = instructor ? seedId("p", instructor) : "";
+    if (professorId && !professors.has(professorId)) {
       const record = data.professors.get(instructor);
       const days = record && record.availability_days.length > 0 ? record.availability_days : DAYS.slice();
       const from = record ? Number(record.availability_start) : 0;
       const to = record ? Number(record.availability_end) : 0;
       professors.set(professorId, {
         id: professorId,
-        name: instructor || "No professor",
+        name: instructor,
         days,
         start: from > 0 && to > from ? formatHhmm(from) : "",
         end: from > 0 && to > from ? formatHhmm(to) : "",
@@ -2059,9 +2784,26 @@ function buildSeed(data, placements) {
       });
     }
 
+    const sectionName = String(row.section_id).trim();
+    const sectionId = seedId("sec", sectionName);
+    if (!sections.has(sectionId)) {
+      const parts = /^([A-Za-z]{2,6})[\s-]*([1-4])(?![0-9])/.exec(sectionName);
+      const yearIndex = parts ? Number(parts[2]) - 1 : 0;
+      sections.set(sectionId, {
+        id: sectionId,
+        name: sectionName,
+        program: parts ? parts[1].toUpperCase() : "",
+        year: YEAR_LEVELS[yearIndex] || YEAR_LEVELS[0],
+        term: String(data.settings.term_label || "").trim(),
+      });
+    }
+
     assignments.push({
-      id: seedId("a", row.section_id),
+      id: seedId("a", [row.section_id, row.course_id, row.day, row.start].join("-")),
+      section_id: sectionId,
       subject_id: subjectId,
+      class_type: "LEC",
+      category: "MAJOR",
       professor_id: professorId,
       room_id: roomId,
       day: row.day,
@@ -2071,8 +2813,9 @@ function buildSeed(data, placements) {
   }
 
   return {
-    version: 1,
+    version: 2,
     professors: [...professors.values()],
+    sections: [...sections.values()],
     subjects: [...subjects.values()],
     rooms: [...rooms.values()],
     assignments,
@@ -2096,10 +2839,27 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
     (day) => `<label class="day-check"><input type="checkbox" name="days" value="${day}"> ${day}</label>`
   ).join("");
   const dayOptions = DAYS.map((day) => `<option value="${day}">${day}</option>`).join("");
+  const yearOptions = YEAR_LEVELS.map(
+    (year) => `<option value="${escapeHtml(year)}">${escapeHtml(year)}</option>`
+  ).join("");
+  const termOptions = TERM_LABELS.map(
+    (term) => `<option value="${escapeHtml(term)}">${escapeHtml(term)}</option>`
+  ).join("");
 
   const body = `<section class="page-section" id="timetable">
-        <h2>Timetable</h2>
-        <div id="timetable-view"></div>
+        <div class="section-split">
+          <aside class="section-sidebar" id="section-sidebar" aria-label="Sections">
+            <button type="button" class="section-rail" id="section-rail">Sections</button>
+            <div class="section-sidebar-inner">
+              <span class="section-search-label">Sections</span>
+              <input id="section-picker-search" type="search" placeholder="Search section, e.g. CCIS 2A..." autocomplete="off" aria-label="Search sections">
+              <div id="section-picker" class="section-picker-list"></div>
+            </div>
+          </aside>
+          <div class="section-main">
+            <div id="timetable-view"></div>
+          </div>
+        </div>
       </section>
 
       <section class="page-section" id="my-timetable">
@@ -2152,6 +2912,40 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
           </div>
         </div>
         <p id="data-status" class="data-status" role="status"></p>
+
+        <div class="setup-block">
+          <form id="section-form" class="card setup-card" autocomplete="off" novalidate>
+            <h2 id="section-title">Add a section</h2>
+            <input type="hidden" name="id">
+            <div class="field">
+              <label for="section-name">Section name</label>
+              <input id="section-name" name="name" type="text" placeholder="e.g. CCIS 2A" required>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="section-program">Program</label>
+                <input id="section-program" name="program" type="text" placeholder="e.g. BSCS" required>
+              </div>
+              <div class="field">
+                <label for="section-year">Year level</label>
+                <select id="section-year" name="year">${yearOptions}</select>
+              </div>
+              <div class="field full">
+                <label for="section-term">Term / semester</label>
+                <select id="section-term" name="term">${termOptions}</select>
+              </div>
+            </div>
+            <p id="section-error" class="error" hidden></p>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="section-submit">Add section</button>
+              <button class="btn" type="button" id="section-cancel" hidden>Cancel</button>
+            </div>
+          </form>
+          <div class="card">
+            <h2>Sections</h2>
+            <div id="section-manager-list"></div>
+          </div>
+        </div>
 
         <div class="setup-block">
           <form id="professor-form" class="card setup-card" autocomplete="off" novalidate>
@@ -2249,23 +3043,45 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
           <form id="assignment-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="assignment-title">Add a class</h2>
             <input type="hidden" name="id">
-            <div class="field">
-              <label for="assignment-subject">Subject</label>
-              <select id="assignment-subject" name="subject_id" required>
-                <option value="">Choose a subject</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="assignment-professor">Professor</label>
-              <select id="assignment-professor" name="professor_id" required>
-                <option value="">Choose a professor</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="assignment-room">Room</label>
-              <select id="assignment-room" name="room_id" required>
-                <option value="">Choose a room</option>
-              </select>
+            <div class="form-grid">
+              <div class="field">
+                <label for="assignment-section">Section</label>
+                <select id="assignment-section" name="section_id" required>
+                  <option value="">Choose a section</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-subject">Subject</label>
+                <select id="assignment-subject" name="subject_id" required>
+                  <option value="">Choose a subject</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-type">Class type</label>
+                <select id="assignment-type" name="class_type">
+                  <option value="LEC">LEC</option>
+                  <option value="LAB">LAB</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-category">Category</label>
+                <select id="assignment-category" name="category">
+                  <option value="MAJOR">MAJOR</option>
+                  <option value="MINOR">MINOR</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-professor">Professor</label>
+                <select id="assignment-professor" name="professor_id">
+                  <option value="">FACULTY TBD</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-room">Room</label>
+                <select id="assignment-room" name="room_id" required>
+                  <option value="">Choose a room</option>
+                </select>
+              </div>
             </div>
             <div class="form-grid">
               <div class="field">

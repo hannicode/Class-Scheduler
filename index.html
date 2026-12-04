@@ -27,8 +27,19 @@
   </nav>
 
   <section class="page-section" id="timetable">
-        <h2>Timetable</h2>
-        <div id="timetable-view"></div>
+        <div class="section-split">
+          <aside class="section-sidebar" id="section-sidebar" aria-label="Sections">
+            <button type="button" class="section-rail" id="section-rail">Sections</button>
+            <div class="section-sidebar-inner">
+              <span class="section-search-label">Sections</span>
+              <input id="section-picker-search" type="search" placeholder="Search section, e.g. CCIS 2A..." autocomplete="off" aria-label="Search sections">
+              <div id="section-picker" class="section-picker-list"></div>
+            </div>
+          </aside>
+          <div class="section-main">
+            <div id="timetable-view"></div>
+          </div>
+        </div>
       </section>
 
       <section class="page-section" id="my-timetable">
@@ -81,6 +92,40 @@
           </div>
         </div>
         <p id="data-status" class="data-status" role="status"></p>
+
+        <div class="setup-block">
+          <form id="section-form" class="card setup-card" autocomplete="off" novalidate>
+            <h2 id="section-title">Add a section</h2>
+            <input type="hidden" name="id">
+            <div class="field">
+              <label for="section-name">Section name</label>
+              <input id="section-name" name="name" type="text" placeholder="e.g. CCIS 2A" required>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="section-program">Program</label>
+                <input id="section-program" name="program" type="text" placeholder="e.g. BSCS" required>
+              </div>
+              <div class="field">
+                <label for="section-year">Year level</label>
+                <select id="section-year" name="year"><option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option><option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option></select>
+              </div>
+              <div class="field full">
+                <label for="section-term">Term / semester</label>
+                <select id="section-term" name="term"><option value="1st Semester">1st Semester</option><option value="2nd Semester">2nd Semester</option><option value="Summer">Summer</option></select>
+              </div>
+            </div>
+            <p id="section-error" class="error" hidden></p>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="section-submit">Add section</button>
+              <button class="btn" type="button" id="section-cancel" hidden>Cancel</button>
+            </div>
+          </form>
+          <div class="card">
+            <h2>Sections</h2>
+            <div id="section-manager-list"></div>
+          </div>
+        </div>
 
         <div class="setup-block">
           <form id="professor-form" class="card setup-card" autocomplete="off" novalidate>
@@ -178,23 +223,45 @@
           <form id="assignment-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="assignment-title">Add a class</h2>
             <input type="hidden" name="id">
-            <div class="field">
-              <label for="assignment-subject">Subject</label>
-              <select id="assignment-subject" name="subject_id" required>
-                <option value="">Choose a subject</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="assignment-professor">Professor</label>
-              <select id="assignment-professor" name="professor_id" required>
-                <option value="">Choose a professor</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="assignment-room">Room</label>
-              <select id="assignment-room" name="room_id" required>
-                <option value="">Choose a room</option>
-              </select>
+            <div class="form-grid">
+              <div class="field">
+                <label for="assignment-section">Section</label>
+                <select id="assignment-section" name="section_id" required>
+                  <option value="">Choose a section</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-subject">Subject</label>
+                <select id="assignment-subject" name="subject_id" required>
+                  <option value="">Choose a subject</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-type">Class type</label>
+                <select id="assignment-type" name="class_type">
+                  <option value="LEC">LEC</option>
+                  <option value="LAB">LAB</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-category">Category</label>
+                <select id="assignment-category" name="category">
+                  <option value="MAJOR">MAJOR</option>
+                  <option value="MINOR">MINOR</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-professor">Professor</label>
+                <select id="assignment-professor" name="professor_id">
+                  <option value="">FACULTY TBD</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="assignment-room">Room</label>
+                <select id="assignment-room" name="room_id" required>
+                  <option value="">Choose a room</option>
+                </select>
+              </div>
             </div>
             <div class="form-grid">
               <div class="field">

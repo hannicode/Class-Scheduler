@@ -602,10 +602,17 @@ test("the reader site starts empty and includes the setup tab", () => {
   assert.ok(index.includes('id="class-search"'), "the site has no search box");
   assert.ok(index.includes('id="mine-grid"'), "the site has no personal timetable");
   assert.ok(index.includes('id="manage-data"'), "the site has no Manage Data view");
+  assert.ok(index.includes('id="section-form"'), "there is no section form");
+  assert.ok(index.includes('id="section-manager-list"'), "there is no section list");
   assert.ok(index.includes('id="professor-form"'), "there is no professor form");
   assert.ok(index.includes('id="subject-form"'), "there is no subject form");
   assert.ok(index.includes('id="room-form"'), "there is no room form");
   assert.ok(index.includes('id="assignment-form"'), "there is no class assignment form");
+  assert.ok(index.includes('id="assignment-section"'), "the class form cannot choose a section");
+  assert.ok(index.includes('id="assignment-type"'), "the class form cannot choose LEC or LAB");
+  assert.ok(index.includes('id="assignment-category"'), "the class form cannot choose MAJOR or MINOR");
+  assert.ok(!/id="assignment-professor"[^>]*required/.test(index), "a professor is still required");
+  assert.ok(index.includes("FACULTY TBD"), "the class form cannot leave the professor TBD");
   assert.ok(index.includes('id="export-data"'), "there is no JSON export");
   assert.ok(index.includes('id="import-data"'), "there is no JSON import");
   assert.ok(index.includes('id="reset-data"'), "there is no reset button");
@@ -649,10 +656,17 @@ test("a published schedule seeds only a browser with no saved data", () => {
   const match = /window\.SCHEDULER_SEED = (.*?);<\/script>/.exec(index);
   assert.ok(match, "a published schedule is not offered as a starting point");
   const seed = JSON.parse(match[1]);
+  assert.equal(seed.version, 2, "the seed uses an old data version");
+  assert.equal(seed.sections.length, 1, "the seed lost its section");
+  assert.equal(seed.sections[0].name, "SEED-1", "the seed section kept the wrong name");
+  assert.equal(seed.sections[0].year, "1st Year", "the seed section did not read its year");
   assert.equal(seed.professors.length, 1, "the seed lost its professor");
   assert.equal(seed.subjects.length, 1, "the seed lost its subject");
   assert.equal(seed.rooms.length, 1, "the seed lost its room");
   assert.equal(seed.assignments.length, 1, "the seed lost its class");
+  assert.equal(seed.assignments[0].section_id, seed.sections[0].id, "the seed class is not in the seed section");
+  assert.equal(seed.assignments[0].class_type, "LEC", "the seed class lost its type");
+  assert.equal(seed.assignments[0].category, "MAJOR", "the seed class lost its category");
   assert.equal(seed.assignments[0].day, "Mon", "the seed lost the class day");
   assert.equal(seed.assignments[0].start, "09:00", "the seed lost the class start");
   assert.equal(seed.assignments[0].end, "10:30", "the seed lost the class end");
@@ -661,6 +675,56 @@ test("a published schedule seeds only a browser with no saved data", () => {
 
   const emptySite = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
   assert.ok(!emptySite["index.html"].includes("window.SCHEDULER_SEED"), "an empty install still ships a seed");
+
+  const tbdSite = buildSite({
+    data,
+    placements: [{ ...placement, instructor: "" }],
+    generatedAt: new Date("2026-09-01T10:00:00Z"),
+  });
+  const tbdSeed = JSON.parse(/window\.SCHEDULER_SEED = (.*?);<\/script>/.exec(tbdSite["index.html"])[1]);
+  assert.equal(tbdSeed.professors.length, 0, "an empty instructor still creates a professor");
+  assert.equal(tbdSeed.assignments[0].professor_id, "", "an empty instructor did not become FACULTY TBD");
+});
+
+test("the timetable is a searchable split view grouped by year", () => {
+  const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  const index = site["index.html"];
+  const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
+
+  for (const id of ["timetable-view", "section-sidebar", "section-rail", "section-picker", "section-picker-search"]) {
+    assert.ok(index.includes(`id="${id}"`), `the split timetable is missing ${id}`);
+  }
+  assert.ok(index.includes('placeholder="Search section, e.g. CCIS 2A..."'), "the section search hint is missing");
+  assert.ok(!/<section[^>]*id="timetable"[^>]*>\s*<h2>Timetable<\/h2>/.test(index), "the timetable still has a plain heading");
+
+  assert.ok(css.includes("transition: width .25s ease"), "the sidebar does not animate its width");
+  assert.ok(css.includes(".section-sidebar:focus-within"), "the sidebar does not stay open while focused");
+  assert.ok(css.includes(".section-card.is-active"), "the active section has no highlight");
+  assert.ok(css.includes(".section-card[hidden]"), "a filtered-out section would still show");
+  assert.ok(css.includes(".year-heading"), "the year group headings have no style");
+  assert.ok(css.includes(".schedule-days-head"), "the day header row has no style");
+  assert.ok(css.includes(".schedule-times"), "the time gutters have no style");
+  assert.ok(css.includes(".class-block"), "the class blocks have no style");
+  for (const role of ["lec", "lab", "major", "minor"]) {
+    assert.ok(css.includes(`.role-badge.${role}`), `the ${role.toUpperCase()} badge has no style`);
+  }
+  assert.ok(/@media \(max-width: 860px\)[\s\S]*\.section-split \{ flex-direction: column; \}/.test(css),
+    "the split view does not stack on a narrow screen");
+
+  for (const text of ["function renderSectionPicker", "function renderTimetable", "function clockLabel", "function classBlock"]) {
+    assert.ok(js.includes(text), `the reader script is missing ${text}`);
+  }
+  assert.ok(js.includes("class-scheduler-section-v1"), "the active section is not remembered");
+  assert.ok(js.includes("sec-unassigned"), "old classes have no migration section");
+  assert.ok(js.includes("minute += 30"), "the grid is not built from half-hour rows");
+  assert.ok(js.includes("minute < last"), "the grid does not stop at the last time");
+  assert.ok(js.includes("var first = 7 * 60"), "the grid does not start at 7 AM");
+  assert.ok(js.includes("var last = 21 * 60"), "the grid does not end at 9 PM");
+  for (const field of ["section_id", "class_type", "category", "professor_id"]) {
+    assert.ok(js.includes(field), `the class model is missing ${field}`);
+  }
+  assert.ok(js.includes("FACULTY TBD"), "the reader cannot show an unassigned professor");
 });
 
 test("the setup forms use half-hour time dropdowns", () => {
@@ -682,7 +746,7 @@ test("the setup forms use half-hour time dropdowns", () => {
   }
   assert.ok(index.includes("07:00 AM"), "time options are not labelled with AM/PM");
   assert.ok(index.includes("09:00 PM"), "the last time option is missing");
-  for (const id of ["professor-form", "subject-form", "room-form", "assignment-form"]) {
+  for (const id of ["section-form", "professor-form", "subject-form", "room-form", "assignment-form"]) {
     assert.ok(
       new RegExp(`id="${id}"[^>]*novalidate`).test(index),
       `${id} still relies on native validation`
