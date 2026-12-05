@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fall 2026 timetable · Systems Plus College Foundation</title>
 <script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="spcf"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
-<link rel="stylesheet" href="assets/site.css?v=fee87ea63b">
+<link rel="stylesheet" href="assets/site.css?v=a331a4b9cb">
 <script>window.SCHEDULER_META = {"school":"Systems Plus College Foundation","term":"Fall 2026","term_start":"2026-09-07","term_end":"2026-12-18"};</script>
 
-<script src="assets/site.js?v=fee87ea63b" defer></script>
+<script src="assets/site.js?v=a331a4b9cb" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -104,220 +104,311 @@
       </section>
 
       <section class="page-section" id="manage-data">
-        <div class="setup-head">
+        <div class="setup-head manage-head">
           <div>
             <h2>Manage data</h2>
             <p class="muted">Everything here is saved in this browser only.</p>
           </div>
-          <div class="tools">
+          <div class="tools manage-toolbar">
             <button type="button" class="btn" id="export-data">Export JSON</button>
             <label class="btn" for="import-data">Import JSON</label>
             <input id="import-data" type="file" accept="application/json,.json" hidden>
-            <button type="button" class="btn btn-danger" id="reset-data">Reset / Clear All Data</button>
+            <button type="button" class="btn btn-danger" id="reset-data">Reset all data</button>
           </div>
         </div>
         <p id="data-status" class="data-status" role="status"></p>
 
-        <div class="manage-grid">
-        <div class="setup-block">
-          <form id="section-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="section-title">Add a section</h2>
-            <input type="hidden" name="id">
-            <div class="field">
-              <label for="section-name">Section name</label>
-              <input id="section-name" name="name" type="text" placeholder="e.g. CCIS 2A" required>
-            </div>
-            <div class="form-grid">
-              <div class="field">
-                <label for="section-program">Program</label>
-                <input id="section-program" name="program" type="text" placeholder="e.g. BSCS" required>
+        <div class="manage-tabs" role="tablist" aria-label="Data categories">
+          <button type="button" class="manage-tab is-active" role="tab" aria-selected="true" aria-controls="manage-panel-sections" data-subtab="sections">Sections <span class="tab-badge" data-count="sections">0</span></button>
+          <button type="button" class="manage-tab" role="tab" aria-selected="false" aria-controls="manage-panel-professors" data-subtab="professors">Professors <span class="tab-badge" data-count="professors">0</span></button>
+          <button type="button" class="manage-tab" role="tab" aria-selected="false" aria-controls="manage-panel-subjects" data-subtab="subjects">Subjects <span class="tab-badge" data-count="subjects">0</span></button>
+          <button type="button" class="manage-tab" role="tab" aria-selected="false" aria-controls="manage-panel-rooms" data-subtab="rooms">Rooms <span class="tab-badge" data-count="rooms">0</span></button>
+          <button type="button" class="manage-tab" role="tab" aria-selected="false" aria-controls="manage-panel-classes" data-subtab="classes">Class Schedules <span class="tab-badge" data-count="classes">0</span></button>
+        </div>
+
+        <div class="manage-panels">
+          <div class="manage-panel" id="manage-panel-sections" data-panel="sections" role="tabpanel" aria-label="Sections">
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Sections</h3>
+                <p class="muted">Programs, year levels and terms readers can browse.</p>
               </div>
-              <div class="field">
-                <label for="section-year">Year level</label>
-                <select id="section-year" name="year"><option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option><option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option></select>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search sections</span>
+                  <input id="section-filter" type="search" placeholder="Search sections" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Program, Year, Term" data-tip="CSV columns: Name, Program, Year, Term">?</span>
+                  <button type="button" class="btn" data-csv="sections">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="section">+ Add section</button>
+                </div>
               </div>
-              <div class="field full">
-                <label for="section-term">Term / semester</label>
-                <select id="section-term" name="term"><option value="1st Semester">1st Semester</option><option value="2nd Semester">2nd Semester</option><option value="Summer">Summer</option></select>
+              <div id="section-manager-list" class="manage-list"></div>
+            </div>
+          </div>
+
+          <div class="manage-panel" id="manage-panel-professors" data-panel="professors" role="tabpanel" aria-label="Professors" hidden>
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Professors</h3>
+                <p class="muted">Names, available days and their weekly time window.</p>
               </div>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search professors</span>
+                  <input id="professor-filter" type="search" placeholder="Search professors" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Days, StartTime, EndTime" data-tip="CSV columns: Name, Days, StartTime, EndTime">?</span>
+                  <button type="button" class="btn" data-csv="professors">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="professor">+ Add professor</button>
+                </div>
+              </div>
+              <div id="professor-list" class="manage-list"></div>
             </div>
-            <p id="section-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="section-submit">Add section</button>
-              <button class="btn" type="button" id="section-cancel" hidden>Cancel</button>
+          </div>
+
+          <div class="manage-panel" id="manage-panel-subjects" data-panel="subjects" role="tabpanel" aria-label="Subjects" hidden>
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Subjects</h3>
+                <p class="muted">Course codes and their optional assigned professor.</p>
+              </div>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search subjects</span>
+                  <input id="subject-filter" type="search" placeholder="Search subjects" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Code, Name, Professor" data-tip="CSV columns: Code, Name, Professor">?</span>
+                  <button type="button" class="btn" data-csv="subjects">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="subject">+ Add subject</button>
+                </div>
+              </div>
+              <div id="subject-list" class="manage-list"></div>
             </div>
-          </form>
-          <div class="card">
-            <h2>Sections</h2>
-            <div id="section-manager-list"></div>
+          </div>
+
+          <div class="manage-panel" id="manage-panel-rooms" data-panel="rooms" role="tabpanel" aria-label="Rooms" hidden>
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Rooms</h3>
+                <p class="muted">Teaching rooms and their optional capacity.</p>
+              </div>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search rooms</span>
+                  <input id="room-filter" type="search" placeholder="Search rooms" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Capacity" data-tip="CSV columns: Name, Capacity">?</span>
+                  <button type="button" class="btn" data-csv="rooms">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="room">+ Add room</button>
+                </div>
+              </div>
+              <div id="room-list" class="manage-list"></div>
+            </div>
+          </div>
+
+          <div class="manage-panel" id="manage-panel-classes" data-panel="classes" role="tabpanel" aria-label="Class schedules" hidden>
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Class schedules</h3>
+                <p class="muted">The weekly classes readers see on every timetable.</p>
+              </div>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search class schedules</span>
+                  <input id="class-filter" type="search" placeholder="Search classes" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Section, Subject, Professor, Room, Day, StartTime, EndTime, ClassType, Category" data-tip="CSV columns: Section, Subject, Professor, Room, Day, StartTime, EndTime, ClassType, Category">?</span>
+                  <button type="button" class="btn" data-csv="classes">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="assignment">+ Add class</button>
+                </div>
+              </div>
+              <div id="assignment-list" class="manage-list"></div>
+            </div>
           </div>
         </div>
 
-        <div class="setup-block">
-          <form id="professor-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="professor-title">Add a professor</h2>
-            <input type="hidden" name="id">
-            <div class="field">
-              <label for="professor-name">Name</label>
-              <input id="professor-name" name="name" type="text" placeholder="e.g. Dr. Maria Santos" required>
-            </div>
-            <fieldset class="field">
-              <legend>Available days</legend>
-              <div class="day-row"><label class="day-check"><input type="checkbox" name="days" value="Mon"> Mon</label><label class="day-check"><input type="checkbox" name="days" value="Tue"> Tue</label><label class="day-check"><input type="checkbox" name="days" value="Wed"> Wed</label><label class="day-check"><input type="checkbox" name="days" value="Thu"> Thu</label><label class="day-check"><input type="checkbox" name="days" value="Fri"> Fri</label><label class="day-check"><input type="checkbox" name="days" value="Sat"> Sat</label></div>
-            </fieldset>
-            <div class="form-grid">
+        <input id="csv-import" type="file" accept=".csv,text/csv" hidden>
+
+        <div class="manage-modal" id="manage-modal" hidden>
+          <div class="manage-modal-backdrop" data-modal-close></div>
+          <div class="manage-modal-dialog" role="dialog" aria-modal="true" aria-label="Add or edit a record">
+            <button type="button" class="manage-modal-close" data-modal-close aria-label="Close">×</button>
+            <form id="section-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="section-title">Add a section</h2>
+              <input type="hidden" name="id">
               <div class="field">
-                <label for="professor-start">Available from</label>
-                <select id="professor-start" name="start" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00" selected>08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
+                <label for="section-name">Section name</label>
+                <input id="section-name" name="name" type="text" placeholder="e.g. CCIS 2A" required>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="section-program">Program</label>
+                  <input id="section-program" name="program" type="text" placeholder="e.g. BSCS" required>
+                </div>
+                <div class="field">
+                  <label for="section-year">Year level</label>
+                  <select id="section-year" name="year"><option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option><option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option></select>
+                </div>
+                <div class="field full">
+                  <label for="section-term">Term / semester</label>
+                  <select id="section-term" name="term"><option value="1st Semester">1st Semester</option><option value="2nd Semester">2nd Semester</option><option value="Summer">Summer</option></select>
+                </div>
+              </div>
+              <p id="section-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="section-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="section-submit">Add section</button>
+              </div>
+            </form>
+
+            <form id="professor-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="professor-title">Add a professor</h2>
+              <input type="hidden" name="id">
+              <div class="field">
+                <label for="professor-name">Name</label>
+                <input id="professor-name" name="name" type="text" placeholder="e.g. Dr. Maria Santos" required>
+              </div>
+              <fieldset class="field">
+                <legend>Available days</legend>
+                <div class="day-row"><label class="day-check"><input type="checkbox" name="days" value="Mon"> Mon</label><label class="day-check"><input type="checkbox" name="days" value="Tue"> Tue</label><label class="day-check"><input type="checkbox" name="days" value="Wed"> Wed</label><label class="day-check"><input type="checkbox" name="days" value="Thu"> Thu</label><label class="day-check"><input type="checkbox" name="days" value="Fri"> Fri</label><label class="day-check"><input type="checkbox" name="days" value="Sat"> Sat</label></div>
+              </fieldset>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="professor-start">Available from</label>
+                  <select id="professor-start" name="start" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00" selected>08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
+                </div>
+                <div class="field">
+                  <label for="professor-end">Available until</label>
+                  <select id="professor-end" name="end" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00" selected>05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
+                </div>
+              </div>
+              <p id="professor-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="professor-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="professor-submit">Add professor</button>
+              </div>
+            </form>
+
+            <form id="subject-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="subject-title">Add a subject</h2>
+              <input type="hidden" name="id">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="subject-code">Course code</label>
+                  <input id="subject-code" name="code" type="text" placeholder="e.g. CS101" required>
+                </div>
+                <div class="field">
+                  <label for="subject-name">Subject name</label>
+                  <input id="subject-name" name="name" type="text" placeholder="e.g. Introduction to Computing" required>
+                </div>
               </div>
               <div class="field">
-                <label for="professor-end">Available until</label>
-                <select id="professor-end" name="end" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00" selected>05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
+                <label for="subject-professor">Assigned professor (optional)</label>
+                <select id="subject-professor" name="professor_id">
+                  <option value="">No assigned professor</option>
+                </select>
               </div>
-            </div>
-            <p id="professor-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="professor-submit">Add professor</button>
-              <button class="btn" type="button" id="professor-cancel" hidden>Cancel</button>
-            </div>
-          </form>
-          <div class="card">
-            <h2>Professors</h2>
-            <div id="professor-list"></div>
+              <p id="subject-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="subject-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="subject-submit">Add subject</button>
+              </div>
+            </form>
+
+            <form id="room-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="room-title">Add a room</h2>
+              <input type="hidden" name="id">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="room-name">Room name or number</label>
+                  <input id="room-name" name="name" type="text" placeholder="e.g. Room 101" required>
+                </div>
+                <div class="field">
+                  <label for="room-capacity">Capacity (optional)</label>
+                  <input id="room-capacity" name="capacity" type="number" min="1" step="1" placeholder="e.g. 40">
+                </div>
+              </div>
+              <p id="room-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="room-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="room-submit">Add room</button>
+              </div>
+            </form>
+
+            <form id="assignment-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="assignment-title">Add a class</h2>
+              <input type="hidden" name="id">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="assignment-section">Section</label>
+                  <select id="assignment-section" name="section_id" required>
+                    <option value="">Choose a section</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-subject">Subject</label>
+                  <select id="assignment-subject" name="subject_id" required>
+                    <option value="">Choose a subject</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-type">Class type</label>
+                  <select id="assignment-type" name="class_type">
+                    <option value="LEC">LEC</option>
+                    <option value="LAB">LAB</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-category">Category</label>
+                  <select id="assignment-category" name="category">
+                    <option value="MAJOR">MAJOR</option>
+                    <option value="MINOR">MINOR</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-professor">Professor</label>
+                  <select id="assignment-professor" name="professor_id">
+                    <option value="">FACULTY TBD</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-room">Room</label>
+                  <select id="assignment-room" name="room_id" required>
+                    <option value="">Choose a room</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="assignment-day">Day</label>
+                  <select id="assignment-day" name="day"><option value="Mon">Mon</option><option value="Tue">Tue</option><option value="Wed">Wed</option><option value="Thu">Thu</option><option value="Fri">Fri</option><option value="Sat">Sat</option></select>
+                </div>
+                <div class="field">
+                  <label for="assignment-start">Start</label>
+                  <select id="assignment-start" name="start" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00" selected>09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
+                </div>
+                <div class="field">
+                  <label for="assignment-end">End</label>
+                  <select id="assignment-end" name="end" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30" selected>10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
+                </div>
+              </div>
+              <p id="assignment-hint" class="hint setup-hint"></p>
+              <p id="assignment-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="assignment-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="assignment-submit">Add class</button>
+              </div>
+            </form>
           </div>
         </div>
 
-        <div class="setup-block">
-          <form id="subject-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="subject-title">Add a subject</h2>
-            <input type="hidden" name="id">
-            <div class="form-grid">
-              <div class="field">
-                <label for="subject-code">Course code</label>
-                <input id="subject-code" name="code" type="text" placeholder="e.g. CS101" required>
-              </div>
-              <div class="field">
-                <label for="subject-name">Subject name</label>
-                <input id="subject-name" name="name" type="text" placeholder="e.g. Introduction to Computing" required>
-              </div>
-            </div>
-            <div class="field">
-              <label for="subject-professor">Assigned professor (optional)</label>
-              <select id="subject-professor" name="professor_id">
-                <option value="">No assigned professor</option>
-              </select>
-            </div>
-            <p id="subject-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="subject-submit">Add subject</button>
-              <button class="btn" type="button" id="subject-cancel" hidden>Cancel</button>
-            </div>
-          </form>
-          <div class="card">
-            <h2>Subjects</h2>
-            <div id="subject-list"></div>
-          </div>
-        </div>
-
-        <div class="setup-block">
-          <form id="room-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="room-title">Add a room</h2>
-            <input type="hidden" name="id">
-            <div class="form-grid">
-              <div class="field">
-                <label for="room-name">Room name or number</label>
-                <input id="room-name" name="name" type="text" placeholder="e.g. Room 101" required>
-              </div>
-              <div class="field">
-                <label for="room-capacity">Capacity (optional)</label>
-                <input id="room-capacity" name="capacity" type="number" min="1" step="1" placeholder="e.g. 40">
-              </div>
-            </div>
-            <p id="room-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="room-submit">Add room</button>
-              <button class="btn" type="button" id="room-cancel" hidden>Cancel</button>
-            </div>
-          </form>
-          <div class="card">
-            <h2>Rooms</h2>
-            <div id="room-list"></div>
-          </div>
-        </div>
-
-        <div class="setup-block setup-wide">
-          <form id="assignment-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="assignment-title">Add a class</h2>
-            <input type="hidden" name="id">
-            <div class="form-grid">
-              <div class="field">
-                <label for="assignment-section">Section</label>
-                <select id="assignment-section" name="section_id" required>
-                  <option value="">Choose a section</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-subject">Subject</label>
-                <select id="assignment-subject" name="subject_id" required>
-                  <option value="">Choose a subject</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-type">Class type</label>
-                <select id="assignment-type" name="class_type">
-                  <option value="LEC">LEC</option>
-                  <option value="LAB">LAB</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-category">Category</label>
-                <select id="assignment-category" name="category">
-                  <option value="MAJOR">MAJOR</option>
-                  <option value="MINOR">MINOR</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-professor">Professor</label>
-                <select id="assignment-professor" name="professor_id">
-                  <option value="">FACULTY TBD</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-room">Room</label>
-                <select id="assignment-room" name="room_id" required>
-                  <option value="">Choose a room</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-grid">
-              <div class="field">
-                <label for="assignment-day">Day</label>
-                <select id="assignment-day" name="day"><option value="Mon">Mon</option><option value="Tue">Tue</option><option value="Wed">Wed</option><option value="Thu">Thu</option><option value="Fri">Fri</option><option value="Sat">Sat</option></select>
-              </div>
-              <div class="field">
-                <label for="assignment-start">Start</label>
-                <select id="assignment-start" name="start" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00" selected>09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
-              </div>
-              <div class="field">
-                <label for="assignment-end">End</label>
-                <select id="assignment-end" name="end" required><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30" selected>10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
-              </div>
-            </div>
-            <p id="assignment-hint" class="hint setup-hint"></p>
-            <p id="assignment-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="assignment-submit">Add class</button>
-              <button class="btn" type="button" id="assignment-cancel" hidden>Cancel</button>
-            </div>
-          </form>
-          <div class="card">
-            <h2>Classes</h2>
-            <div id="assignment-list"></div>
-          </div>
-        </div>
-        </div>
-
-        <div class="card">
+        <div class="card manage-about">
           <h2>About your data</h2>
           <p class="muted">This timetable is saved in this browser using localStorage. It is not uploaded anywhere. Use Export JSON to keep a backup, and Import JSON to move it to another browser.</p>
         </div>

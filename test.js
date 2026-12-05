@@ -750,9 +750,32 @@ test("the layout fills the screen and shares one card system", () => {
     "the timetable gutters are not compact and fixed");
   assert.ok(/\.schedule-days \{[\s\S]*?repeat\(6, minmax\(0, 1fr\)\) !important/.test(css),
     "the six day columns do not stretch evenly");
-  assert.ok(css.includes(".manage-grid") && index.includes('<div class="manage-grid">'),
-    "the Manage Data forms are not in a responsive grid");
-  assert.ok(index.includes('class="setup-block setup-wide"'), "the class form does not span the data grid");
+  assert.ok(css.includes(".manage-tabs") && css.includes(".manage-tab.is-active"),
+    "the Manage Data sub-tabs have no style");
+  assert.ok(index.includes('class="manage-tabs"') && index.includes('data-subtab="classes"'),
+    "Manage Data has no sub-tab bar");
+  for (const key of ["sections", "professors", "subjects", "rooms", "classes"]) {
+    assert.ok(index.includes(`data-count="${key}"`), `the ${key} live counter is missing`);
+  }
+  assert.ok(/data-panel="professors"[^>]*hidden/.test(index), "an inactive sub-tab is still visible");
+  assert.ok(index.includes('<div class="card manage-card">'), "each sub-tab has no elevated card");
+  assert.ok(index.includes('id="manage-modal"') && index.includes("data-modal-close"),
+    "the add/edit modal is missing");
+  assert.ok(css.includes("backdrop-filter: blur(4px)"), "the modal backdrop is not blurred");
+  assert.ok(index.includes('data-add="section"') && index.includes('data-csv="sections"'),
+    "the panel action bar is incomplete");
+  assert.ok(index.includes('data-tip="CSV columns: Name, Program, Year, Term"'),
+    "the CSV import helper is missing");
+  assert.ok(index.includes('id="section-filter"'), "the data table has no live search");
+  assert.ok(/id="section-form"[^>]*hidden/.test(index), "the add form is still visible on the page");
+  assert.ok(js.includes("function importCsv") && js.includes("function parseCsvText"),
+    "bulk CSV import is not implemented");
+  assert.ok(js.includes("dayPills(") && css.includes(".day-pill"),
+    "professor days are not pill badges");
+  assert.ok(/\.manage-table td \{[\s\S]*?padding: 14px 16px/.test(css),
+    "the data table rows do not have generous padding");
+  assert.ok(/\.manage-table tbody tr:hover td/.test(css), "the data table rows have no hover highlight");
+  assert.ok(css.includes(".row-action.is-danger:hover"), "the row actions are not low-profile");
   assert.ok(css.includes(".card {") && css.includes("box-shadow: var(--shadow-sm)"), "plain cards are not elevated");
   assert.ok(css.includes(".list-card"), "the class list has no card wrapper");
   assert.ok(js.includes("function renderGroups") && js.includes('data-group="') && js.includes("group-select"),

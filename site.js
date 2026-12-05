@@ -152,7 +152,7 @@ body { width: 100%; max-width: none; margin: 0; }
 #rooms,
 #rooms-view,
 #manage-data,
-.manage-grid,
+.manage-panels,
 .page-section,
 .section-split,
 .section-main,
@@ -448,29 +448,274 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .setup-head h2 { margin: 0 0 4px; }
 .setup-head .tools { margin: 0; }
-.manage-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  align-items: start;
-  margin: 0 0 22px;
-}
-.setup-block {
+.manage-head { align-items: flex-start; }
+.manage-toolbar { margin: 0; }
+.manage-toolbar .btn { padding: 7px 12px; }
+.manage-tabs {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  margin: 0;
+  gap: 4px;
+  margin: 0 0 18px;
+  padding: 4px;
+  overflow-x: auto;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+.manage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.manage-tab:hover { background: var(--bg-hover); color: var(--ink); }
+.manage-tab:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+.manage-tab.is-active { background: var(--card); color: var(--accent-text); box-shadow: var(--shadow-sm); }
+.tab-badge {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.manage-tab.is-active .tab-badge { background: var(--accent-soft); color: var(--accent-text); }
+.manage-panels { margin: 0 0 22px; }
+.manage-panel[hidden] { display: none !important; }
+.manage-card { padding: 0; overflow: hidden; }
+.manage-panel-head { padding: 18px 18px 0; }
+.manage-panel-head h3 { margin: 0 0 2px; font-size: 15px; }
+.manage-panel-head p { margin: 0; font-size: 12px; }
+.manage-actionbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+}
+.manage-search { position: relative; flex: 1 1 260px; min-width: 0; }
+.manage-search input {
+  width: 100%;
+  padding: 9px 12px 9px 34px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font: inherit;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.manage-search input:hover { border-color: var(--border-strong); }
+.manage-search input:focus { outline: none; border-color: var(--accent-text); background: var(--card); box-shadow: 0 0 0 3px var(--accent-soft); }
+.manage-search::before {
+  content: "⌕";
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  pointer-events: none;
+}
+.manage-actionbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.manage-actionbar-actions .btn { padding: 8px 12px; }
+.csv-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: help;
+  user-select: none;
+}
+.csv-help:hover,
+.csv-help:focus-visible { border-color: var(--accent-text); color: var(--accent-text); outline: none; }
+.csv-help::after {
+  content: attr(data-tip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: min(320px, 70vw);
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity .12s ease, transform .12s ease, visibility .12s ease;
+  z-index: 30;
+  pointer-events: none;
+}
+.csv-help:hover::after,
+.csv-help:focus-visible::after { opacity: 1; visibility: visible; transform: none; }
+.manage-list { border-top: 1px solid var(--border-color); overflow-x: auto; }
+.manage-table { width: 100%; border-collapse: collapse; }
+.manage-table th {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.manage-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+.manage-table tbody tr { transition: background .14s ease; }
+.manage-table tbody tr:hover td { background: var(--bg-hover); }
+.manage-table tr:last-child td { border-bottom: 0; }
+.manage-table .cell-muted { color: var(--muted); font-size: 12px; }
+.manage-table .cell-name { font-weight: 700; }
+.manage-actions-cell { text-align: right; white-space: nowrap; width: 1%; }
+.manage-empty { padding: 38px 24px; text-align: center; color: var(--muted); }
+.manage-empty strong { display: block; margin: 0 0 4px; color: var(--ink); font-size: 14px; }
+.manage-empty p { margin: 0; font-size: 13px; }
+.day-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.day-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.day-pill.is-any { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color); }
+.time-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease, border-color .14s ease;
+}
+.row-action svg { width: 13px; height: 13px; flex: 0 0 auto; }
+.row-action:hover { background: var(--bg-hover); border-color: var(--border-color); color: var(--accent-text); }
+.row-action.is-danger:hover { background: rgba(220, 38, 38, .12); border-color: transparent; color: var(--danger); }
+.manage-table .role-badge { font-size: 9px; line-height: 14px; padding: 1px 6px; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.manage-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.manage-modal[hidden] { display: none !important; }
+.manage-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, .52);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.manage-modal-dialog {
   position: relative;
   z-index: 1;
+  width: min(640px, 100%);
+  max-height: min(88vh, 780px);
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-lg);
+  animation: manage-modal-in .16s ease;
 }
-.setup-block.setup-wide {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
-  align-items: start;
-  gap: 18px;
+@keyframes manage-modal-in {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: none; }
 }
+.manage-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.manage-modal-close:hover { background: var(--bg-hover); color: var(--ink); }
+body.modal-open { overflow: hidden; }
+.modal-form { border: 0; background: transparent; padding: 0; box-shadow: none; }
+.modal-form[hidden] { display: none !important; }
+.modal-form h2 { margin: 0 0 14px; padding-right: 34px; font-size: 19px; }
+.modal-form .form-actions { justify-content: flex-end; margin-top: 18px; }
+.manage-about { margin-top: 0; }
 .setup-card { position: relative; min-width: 0; }
 .setup-card input,
 .setup-card select,
@@ -507,10 +752,6 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 .btn-danger { background: var(--danger-strong); border-color: var(--danger-strong); color: #fff; }
 .btn-danger:hover { color: #fff; filter: brightness(1.05); background: var(--danger-strong); }
 .btn-small { padding: 4px 9px; font-size: 11px; border-radius: 7px; }
-.row-actions { white-space: nowrap; text-align: right; }
-.row-actions .btn { margin-left: 4px; }
-.row-actions [data-action^="edit"] { background: var(--bg-subtle); }
-.row-actions [data-action^="edit"]:hover { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); }
 .empty-state {
   border: 1px dashed var(--line);
   border-radius: 10px;
@@ -965,10 +1206,6 @@ html[data-theme="dark"] .timetable .block-meta { color: #334155; }
 html[data-theme="dark"] .timetable .block-warn { outline-color: #fbbf24; }
 html[data-theme="dark"] .timetable .block-locked { outline-color: #f8fafc; }
 html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
-@media (max-width: 1100px) {
-  .manage-grid { grid-template-columns: minmax(0, 1fr); }
-  .setup-block.setup-wide { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 900px) {
   .group-controls { min-width: 0; flex-basis: 100%; }
 }
@@ -1009,6 +1246,14 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .palette-toggle { font-size: 11px; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .tools select { flex-basis: 100%; }
+  .manage-head { flex-direction: column; align-items: stretch; }
+  .manage-toolbar { width: 100%; }
+  .manage-actionbar { padding: 12px 14px; }
+  .manage-panel-head { padding: 16px 14px 0; }
+  .manage-table th,
+  .manage-table td { padding: 12px 14px; }
+  .manage-modal { padding: 10px; }
+  .manage-modal-dialog { padding: 20px 16px; max-height: 92vh; }
 }
 @media print {
   html,
@@ -1159,6 +1404,15 @@ const SITE_JS = `
     return pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
   }
 
+  function timeLabel(minutes) {
+    var hours = Math.floor(minutes / 60);
+    var mins = minutes % 60;
+    var suffix = hours >= 12 ? "PM" : "AM";
+    var hour = hours % 12;
+    if (hour === 0) hour = 12;
+    return pad(hour) + ":" + pad(mins) + " " + suffix;
+  }
+
   function icsText(value) {
     return String(value == null ? "" : value)
       .replace(/\\\\/g, "\\\\\\\\")
@@ -1182,6 +1436,8 @@ const SITE_JS = `
   var ICON_CLOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.3"/></svg>';
   var ICON_USER = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c.4-2.4 2.2-3.8 4.5-3.8s4.1 1.4 4.5 3.8"/></svg>';
   var ICON_PRINT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6V2.5h7V6"/><path d="M4.5 11.5H3A1.5 1.5 0 0 1 1.5 10V7.5A1.5 1.5 0 0 1 3 6h10a1.5 1.5 0 0 1 1.5 1.5V10a1.5 1.5 0 0 1-1.5 1.5h-1.5"/><path d="M4.5 9h7v4.5h-7z"/></svg>';
+  var ICON_EDIT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.4 13.6 5.2 6 12.8l-3.4.6.6-3.4z"/><path d="m9.4 3.8 2.8 2.8"/></svg>';
+  var ICON_TRASH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.4h10"/><path d="M6.2 4.4V2.8h3.6v1.6"/><path d="m4.6 4.4.5 8.8h5.8l.5-8.8"/><path d="M6.7 7v4"/><path d="M9.3 7v4"/></svg>';
 
   var STORAGE_KEY = "class-scheduler-data-v1";
   var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -2246,6 +2502,16 @@ const SITE_JS = `
     var subjectList = document.getElementById("subject-list");
     var roomList = document.getElementById("room-list");
     var assignmentList = document.getElementById("assignment-list");
+    var modal = document.getElementById("manage-modal");
+    var csvInput = document.getElementById("csv-import");
+    var forms = {
+      section: sectionForm,
+      professor: professorForm,
+      subject: subjectForm,
+      room: roomForm,
+      assignment: assignmentForm
+    };
+    var csvKind = "";
 
     function setStatus(message, kind) {
       if (!status) return;
@@ -2283,7 +2549,6 @@ const SITE_JS = `
       sectionForm.elements.term.value = TERMS[0];
       document.getElementById("section-title").textContent = "Add a section";
       document.getElementById("section-submit").textContent = "Add section";
-      document.getElementById("section-cancel").hidden = true;
       formError("section", "");
     }
 
@@ -2295,7 +2560,6 @@ const SITE_JS = `
       setTimeValue(professorForm.elements.end, "17:00");
       document.getElementById("professor-title").textContent = "Add a professor";
       document.getElementById("professor-submit").textContent = "Add professor";
-      document.getElementById("professor-cancel").hidden = true;
       formError("professor", "");
     }
 
@@ -2305,7 +2569,6 @@ const SITE_JS = `
       subjectForm.elements.professor_id.value = "";
       document.getElementById("subject-title").textContent = "Add a subject";
       document.getElementById("subject-submit").textContent = "Add subject";
-      document.getElementById("subject-cancel").hidden = true;
       formError("subject", "");
     }
 
@@ -2314,7 +2577,6 @@ const SITE_JS = `
       roomForm.elements.id.value = "";
       document.getElementById("room-title").textContent = "Add a room";
       document.getElementById("room-submit").textContent = "Add room";
-      document.getElementById("room-cancel").hidden = true;
       formError("room", "");
     }
 
@@ -2334,7 +2596,6 @@ const SITE_JS = `
       setTimeValue(assignmentForm.elements.end, "10:30");
       document.getElementById("assignment-title").textContent = "Add a class";
       document.getElementById("assignment-submit").textContent = "Add class";
-      document.getElementById("assignment-cancel").hidden = true;
       formError("assignment", "");
     }
 
@@ -2383,96 +2644,125 @@ const SITE_JS = `
       }
     }
 
+﻿    function filterValue(id) {
+      var input = document.getElementById(id);
+      return input ? input.value.trim() : "";
+    }
+
+    function matches(query, text) {
+      return !query || String(text).toLowerCase().indexOf(query.toLowerCase()) >= 0;
+    }
+
+    function emptyBlock(label, addLabel, query) {
+      if (query) {
+        return '<div class="manage-empty"><strong>No ' + esc(label) + ' match &ldquo;' + esc(query) +
+          '&rdquo;.</strong><p>Try a different search.</p></div>';
+      }
+      return '<div class="manage-empty"><strong>No ' + esc(label) + ' added yet.</strong><p>Click &ldquo;' +
+        esc(addLabel) + '&rdquo; or &ldquo;Import CSV&rdquo; to get started.</p></div>';
+    }
+
+    function actionButtons(editAction, deleteAction, id) {
+      return '<button type="button" class="row-action" data-action="' + editAction + '" data-id="' + esc(id) +
+        '" title="Edit">' + ICON_EDIT + "Edit</button>" +
+        '<button type="button" class="row-action is-danger" data-action="' + deleteAction + '" data-id="' + esc(id) +
+        '" title="Delete">' + ICON_TRASH + "Delete</button>";
+    }
+
+    function dayPills(days) {
+      if (!days || days.length === 0) return '<span class="day-pills"><span class="day-pill is-any">Any day</span></span>';
+      return '<span class="day-pills">' + days.map(function (day) {
+        return '<span class="day-pill">' + esc(day) + "</span>";
+      }).join("") + "</span>";
+    }
+
+    function timeBadge(start, end) {
+      var from = toMinutes(start);
+      var to = toMinutes(end);
+      if (!Number.isFinite(from) || !Number.isFinite(to)) return '<span class="time-badge">Any time</span>';
+      return '<span class="time-badge">' + esc(timeLabel(from)) + " &ndash; " + esc(timeLabel(to)) + "</span>";
+    }
+
+    function byYearThenName(a, b) {
+      var rankA = YEARS.indexOf(a.year);
+      var rankB = YEARS.indexOf(b.year);
+      return (rankA < 0 ? 99 : rankA) - (rankB < 0 ? 99 : rankB) || a.name.localeCompare(b.name);
+    }
+
     function renderSectionList() {
       if (!sectionManagerList) return;
-      if (state.sections.length === 0) {
-        sectionManagerList.innerHTML = '<p class="muted">No sections yet.</p>';
+      var query = filterValue("section-filter");
+      var items = state.sections.slice().sort(byYearThenName).filter(function (item) {
+        return matches(query, [item.name, item.program, item.year, item.term].join(" "));
+      });
+      if (items.length === 0) {
+        sectionManagerList.innerHTML = emptyBlock("sections", "+ Add section", query);
         return;
       }
-      var rows = state.sections.slice().sort(function (a, b) {
-        var rankA = YEARS.indexOf(a.year);
-        var rankB = YEARS.indexOf(b.year);
-        return (rankA < 0 ? 99 : rankA) - (rankB < 0 ? 99 : rankB) || a.name.localeCompare(b.name);
-      }).map(function (item) {
-        return "<tr><td><strong>" + esc(item.name) + "</strong></td><td>" + esc(item.program || "—") +
-          "</td><td>" + esc(item.year) + "</td><td>" + esc(item.term || "—") +
-          '</td><td class="row-actions">' +
-          '<button type="button" class="btn btn-small" data-action="edit-section" data-id="' + esc(item.id) + '">Edit</button>' +
-          '<button type="button" class="btn btn-small btn-danger" data-action="delete-section" data-id="' + esc(item.id) + '">Delete</button>' +
-          "</td></tr>";
+      var rows = items.map(function (item) {
+        return '<tr><td><span class="cell-name">' + esc(item.name) + "</span></td><td>" +
+          esc(item.program || "—") + '</td><td><span class="time-badge">' + esc(item.year) +
+          "</span></td><td>" + esc(item.term || "—") + '</td><td class="manage-actions-cell">' +
+          actionButtons("edit-section", "delete-section", item.id) + "</td></tr>";
       }).join("");
-      sectionManagerList.innerHTML = '<div class="scroll-x"><table class="table"><thead><tr><th>Section</th><th>Program</th><th>Year</th><th>Term</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+      sectionManagerList.innerHTML = '<table class="manage-table"><thead><tr><th>Section</th><th>Program</th><th>Year</th><th>Term</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
 
     function renderProfessorList() {
-      if (state.professors.length === 0) {
-        professorList.innerHTML = '<p class="muted">No professors yet.</p>';
+      if (!professorList) return;
+      var query = filterValue("professor-filter");
+      var items = state.professors.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).filter(function (item) {
+        return matches(query, [item.name, (item.days || []).join(" "), item.start, item.end].join(" "));
+      });
+      if (items.length === 0) {
+        professorList.innerHTML = emptyBlock("professors", "+ Add professor", query);
         return;
       }
-      var rows = state.professors.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (item) {
-        var days = item.days.length > 0 ? item.days.join(", ") : "Any day";
-        var time = item.start && item.end ? item.start + "-" + item.end : "Any time";
-        return "<tr><td><strong>" + esc(item.name) + "</strong></td><td>" + esc(days) +
-          '<br><span class="muted">' + esc(time) + '</span></td><td class="row-actions">' +
-          '<button type="button" class="btn btn-small" data-action="edit-professor" data-id="' + esc(item.id) + '">Edit</button>' +
-          '<button type="button" class="btn btn-small btn-danger" data-action="delete-professor" data-id="' + esc(item.id) + '">Delete</button>' +
+      var rows = items.map(function (item) {
+        return '<tr><td><span class="cell-name">' + esc(item.name) + "</span></td><td>" +
+          dayPills(item.days) + "</td><td>" + timeBadge(item.start, item.end) +
+          '</td><td class="manage-actions-cell">' + actionButtons("edit-professor", "delete-professor", item.id) +
           "</td></tr>";
       }).join("");
-      professorList.innerHTML = '<div class="scroll-x"><table class="table"><thead><tr><th>Name</th><th>Available</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+      professorList.innerHTML = '<table class="manage-table"><thead><tr><th>Name</th><th>Available days</th><th>Hours</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
 
     function renderSubjectList() {
-      if (state.subjects.length === 0) {
-        subjectList.innerHTML = '<p class="muted">No subjects yet.</p>';
+      if (!subjectList) return;
+      var query = filterValue("subject-filter");
+      var items = state.subjects.slice().sort(function (a, b) { return a.code.localeCompare(b.code); }).filter(function (item) {
+        var professor = byId(state.professors, item.professor_id);
+        return matches(query, [item.code, item.name, professor ? professor.name : ""].join(" "));
+      });
+      if (items.length === 0) {
+        subjectList.innerHTML = emptyBlock("subjects", "+ Add subject", query);
         return;
       }
-      var rows = state.subjects.slice().sort(function (a, b) { return a.code.localeCompare(b.code); }).map(function (item) {
+      var rows = items.map(function (item) {
         var professor = byId(state.professors, item.professor_id);
-        return "<tr><td><strong>" + esc(item.code) + "</strong></td><td>" + esc(item.name) + "</td><td>" +
-          esc(professor ? professor.name : "—") + '</td><td class="row-actions">' +
-          '<button type="button" class="btn btn-small" data-action="edit-subject" data-id="' + esc(item.id) + '">Edit</button>' +
-          '<button type="button" class="btn btn-small btn-danger" data-action="delete-subject" data-id="' + esc(item.id) + '">Delete</button>' +
-          "</td></tr>";
+        return '<tr><td><span class="cell-name">' + esc(item.code) + "</span></td><td>" + esc(item.name) +
+          '</td><td>' + esc(professor ? professor.name : "—") + '</td><td class="manage-actions-cell">' +
+          actionButtons("edit-subject", "delete-subject", item.id) + "</td></tr>";
       }).join("");
-      subjectList.innerHTML = '<div class="scroll-x"><table class="table"><thead><tr><th>Code</th><th>Subject</th><th>Professor</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+      subjectList.innerHTML = '<table class="manage-table"><thead><tr><th>Code</th><th>Subject</th><th>Professor</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
 
     function renderRoomList() {
-      if (state.rooms.length === 0) {
-        roomList.innerHTML = '<p class="muted">No rooms yet.</p>';
+      if (!roomList) return;
+      var query = filterValue("room-filter");
+      var items = state.rooms.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).filter(function (item) {
+        return matches(query, [item.name, item.capacity == null ? "" : item.capacity].join(" "));
+      });
+      if (items.length === 0) {
+        roomList.innerHTML = emptyBlock("rooms", "+ Add room", query);
         return;
       }
-      var rows = state.rooms.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).map(function (item) {
-        return "<tr><td><strong>" + esc(item.name) + "</strong></td><td>" +
-          esc(item.capacity == null ? "—" : item.capacity) + '</td><td class="row-actions">' +
-          '<button type="button" class="btn btn-small" data-action="edit-room" data-id="' + esc(item.id) + '">Edit</button>' +
-          '<button type="button" class="btn btn-small btn-danger" data-action="delete-room" data-id="' + esc(item.id) + '">Delete</button>' +
-          "</td></tr>";
+      var rows = items.map(function (item) {
+        return '<tr><td><span class="cell-name">' + esc(item.name) + "</span></td><td>" +
+          esc(item.capacity == null ? "—" : item.capacity) + '</td><td class="manage-actions-cell">' +
+          actionButtons("edit-room", "delete-room", item.id) + "</td></tr>";
       }).join("");
-      roomList.innerHTML = '<div class="scroll-x"><table class="table"><thead><tr><th>Room</th><th>Capacity</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
-    }
-
-    function renderAssignmentList() {
-      if (state.assignments.length === 0) {
-        assignmentList.innerHTML = '<p class="muted">No classes yet.</p>';
-        return;
-      }
-      var order = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-      var rows = state.assignments.slice().sort(function (a, b) {
-        return (order[a.day] || 9) - (order[b.day] || 9) || a.start.localeCompare(b.start);
-      }).map(function (item) {
-        var info = infoFor(item);
-        var badges = '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span> " +
-          '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>";
-        return "<tr><td><strong>" + esc(info.code) + "</strong><br><span class=\\\"muted\\\">" + esc(info.name) + "</span></td><td>" +
-          esc(info.section) + "</td><td>" + badges + "</td><td>" +
-          esc(info.professor) + "</td><td>" + esc(info.room) + "</td><td>" + esc(item.day) +
-          '<br><span class="muted">' + esc(item.start) + "-" + esc(item.end) + '</span></td><td class="row-actions">' +
-          '<button type="button" class="btn btn-small" data-action="edit-assignment" data-id="' + esc(item.id) + '">Edit</button>' +
-          '<button type="button" class="btn btn-small btn-danger" data-action="delete-assignment" data-id="' + esc(item.id) + '">Delete</button>' +
-          "</td></tr>";
-      }).join("");
-      assignmentList.innerHTML = '<div class="scroll-x"><table class="table"><thead><tr><th>Class</th><th>Section</th><th>Tags</th><th>Professor</th><th>Room</th><th>Day / time</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+      roomList.innerHTML = '<table class="manage-table"><thead><tr><th>Room</th><th>Capacity</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
 
     function infoFor(assignment) {
@@ -2491,13 +2781,59 @@ const SITE_JS = `
       };
     }
 
-    function refresh() {
-      renderOptions();
+    function renderAssignmentList() {
+      if (!assignmentList) return;
+      var query = filterValue("class-filter");
+      var order = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      var items = state.assignments.slice().sort(function (a, b) {
+        return (order[a.day] || 9) - (order[b.day] || 9) || a.start.localeCompare(b.start);
+      }).filter(function (item) {
+        var info = infoFor(item);
+        return matches(query, [info.code, info.name, info.section, info.professor, info.room, item.day, item.start, item.end].join(" "));
+      });
+      if (items.length === 0) {
+        assignmentList.innerHTML = emptyBlock("classes", "+ Add class", query);
+        return;
+      }
+      var rows = items.map(function (item) {
+        var info = infoFor(item);
+        var badges = '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span> " +
+          '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>";
+        return '<tr><td><span class="cell-name">' + esc(info.code) + '</span><br><span class="cell-muted">' +
+          esc(info.name) + "</span></td><td>" + esc(info.section) + "</td><td>" + badges + "</td><td>" +
+          esc(info.professor) + "</td><td>" + esc(info.room) + '</td><td><span class="day-pill">' + esc(item.day) +
+          "</span><br>" + timeBadge(item.start, item.end) + '</td><td class="manage-actions-cell">' +
+          actionButtons("edit-assignment", "delete-assignment", item.id) + "</td></tr>";
+      }).join("");
+      assignmentList.innerHTML = '<table class="manage-table"><thead><tr><th>Class</th><th>Section</th><th>Tags</th><th>Professor</th><th>Room</th><th>Day / time</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
+    }
+
+    function renderCounts() {
+      var counts = {
+        sections: state.sections.length,
+        professors: state.professors.length,
+        subjects: state.subjects.length,
+        rooms: state.rooms.length,
+        classes: state.assignments.length
+      };
+      Array.prototype.forEach.call(section.querySelectorAll("[data-count]"), function (badge) {
+        var key = badge.getAttribute("data-count");
+        badge.textContent = String(counts[key] || 0);
+      });
+    }
+
+    function renderLists() {
       renderSectionList();
       renderProfessorList();
       renderSubjectList();
       renderRoomList();
       renderAssignmentList();
+      renderCounts();
+    }
+
+    function refresh() {
+      renderOptions();
+      renderLists();
     }
 
     function changed(message) {
@@ -2506,6 +2842,292 @@ const SITE_JS = `
       refresh();
       if (message) setStatus(message, "good");
     }
+
+    function openForm(name) {
+      var form = forms[name];
+      if (!form || !modal) return;
+      Object.keys(forms).forEach(function (key) {
+        forms[key].hidden = key !== name;
+      });
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+      var first = form.querySelector('input:not([type="hidden"]), select, button');
+      if (first) {
+        window.setTimeout(function () { first.focus(); }, 30);
+      }
+    }
+
+    function closeModal() {
+      if (!modal) return;
+      modal.hidden = true;
+      document.body.classList.remove("modal-open");
+    }
+
+    function addRecord(name) {
+      if (name === "section") resetSection();
+      else if (name === "professor") resetProfessor();
+      else if (name === "subject") resetSubject();
+      else if (name === "room") resetRoom();
+      else resetAssignment();
+      openForm(name);
+    }
+
+    function activateTab(name) {
+      Array.prototype.forEach.call(section.querySelectorAll("[data-subtab]"), function (tab) {
+        var active = tab.getAttribute("data-subtab") === name;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      Array.prototype.forEach.call(section.querySelectorAll("[data-panel]"), function (panel) {
+        panel.hidden = panel.getAttribute("data-panel") !== name;
+      });
+    }
+
+    function parseCsvText(text) {
+      var source = String(text || "").replace(/^\\uFEFF/, "");
+      var rows = [];
+      var row = [];
+      var field = "";
+      var quoted = false;
+      for (var i = 0; i < source.length; i += 1) {
+        var ch = source.charAt(i);
+        if (quoted) {
+          if (ch === '"') {
+            if (source.charAt(i + 1) === '"') {
+              field += '"';
+              i += 1;
+            } else {
+              quoted = false;
+            }
+          } else {
+            field += ch;
+          }
+        } else if (ch === '"') {
+          quoted = true;
+        } else if (ch === ",") {
+          row.push(field);
+          field = "";
+        } else if (ch === "\\n") {
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = "";
+        } else if (ch === "\\r") {
+          if (source.charAt(i + 1) !== "\\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          }
+        } else {
+          field += ch;
+        }
+      }
+      if (field !== "" || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows.filter(function (cells) {
+        return cells.some(function (cell) { return String(cell).trim() !== ""; });
+      });
+    }
+
+    function csvObjects(text) {
+      var rows = parseCsvText(text);
+      if (rows.length < 2) return [];
+      var headers = rows.shift().map(function (header) {
+        return String(header).trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+      });
+      return rows.map(function (cells) {
+        var item = {};
+        headers.forEach(function (header, index) {
+          if (header) item[header] = String(cells[index] == null ? "" : cells[index]).trim();
+        });
+        return item;
+      });
+    }
+
+    function csvPick(row, keys) {
+      for (var i = 0; i < keys.length; i += 1) {
+        var value = row[keys[i]];
+        if (value !== undefined && value !== "") return value;
+      }
+      return "";
+    }
+
+    function normalizeDay(value) {
+      var key = String(value || "").trim().toLowerCase();
+      var map = {
+        mon: "Mon", monday: "Mon", tue: "Tue", tues: "Tue", tuesday: "Tue",
+        wed: "Wed", weds: "Wed", wednesday: "Wed", thu: "Thu", thur: "Thu",
+        thurs: "Thu", thursday: "Thu", fri: "Fri", friday: "Fri", sat: "Sat", saturday: "Sat"
+      };
+      return map[key] || "";
+    }
+
+    function csvDays(value) {
+      var seen = {};
+      String(value || "").split(/[,;|/]+/).forEach(function (part) {
+        var day = normalizeDay(part);
+        if (day) seen[day] = true;
+      });
+      return DAYS.filter(function (day) { return seen[day]; });
+    }
+
+    function normalizeTimeText(value) {
+      var text = String(value || "").trim().toLowerCase().replace(/\\./g, "").replace(/\\s+/g, " ");
+      if (!text) return "";
+      var match = /^(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?$/.exec(text);
+      if (!match) return "";
+      var hours = Number(match[1]);
+      var mins = match[2] ? Number(match[2]) : 0;
+      var suffix = match[3];
+      if (suffix === "pm" && hours < 12) hours += 12;
+      if (suffix === "am" && hours === 12) hours = 0;
+      if (hours > 23 || mins > 59) return "";
+      return pad(hours) + ":" + pad(mins);
+    }
+
+    function normalizeYear(value) {
+      var text = String(value || "").trim().toLowerCase();
+      var match = /([1-4])/.exec(text);
+      return match ? YEARS[Number(match[1]) - 1] : "";
+    }
+
+    function normalizeTerm(value) {
+      var text = String(value || "").trim().toLowerCase();
+      if (!text) return "";
+      if (text.indexOf("summer") >= 0 || text === "3") return TERMS[2];
+      if (text.indexOf("2") >= 0 || text.indexOf("second") >= 0 || text.indexOf("2nd") >= 0) return TERMS[1];
+      return TERMS[0];
+    }
+
+    function findByName(list, name, key) {
+      var wanted = String(name || "").trim().toLowerCase();
+      if (!wanted) return null;
+      for (var i = 0; i < list.length; i += 1) {
+        if (String(list[i][key] || "").trim().toLowerCase() === wanted) return list[i];
+      }
+      return null;
+    }
+
+    function findByIdOrName(list, value, nameKey) {
+      var direct = byId(list, value);
+      return direct || findByName(list, value, nameKey);
+    }
+
+    function importCsv(kind, text) {
+      var rows = csvObjects(text);
+      var labels = { sections: "section", professors: "professor", subjects: "subject", rooms: "room", classes: "class" };
+      var plurals = { sections: "sections", professors: "professors", subjects: "subjects", rooms: "rooms", classes: "classes" };
+      var added = 0;
+      var skipped = 0;
+      if (rows.length === 0) {
+        setStatus("That CSV has no data rows. Check the header row and try again.", "bad");
+        return;
+      }
+
+      rows.forEach(function (row) {
+        if (kind === "sections") {
+          var name = csvPick(row, ["name", "section", "sectionname"]);
+          if (!name || findByName(state.sections, name, "name")) { skipped += 1; return; }
+          state.sections.push({
+            id: uid("sec"),
+            name: name,
+            program: csvPick(row, ["program", "programname", "course"]),
+            year: normalizeYear(csvPick(row, ["year", "yearlevel"])) || YEARS[0],
+            term: normalizeTerm(csvPick(row, ["term", "semester", "termsemester"])) || TERMS[0]
+          });
+          added += 1;
+          return;
+        }
+
+        if (kind === "professors") {
+          var professorName = csvPick(row, ["name", "professor", "professorname", "instructor"]);
+          if (!professorName || findByName(state.professors, professorName, "name")) { skipped += 1; return; }
+          var rawDays = csvPick(row, ["days", "day", "availabilitydays"]);
+          var days = csvDays(rawDays);
+          if (rawDays && days.length === 0) { skipped += 1; return; }
+          var start = normalizeTimeText(csvPick(row, ["starttime", "start", "from", "availablefrom"]));
+          var end = normalizeTimeText(csvPick(row, ["endtime", "end", "until", "availableuntil", "to"]));
+          if ((start || end) && (!start || !end || toMinutes(start) >= toMinutes(end))) { skipped += 1; return; }
+          state.professors.push({ id: uid("p"), name: professorName, days: days, start: start, end: end });
+          added += 1;
+          return;
+        }
+
+        if (kind === "subjects") {
+          var code = csvPick(row, ["code", "coursecode", "subjectcode"]);
+          var subjectName = csvPick(row, ["name", "subjectname", "coursename", "title"]);
+          if (!code || !subjectName || findByName(state.subjects, code, "code")) { skipped += 1; return; }
+          var professorValue = csvPick(row, ["professor", "professorname", "instructor", "professorid"]);
+          var professor = professorValue ? findByIdOrName(state.professors, professorValue, "name") : null;
+          if (professorValue && !professor) { skipped += 1; return; }
+          state.subjects.push({ id: uid("s"), code: code, name: subjectName, professor_id: professor ? professor.id : "" });
+          added += 1;
+          return;
+        }
+
+        if (kind === "rooms") {
+          var roomName = csvPick(row, ["name", "room", "roomname", "roomnumber"]);
+          if (!roomName || findByName(state.rooms, roomName, "name")) { skipped += 1; return; }
+          var capacity = Number(csvPick(row, ["capacity", "seats", "max"]));
+          state.rooms.push({ id: uid("r"), name: roomName, capacity: Number.isFinite(capacity) && capacity > 0 ? capacity : null });
+          added += 1;
+          return;
+        }
+
+        if (kind === "classes") {
+          var sectionValue = csvPick(row, ["section", "sectionname", "sectionid"]);
+          var subjectValue = csvPick(row, ["subject", "subjectcode", "code", "course", "coursename", "subjectid"]);
+          var roomValue = csvPick(row, ["room", "roomname", "roomnumber", "roomid"]);
+          var teacherValue = csvPick(row, ["professor", "professorname", "instructor", "professorid"]);
+          var sectionRecord = findByIdOrName(state.sections, sectionValue, "name");
+          var subjectRecord = findByIdOrName(state.subjects, subjectValue, "code") || findByName(state.subjects, subjectValue, "name");
+          var roomRecord = findByIdOrName(state.rooms, roomValue, "name");
+          var teacherRecord = teacherValue ? findByIdOrName(state.professors, teacherValue, "name") : null;
+          var classDay = normalizeDay(csvPick(row, ["day", "weekday"]));
+          var classStart = normalizeTimeText(csvPick(row, ["starttime", "start", "from"]));
+          var classEnd = normalizeTimeText(csvPick(row, ["endtime", "end", "until", "to"]));
+          var classType = csvPick(row, ["classtype", "type"]).toUpperCase();
+          var category = csvPick(row, ["category"]).toUpperCase();
+          if (CLASS_TYPES.indexOf(classType) < 0) classType = "LEC";
+          if (CATEGORIES.indexOf(category) < 0) category = "MAJOR";
+          if (!sectionRecord || !subjectRecord || !roomRecord || !classDay || !classStart || !classEnd ||
+              toMinutes(classStart) >= toMinutes(classEnd) || (teacherValue && !teacherRecord)) {
+            skipped += 1;
+            return;
+          }
+          if (teacherRecord && availabilityError(teacherRecord, classDay, classStart, classEnd)) {
+            skipped += 1;
+            return;
+          }
+          var candidate = {
+            id: uid("a"),
+            section_id: sectionRecord.id,
+            subject_id: subjectRecord.id,
+            class_type: classType,
+            category: category,
+            professor_id: teacherRecord ? teacherRecord.id : "",
+            room_id: roomRecord.id,
+            day: classDay,
+            start: classStart,
+            end: classEnd
+          };
+          if (overlapError(candidate, candidate.id)) { skipped += 1; return; }
+          state.assignments.push(candidate);
+          added += 1;
+        }
+      });
+
+      if (added === 0) {
+        setStatus("No " + labels[kind] + " imported. Check the CSV headers and try again.", "bad");
+        return;
+      }
+      changed("Imported " + added + " " + plurals[kind] +
+        (skipped > 0 ? " (" + skipped + " skipped)" : "") + ".");
+    }
+
 
     function availabilityError(professor, day, start, end) {
       if (!professor) return "Choose a professor.";
@@ -2583,6 +3205,7 @@ const SITE_JS = `
         state.sections.push({ id: uid("sec"), name: name, program: program, year: year, term: term });
       }
       resetSection();
+      closeModal();
       changed(existing ? "Section updated." : "Section added.");
     });
 
@@ -2627,6 +3250,7 @@ const SITE_JS = `
         state.professors.push({ id: uid("p"), name: name, days: days, start: start, end: end });
       }
       resetProfessor();
+      closeModal();
       changed(existing ? "Professor updated." : "Professor added.");
     });
 
@@ -2657,6 +3281,7 @@ const SITE_JS = `
         state.subjects.push({ id: uid("s"), code: code, name: name, professor_id: professorId });
       }
       resetSubject();
+      closeModal();
       changed(existing ? "Subject updated." : "Subject added.");
     });
 
@@ -2685,6 +3310,7 @@ const SITE_JS = `
         state.rooms.push({ id: uid("r"), name: name, capacity: capacity });
       }
       resetRoom();
+      closeModal();
       changed(existing ? "Room updated." : "Room added.");
     });
 
@@ -2761,6 +3387,7 @@ const SITE_JS = `
         });
       }
       resetAssignment();
+      closeModal();
       changed(existing ? "Class updated." : "Class added.");
     });
 
@@ -2782,8 +3409,7 @@ const SITE_JS = `
       sectionForm.elements.term.value = TERMS.indexOf(item.term) >= 0 ? item.term : TERMS[0];
       document.getElementById("section-title").textContent = "Edit section";
       document.getElementById("section-submit").textContent = "Save changes";
-      document.getElementById("section-cancel").hidden = false;
-      sectionForm.scrollIntoView({ behavior: "smooth", block: "start" });
+      openForm("section");
     }
 
     function editProfessor(id) {
@@ -2797,8 +3423,7 @@ const SITE_JS = `
       setTimeValue(professorForm.elements.end, item.end);
       document.getElementById("professor-title").textContent = "Edit professor";
       document.getElementById("professor-submit").textContent = "Save changes";
-      document.getElementById("professor-cancel").hidden = false;
-      professorForm.scrollIntoView({ behavior: "smooth", block: "start" });
+      openForm("professor");
     }
 
     function editSubject(id) {
@@ -2811,8 +3436,7 @@ const SITE_JS = `
       subjectForm.elements.professor_id.value = item.professor_id;
       document.getElementById("subject-title").textContent = "Edit subject";
       document.getElementById("subject-submit").textContent = "Save changes";
-      document.getElementById("subject-cancel").hidden = false;
-      subjectForm.scrollIntoView({ behavior: "smooth", block: "start" });
+      openForm("subject");
     }
 
     function editRoom(id) {
@@ -2824,8 +3448,7 @@ const SITE_JS = `
       roomForm.elements.capacity.value = item.capacity == null ? "" : String(item.capacity);
       document.getElementById("room-title").textContent = "Edit room";
       document.getElementById("room-submit").textContent = "Save changes";
-      document.getElementById("room-cancel").hidden = false;
-      roomForm.scrollIntoView({ behavior: "smooth", block: "start" });
+      openForm("room");
     }
 
     function editAssignment(id) {
@@ -2844,8 +3467,7 @@ const SITE_JS = `
       setTimeValue(assignmentForm.elements.end, item.end);
       document.getElementById("assignment-title").textContent = "Edit class";
       document.getElementById("assignment-submit").textContent = "Save changes";
-      document.getElementById("assignment-cancel").hidden = false;
-      assignmentForm.scrollIntoView({ behavior: "smooth", block: "start" });
+      openForm("assignment");
     }
 
     function removeSection(id) {
@@ -2932,8 +3554,67 @@ const SITE_JS = `
         else if (name === "subject") resetSubject();
         else if (name === "room") resetRoom();
         else resetAssignment();
+        closeModal();
       });
     });
+
+    Array.prototype.forEach.call(section.querySelectorAll("[data-subtab]"), function (tab) {
+      tab.addEventListener("click", function () {
+        activateTab(tab.getAttribute("data-subtab"));
+      });
+    });
+
+    ["section-filter", "professor-filter", "subject-filter", "room-filter", "class-filter"].forEach(function (id) {
+      var input = document.getElementById(id);
+      if (input) input.addEventListener("input", renderLists);
+    });
+
+    section.addEventListener("click", function (event) {
+      if (!event.target || !event.target.closest) return;
+      var addButton = event.target.closest("[data-add]");
+      if (addButton) {
+        addRecord(addButton.getAttribute("data-add"));
+        return;
+      }
+      var csvButton = event.target.closest("[data-csv]");
+      if (csvButton && csvInput) {
+        csvKind = csvButton.getAttribute("data-csv");
+        csvInput.value = "";
+        csvInput.click();
+        return;
+      }
+      if (event.target.closest("[data-modal-close]")) closeModal();
+    });
+
+    if (modal) {
+      modal.addEventListener("click", function (event) {
+        if (event.target && event.target.closest("[data-modal-close]")) closeModal();
+      });
+    }
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && modal && !modal.hidden) closeModal();
+    });
+
+    if (csvInput) {
+      csvInput.addEventListener("change", function () {
+        var file = csvInput.files && csvInput.files[0];
+        if (!file) return;
+        var kind = csvKind;
+        function apply(text) {
+          importCsv(kind, text);
+        }
+        if (file.text) {
+          file.text().then(apply, function () { setStatus("Could not read that file.", "bad"); });
+        } else {
+          var csvReader = new FileReader();
+          csvReader.onload = function () { apply(String(csvReader.result || "")); };
+          csvReader.onerror = function () { setStatus("Could not read that file.", "bad"); };
+          csvReader.readAsText(file);
+        }
+        csvInput.value = "";
+      });
+    }
 
     var exportButton = document.getElementById("export-data");
     if (exportButton) {
@@ -3025,6 +3706,7 @@ const SITE_JS = `
     resetSubject();
     resetRoom();
     resetAssignment();
+    activateTab("sections");
     refresh();
 
     return { refresh: refresh };
@@ -3472,220 +4154,311 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
       </section>
 
       <section class="page-section" id="manage-data">
-        <div class="setup-head">
+        <div class="setup-head manage-head">
           <div>
             <h2>Manage data</h2>
             <p class="muted">Everything here is saved in this browser only.</p>
           </div>
-          <div class="tools">
+          <div class="tools manage-toolbar">
             <button type="button" class="btn" id="export-data">Export JSON</button>
             <label class="btn" for="import-data">Import JSON</label>
             <input id="import-data" type="file" accept="application/json,.json" hidden>
-            <button type="button" class="btn btn-danger" id="reset-data">Reset / Clear All Data</button>
+            <button type="button" class="btn btn-danger" id="reset-data">Reset all data</button>
           </div>
         </div>
         <p id="data-status" class="data-status" role="status"></p>
 
-        <div class="manage-grid">
-        <div class="setup-block">
-          <form id="section-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="section-title">Add a section</h2>
-            <input type="hidden" name="id">
-            <div class="field">
-              <label for="section-name">Section name</label>
-              <input id="section-name" name="name" type="text" placeholder="e.g. CCIS 2A" required>
-            </div>
-            <div class="form-grid">
-              <div class="field">
-                <label for="section-program">Program</label>
-                <input id="section-program" name="program" type="text" placeholder="e.g. BSCS" required>
+        <div class="manage-tabs" role="tablist" aria-label="Data categories">
+          <button type="button" class="manage-tab is-active" role="tab" aria-selected="true" aria-controls="manage-panel-sections" data-subtab="sections">Sections <span class="tab-badge" data-count="sections">0</span></button>
+          <button type="button" class="manage-tab" role="tab" aria-selected="false" aria-controls="manage-panel-professors" data-subtab="professors">Professors <span class="tab-badge" data-count="professors">0</span></button>
+          <button type="button" class="manage-tab" role="tab" aria-selected="false" aria-controls="manage-panel-subjects" data-subtab="subjects">Subjects <span class="tab-badge" data-count="subjects">0</span></button>
+          <button type="button" class="manage-tab" role="tab" aria-selected="false" aria-controls="manage-panel-rooms" data-subtab="rooms">Rooms <span class="tab-badge" data-count="rooms">0</span></button>
+          <button type="button" class="manage-tab" role="tab" aria-selected="false" aria-controls="manage-panel-classes" data-subtab="classes">Class Schedules <span class="tab-badge" data-count="classes">0</span></button>
+        </div>
+
+        <div class="manage-panels">
+          <div class="manage-panel" id="manage-panel-sections" data-panel="sections" role="tabpanel" aria-label="Sections">
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Sections</h3>
+                <p class="muted">Programs, year levels and terms readers can browse.</p>
               </div>
-              <div class="field">
-                <label for="section-year">Year level</label>
-                <select id="section-year" name="year">${yearOptions}</select>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search sections</span>
+                  <input id="section-filter" type="search" placeholder="Search sections" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Program, Year, Term" data-tip="CSV columns: Name, Program, Year, Term">?</span>
+                  <button type="button" class="btn" data-csv="sections">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="section">+ Add section</button>
+                </div>
               </div>
-              <div class="field full">
-                <label for="section-term">Term / semester</label>
-                <select id="section-term" name="term">${termOptions}</select>
+              <div id="section-manager-list" class="manage-list"></div>
+            </div>
+          </div>
+
+          <div class="manage-panel" id="manage-panel-professors" data-panel="professors" role="tabpanel" aria-label="Professors" hidden>
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Professors</h3>
+                <p class="muted">Names, available days and their weekly time window.</p>
               </div>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search professors</span>
+                  <input id="professor-filter" type="search" placeholder="Search professors" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Days, StartTime, EndTime" data-tip="CSV columns: Name, Days, StartTime, EndTime">?</span>
+                  <button type="button" class="btn" data-csv="professors">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="professor">+ Add professor</button>
+                </div>
+              </div>
+              <div id="professor-list" class="manage-list"></div>
             </div>
-            <p id="section-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="section-submit">Add section</button>
-              <button class="btn" type="button" id="section-cancel" hidden>Cancel</button>
+          </div>
+
+          <div class="manage-panel" id="manage-panel-subjects" data-panel="subjects" role="tabpanel" aria-label="Subjects" hidden>
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Subjects</h3>
+                <p class="muted">Course codes and their optional assigned professor.</p>
+              </div>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search subjects</span>
+                  <input id="subject-filter" type="search" placeholder="Search subjects" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Code, Name, Professor" data-tip="CSV columns: Code, Name, Professor">?</span>
+                  <button type="button" class="btn" data-csv="subjects">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="subject">+ Add subject</button>
+                </div>
+              </div>
+              <div id="subject-list" class="manage-list"></div>
             </div>
-          </form>
-          <div class="card">
-            <h2>Sections</h2>
-            <div id="section-manager-list"></div>
+          </div>
+
+          <div class="manage-panel" id="manage-panel-rooms" data-panel="rooms" role="tabpanel" aria-label="Rooms" hidden>
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Rooms</h3>
+                <p class="muted">Teaching rooms and their optional capacity.</p>
+              </div>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search rooms</span>
+                  <input id="room-filter" type="search" placeholder="Search rooms" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Capacity" data-tip="CSV columns: Name, Capacity">?</span>
+                  <button type="button" class="btn" data-csv="rooms">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="room">+ Add room</button>
+                </div>
+              </div>
+              <div id="room-list" class="manage-list"></div>
+            </div>
+          </div>
+
+          <div class="manage-panel" id="manage-panel-classes" data-panel="classes" role="tabpanel" aria-label="Class schedules" hidden>
+            <div class="card manage-card">
+              <div class="manage-panel-head">
+                <h3>Class schedules</h3>
+                <p class="muted">The weekly classes readers see on every timetable.</p>
+              </div>
+              <div class="manage-actionbar">
+                <label class="manage-search">
+                  <span class="sr-only">Search class schedules</span>
+                  <input id="class-filter" type="search" placeholder="Search classes" autocomplete="off">
+                </label>
+                <div class="manage-actionbar-actions">
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Section, Subject, Professor, Room, Day, StartTime, EndTime, ClassType, Category" data-tip="CSV columns: Section, Subject, Professor, Room, Day, StartTime, EndTime, ClassType, Category">?</span>
+                  <button type="button" class="btn" data-csv="classes">Import CSV</button>
+                  <button type="button" class="btn btn-primary" data-add="assignment">+ Add class</button>
+                </div>
+              </div>
+              <div id="assignment-list" class="manage-list"></div>
+            </div>
           </div>
         </div>
 
-        <div class="setup-block">
-          <form id="professor-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="professor-title">Add a professor</h2>
-            <input type="hidden" name="id">
-            <div class="field">
-              <label for="professor-name">Name</label>
-              <input id="professor-name" name="name" type="text" placeholder="e.g. Dr. Maria Santos" required>
-            </div>
-            <fieldset class="field">
-              <legend>Available days</legend>
-              <div class="day-row">${dayBoxes}</div>
-            </fieldset>
-            <div class="form-grid">
+        <input id="csv-import" type="file" accept=".csv,text/csv" hidden>
+
+        <div class="manage-modal" id="manage-modal" hidden>
+          <div class="manage-modal-backdrop" data-modal-close></div>
+          <div class="manage-modal-dialog" role="dialog" aria-modal="true" aria-label="Add or edit a record">
+            <button type="button" class="manage-modal-close" data-modal-close aria-label="Close">×</button>
+            <form id="section-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="section-title">Add a section</h2>
+              <input type="hidden" name="id">
               <div class="field">
-                <label for="professor-start">Available from</label>
-                <select id="professor-start" name="start" required>${timeOptions("08:00")}</select>
+                <label for="section-name">Section name</label>
+                <input id="section-name" name="name" type="text" placeholder="e.g. CCIS 2A" required>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="section-program">Program</label>
+                  <input id="section-program" name="program" type="text" placeholder="e.g. BSCS" required>
+                </div>
+                <div class="field">
+                  <label for="section-year">Year level</label>
+                  <select id="section-year" name="year">${yearOptions}</select>
+                </div>
+                <div class="field full">
+                  <label for="section-term">Term / semester</label>
+                  <select id="section-term" name="term">${termOptions}</select>
+                </div>
+              </div>
+              <p id="section-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="section-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="section-submit">Add section</button>
+              </div>
+            </form>
+
+            <form id="professor-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="professor-title">Add a professor</h2>
+              <input type="hidden" name="id">
+              <div class="field">
+                <label for="professor-name">Name</label>
+                <input id="professor-name" name="name" type="text" placeholder="e.g. Dr. Maria Santos" required>
+              </div>
+              <fieldset class="field">
+                <legend>Available days</legend>
+                <div class="day-row">${dayBoxes}</div>
+              </fieldset>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="professor-start">Available from</label>
+                  <select id="professor-start" name="start" required>${timeOptions("08:00")}</select>
+                </div>
+                <div class="field">
+                  <label for="professor-end">Available until</label>
+                  <select id="professor-end" name="end" required>${timeOptions("17:00")}</select>
+                </div>
+              </div>
+              <p id="professor-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="professor-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="professor-submit">Add professor</button>
+              </div>
+            </form>
+
+            <form id="subject-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="subject-title">Add a subject</h2>
+              <input type="hidden" name="id">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="subject-code">Course code</label>
+                  <input id="subject-code" name="code" type="text" placeholder="e.g. CS101" required>
+                </div>
+                <div class="field">
+                  <label for="subject-name">Subject name</label>
+                  <input id="subject-name" name="name" type="text" placeholder="e.g. Introduction to Computing" required>
+                </div>
               </div>
               <div class="field">
-                <label for="professor-end">Available until</label>
-                <select id="professor-end" name="end" required>${timeOptions("17:00")}</select>
+                <label for="subject-professor">Assigned professor (optional)</label>
+                <select id="subject-professor" name="professor_id">
+                  <option value="">No assigned professor</option>
+                </select>
               </div>
-            </div>
-            <p id="professor-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="professor-submit">Add professor</button>
-              <button class="btn" type="button" id="professor-cancel" hidden>Cancel</button>
-            </div>
-          </form>
-          <div class="card">
-            <h2>Professors</h2>
-            <div id="professor-list"></div>
+              <p id="subject-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="subject-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="subject-submit">Add subject</button>
+              </div>
+            </form>
+
+            <form id="room-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="room-title">Add a room</h2>
+              <input type="hidden" name="id">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="room-name">Room name or number</label>
+                  <input id="room-name" name="name" type="text" placeholder="e.g. Room 101" required>
+                </div>
+                <div class="field">
+                  <label for="room-capacity">Capacity (optional)</label>
+                  <input id="room-capacity" name="capacity" type="number" min="1" step="1" placeholder="e.g. 40">
+                </div>
+              </div>
+              <p id="room-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="room-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="room-submit">Add room</button>
+              </div>
+            </form>
+
+            <form id="assignment-form" class="setup-card modal-form" autocomplete="off" novalidate hidden>
+              <h2 id="assignment-title">Add a class</h2>
+              <input type="hidden" name="id">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="assignment-section">Section</label>
+                  <select id="assignment-section" name="section_id" required>
+                    <option value="">Choose a section</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-subject">Subject</label>
+                  <select id="assignment-subject" name="subject_id" required>
+                    <option value="">Choose a subject</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-type">Class type</label>
+                  <select id="assignment-type" name="class_type">
+                    <option value="LEC">LEC</option>
+                    <option value="LAB">LAB</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-category">Category</label>
+                  <select id="assignment-category" name="category">
+                    <option value="MAJOR">MAJOR</option>
+                    <option value="MINOR">MINOR</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-professor">Professor</label>
+                  <select id="assignment-professor" name="professor_id">
+                    <option value="">FACULTY TBD</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="assignment-room">Room</label>
+                  <select id="assignment-room" name="room_id" required>
+                    <option value="">Choose a room</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="assignment-day">Day</label>
+                  <select id="assignment-day" name="day">${dayOptions}</select>
+                </div>
+                <div class="field">
+                  <label for="assignment-start">Start</label>
+                  <select id="assignment-start" name="start" required>${timeOptions("09:00")}</select>
+                </div>
+                <div class="field">
+                  <label for="assignment-end">End</label>
+                  <select id="assignment-end" name="end" required>${timeOptions("10:30")}</select>
+                </div>
+              </div>
+              <p id="assignment-hint" class="hint setup-hint"></p>
+              <p id="assignment-error" class="error" hidden></p>
+              <div class="form-actions">
+                <button class="btn" type="button" id="assignment-cancel">Cancel</button>
+                <button class="btn btn-primary" type="submit" id="assignment-submit">Add class</button>
+              </div>
+            </form>
           </div>
         </div>
 
-        <div class="setup-block">
-          <form id="subject-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="subject-title">Add a subject</h2>
-            <input type="hidden" name="id">
-            <div class="form-grid">
-              <div class="field">
-                <label for="subject-code">Course code</label>
-                <input id="subject-code" name="code" type="text" placeholder="e.g. CS101" required>
-              </div>
-              <div class="field">
-                <label for="subject-name">Subject name</label>
-                <input id="subject-name" name="name" type="text" placeholder="e.g. Introduction to Computing" required>
-              </div>
-            </div>
-            <div class="field">
-              <label for="subject-professor">Assigned professor (optional)</label>
-              <select id="subject-professor" name="professor_id">
-                <option value="">No assigned professor</option>
-              </select>
-            </div>
-            <p id="subject-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="subject-submit">Add subject</button>
-              <button class="btn" type="button" id="subject-cancel" hidden>Cancel</button>
-            </div>
-          </form>
-          <div class="card">
-            <h2>Subjects</h2>
-            <div id="subject-list"></div>
-          </div>
-        </div>
-
-        <div class="setup-block">
-          <form id="room-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="room-title">Add a room</h2>
-            <input type="hidden" name="id">
-            <div class="form-grid">
-              <div class="field">
-                <label for="room-name">Room name or number</label>
-                <input id="room-name" name="name" type="text" placeholder="e.g. Room 101" required>
-              </div>
-              <div class="field">
-                <label for="room-capacity">Capacity (optional)</label>
-                <input id="room-capacity" name="capacity" type="number" min="1" step="1" placeholder="e.g. 40">
-              </div>
-            </div>
-            <p id="room-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="room-submit">Add room</button>
-              <button class="btn" type="button" id="room-cancel" hidden>Cancel</button>
-            </div>
-          </form>
-          <div class="card">
-            <h2>Rooms</h2>
-            <div id="room-list"></div>
-          </div>
-        </div>
-
-        <div class="setup-block setup-wide">
-          <form id="assignment-form" class="card setup-card" autocomplete="off" novalidate>
-            <h2 id="assignment-title">Add a class</h2>
-            <input type="hidden" name="id">
-            <div class="form-grid">
-              <div class="field">
-                <label for="assignment-section">Section</label>
-                <select id="assignment-section" name="section_id" required>
-                  <option value="">Choose a section</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-subject">Subject</label>
-                <select id="assignment-subject" name="subject_id" required>
-                  <option value="">Choose a subject</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-type">Class type</label>
-                <select id="assignment-type" name="class_type">
-                  <option value="LEC">LEC</option>
-                  <option value="LAB">LAB</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-category">Category</label>
-                <select id="assignment-category" name="category">
-                  <option value="MAJOR">MAJOR</option>
-                  <option value="MINOR">MINOR</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-professor">Professor</label>
-                <select id="assignment-professor" name="professor_id">
-                  <option value="">FACULTY TBD</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="assignment-room">Room</label>
-                <select id="assignment-room" name="room_id" required>
-                  <option value="">Choose a room</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-grid">
-              <div class="field">
-                <label for="assignment-day">Day</label>
-                <select id="assignment-day" name="day">${dayOptions}</select>
-              </div>
-              <div class="field">
-                <label for="assignment-start">Start</label>
-                <select id="assignment-start" name="start" required>${timeOptions("09:00")}</select>
-              </div>
-              <div class="field">
-                <label for="assignment-end">End</label>
-                <select id="assignment-end" name="end" required>${timeOptions("10:30")}</select>
-              </div>
-            </div>
-            <p id="assignment-hint" class="hint setup-hint"></p>
-            <p id="assignment-error" class="error" hidden></p>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" id="assignment-submit">Add class</button>
-              <button class="btn" type="button" id="assignment-cancel" hidden>Cancel</button>
-            </div>
-          </form>
-          <div class="card">
-            <h2>Classes</h2>
-            <div id="assignment-list"></div>
-          </div>
-        </div>
-        </div>
-
-        <div class="card">
+        <div class="card manage-about">
           <h2>About your data</h2>
           <p class="muted">This timetable is saved in this browser using localStorage. It is not uploaded anywhere. Use Export JSON to keep a backup, and Import JSON to move it to another browser.</p>
         </div>

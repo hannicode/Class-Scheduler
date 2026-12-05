@@ -160,13 +160,13 @@ You can fill it in two ways:
   admin app, or import a spreadsheet. This is the source of truth for the
   solver and for what gets published.
 - **Published reader site (browser):** open the **Manage Data** tab and add
-  professors, subjects, rooms and classes with the on-page forms. This data is
-  saved in `localStorage` in that browser only. It is never uploaded.
+  professors, subjects, rooms and classes through its sub-tabs and modals. This
+  data is saved in `localStorage` in that browser only. It is never uploaded.
 
 If you publish a schedule, a browser that has never saved reader data will start
 from that published timetable. After that, its own saved copy wins. Use
 **Export JSON** to keep a backup, **Import JSON** to move a timetable to another
-browser, and **Reset / Clear All Data** to start over.
+browser, and **Reset all data** to start over.
 
 The sample department used by the test suite now lives in
 `test-fixtures/sample/`, so you can still see a realistic term without shipping
@@ -182,17 +182,32 @@ address (`#timetable`, `#my-timetable`, `#all-classes`, `#professors`,
 `#rooms`, `#manage-data`), so a shared or refreshed link reopens the same view.
 Timetable is the default.
 
-**Manage Data** contains five forms and five lists:
+**Manage Data** is a tabbed workspace: **Sections**, **Professors**, **Subjects**,
+**Rooms** and **Class Schedules** each carry a live count, and only the selected
+sub-tab is shown. A compact toolbar in the corner keeps **Export JSON**, **Import
+JSON** and **Reset all data** out of the way.
 
-| Form | Fields |
+Each sub-tab is one elevated card with a live search box, **Import CSV** and an
+**+ Add ...** button. Add and Edit open a centered modal with a blurred backdrop;
+saving, pressing Escape or clicking outside closes it. Tables use generous rows,
+subtle hover highlights, day pills for professor availability, formatted time
+badges and quiet Edit/Delete actions. Empty states tell the reader what to do
+next.
+
+| Sub-tab | CSV columns |
 | --- | --- |
-| Section | section name, program, year level, term or semester |
-| Professor | name, available days, available time window |
-| Subject | course code, subject name, optional assigned professor |
-| Room | name or number, optional capacity |
-| Class | section, subject, class type (LEC/LAB), category (MAJOR/MINOR), professor, room, day, start and end time |
+| Sections | `Name, Program, Year, Term` |
+| Professors | `Name, Days, StartTime, EndTime` |
+| Subjects | `Code, Name, Professor` |
+| Rooms | `Name, Capacity` |
+| Class Schedules | `Section, Subject, Professor, Room, Day, StartTime, EndTime, ClassType, Category` |
 
-Every row in each list has **Edit** and **Delete**. A class immediately appears
+Professor days can be separated by commas, semicolons or pipes. Times accept
+24-hour or AM/PM values. Import CSV adds every valid row to this browser's data,
+skips duplicates and conflicts, and reports the added and skipped counts in the
+status line.
+
+Every row in each table has **Edit** and **Delete**. A class immediately appears
 in Timetable, All classes, By professor and By room. Deleting a section also
 deletes its classes. A class with no professor is shown as **FACULTY TBD** and
 skips the availability check. Delete asks for confirmation first.
@@ -242,19 +257,20 @@ while the grid scrolls, full hours use solid lines and half hours use dashed
 ones. **Print / Save PDF** prints just the schedule in light mode and hides the
 sidebar, tabs and theme controls.
 
-Every other tab uses the same elevated cards and theme tokens. Manage Data puts
-Sections, Professors, Rooms and Subjects into a responsive two-column grid with
-a full-width class form, focus rings and compact Edit/Delete buttons. By professor
-and By room each open with a selector and reuse the same full-width timetable,
-while All classes is a searchable table with star buttons that feed My timetable.
+Every other tab uses the same elevated cards and theme tokens. Manage Data is a
+sub-tabbed workspace with one card per data type, live counts, live search,
+centered add/edit modals and per-tab CSV import. By professor and By room each
+open with a selector and reuse the same full-width timetable, while All classes
+is a searchable table with star buttons that feed My timetable.
 
 ### Export, import and reset
 
 **Export JSON** downloads a single backup file with all five lists. **Import
-JSON** replaces the browser's data after a confirmation. **Reset / Clear All
-Data** deletes everything saved in this browser; it does not touch any file on
-the server. If an older backup has classes but no sections, those classes are
-kept in an **Unassigned** section instead of being dropped.
+JSON** replaces the browser's data after a confirmation. **Reset all data**
+deletes everything saved in this browser; it does not touch any file on the
+server. **Import CSV** inside each sub-tab adds rows of that one type without
+replacing the rest. If an older backup has classes but no sections, those classes
+are kept in an **Unassigned** section instead of being dropped.
 
 The reader site never sends this data anywhere. Clearing your browser's site
 data, or using Reset, is the only way to lose it — so export a backup first if
