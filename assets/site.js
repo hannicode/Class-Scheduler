@@ -383,10 +383,6 @@
     paintPalette();
   }
 
-  function minutesText(value) {
-    return Number.isFinite(value) ? hhmm(value) : "--:--";
-  }
-
   function initTabs() {
     var nav = document.querySelector(".jump");
     if (!nav) return;
@@ -497,6 +493,8 @@
     } catch (error) {
       activeSectionId = "";
     }
+    var activeProfessorId = "";
+    var activeRoomId = "";
 
     function yearRank(year) {
       var index = YEARS.indexOf(year);
@@ -584,88 +582,6 @@
       sayTimer = window.setTimeout(function () { status.textContent = ""; }, 4000);
     }
 
-    function buildGrid(list) {
-      var start = Infinity;
-      var end = -Infinity;
-      list.forEach(function (item) {
-        var from = toMinutes(item.start);
-        var to = toMinutes(item.end);
-        if (Number.isFinite(from) && from < start) start = from;
-        if (Number.isFinite(to) && to > end) end = to;
-      });
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
-
-      start = Math.floor(start / 30) * 30;
-      end = Math.ceil(end / 30) * 30;
-      var slot = 30;
-      var slots = Math.max(1, Math.round((end - start) / slot));
-      var wrap = el("div", "timetable");
-      wrap.style.gridTemplateColumns = "68px repeat(" + DAYS.length + ", minmax(0, 1fr))";
-      wrap.style.gridTemplateRows = "44px repeat(" + slots + ", 44px)";
-
-      var corner = el("div", "cell corner");
-      corner.style.gridColumn = "1";
-      corner.style.gridRow = "1";
-      wrap.appendChild(corner);
-
-      DAYS.forEach(function (day, index) {
-        var cell = el("div", "cell day", day);
-        cell.style.gridColumn = String(index + 2);
-        cell.style.gridRow = "1";
-        wrap.appendChild(cell);
-      });
-
-      for (var slotIndex = 0; slotIndex < slots; slotIndex += 1) {
-        var row = slotIndex + 2;
-        var label = el("div", "cell time", minutesText(start + slotIndex * slot));
-        label.style.gridColumn = "1";
-        label.style.gridRow = String(row);
-        wrap.appendChild(label);
-        for (var column = 0; column < DAYS.length; column += 1) {
-          var blank = el("div", "cell");
-          blank.style.gridColumn = String(column + 2);
-          blank.style.gridRow = String(row);
-          wrap.appendChild(blank);
-        }
-      }
-
-      list.forEach(function (item) {
-        var column = DAYS.indexOf(item.day);
-        if (column < 0) return;
-        var from = 2 + Math.round((toMinutes(item.start) - start) / slot);
-        var to = 2 + Math.round((toMinutes(item.end) - start) / slot);
-        if (to <= from) return;
-        var info = infoFor(item);
-
-        var unit = el("div", "unit");
-        unit.style.gridColumn = String(column + 2);
-        unit.style.gridRow = from + " / " + to;
-
-        var block = el("div", "block");
-        if (to - from <= 1) block.className += " block-short";
-        block.style.background = colorFor(info.code);
-        block.appendChild(el("span", "block-course", info.code));
-        if (to - from > 1) {
-          block.appendChild(el("span", "block-meta", item.start + "-" + item.end));
-          block.appendChild(el("span", "block-meta", info.room));
-          block.appendChild(el("span", "block-meta", info.professor));
-        }
-
-        var tip = el("span", "tip", [
-          info.code + " · " + info.name,
-          info.professor,
-          info.room,
-          item.day + " " + item.start + "-" + item.end
-        ].join("\n"));
-
-        unit.appendChild(block);
-        unit.appendChild(tip);
-        wrap.appendChild(unit);
-      });
-
-      return wrap;
-    }
-
     function assignmentTable(list, options) {
       options = options || {};
       var withPicker = Boolean(options.picker);
@@ -685,9 +601,9 @@
         var badges = '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span> " +
           '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>";
         var picker = withPicker
-          ? '<td class="pick-cell"><input type="checkbox" class="pick" value="' + esc(item.id) + '"' +
+          ? '<td class="pick-cell"><label class="pick-star" title="Add to My timetable"><input type="checkbox" class="pick" value="' + esc(item.id) + '"' +
             (selected.has(item.id) ? " checked" : "") +
-            ' aria-label="Add ' + esc(info.code) + ' to my timetable"></td>'
+            ' aria-label="Add ' + esc(info.code) + ' to my timetable"><span aria-hidden="true">★</span></label></td>'
           : "";
         return "<tr" + (selected.has(item.id) ? ' class="picked"' : "") + ">" + picker +
           "<td>" + course + "</td>" +
@@ -802,9 +718,12 @@
         " · " + info.room + " · " + clockLabel(start) + "-" + clockLabel(end) + " · " + info.professor;
       var bg = colorFor(info.code);
       var span = to - from;
-      var compact = span < 45 ? " is-short" : span < 75 ? " is-tight" : "";
-      return '<div class="class-block' + compact + '" style="top:' + (from - 420) + "px;height:" + (to - from) +
-        "px;--class-bg:" + bg + ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
+      var compact = span < 60 ? " is-short" : span < 75 ? " is-tight" : "";
+      var topUnits = Math.round(((from - 420) / 30) * 1000) / 1000;
+      var spanUnits = Math.round((span / 30) * 1000) / 1000;
+      return '<div class="class-block' + compact + '" style="top:calc(var(--slot-size) * ' + topUnits +
+        ");height:calc(var(--slot-size) * " + spanUnits + ");--class-bg:" + bg +
+        ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
         '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
           '<span class="class-badges">' +
             '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span>" +
@@ -888,29 +807,39 @@
     }
 
     function renderAllClasses() {
-      if (state.assignments.length === 0) {
-        classesView.innerHTML = emptyState(
+      var body = state.assignments.length === 0
+        ? emptyState(
           "No classes yet",
           "Add classes in Manage Data to see them here.",
           "#manage-data",
           "Open Manage Data"
-        );
-      } else {
-        classesView.innerHTML = assignmentTable(state.assignments, { picker: true });
-      }
+        )
+        : assignmentTable(state.assignments, { picker: true });
+      classesView.innerHTML = '<div class="schedule-card list-card">' + body + "</div>";
       filterRows();
+    }
+
+    function availabilityLabel(item) {
+      var days = item.days && item.days.length > 0 ? item.days.join(", ") : "Any day";
+      var time = item.start && item.end ? item.start + "–" + item.end : "Any time";
+      return days + " · " + time;
+    }
+
+    function capacityLabel(item) {
+      return item.capacity == null || item.capacity === "" ? "Capacity not set" : item.capacity + " seats";
     }
 
     function renderGroups(kind) {
       var container = kind === "professors" ? professorsView : roomsView;
-      var items = kind === "professors" ? state.professors : state.rooms;
-      var key = kind === "professors" ? "professor_id" : "room_id";
-      var unassigned = kind === "professors"
+      if (!container) return;
+      var isProfessors = kind === "professors";
+      var items = isProfessors ? state.professors : state.rooms;
+      var unassigned = isProfessors
         ? state.assignments.filter(function (assignment) { return !assignment.professor_id; })
         : [];
       if (items.length === 0 && unassigned.length === 0) {
         container.innerHTML = emptyState(
-          kind === "professors" ? "No professors yet" : "No rooms yet",
+          isProfessors ? "No professors yet" : "No rooms yet",
           "Add them in Manage Data.",
           "#manage-data",
           "Open Manage Data"
@@ -919,22 +848,48 @@
       }
 
       var sorted = items.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-      var html = sorted.map(function (item) {
-        var list = state.assignments.filter(function (assignment) { return assignment[key] === item.id; });
-        var meta = list.length + " class" + (list.length === 1 ? "" : "es");
-        var body = list.length === 0
-          ? '<p class="muted">No classes yet.</p>'
-          : assignmentTable(list, { professor: kind !== "professors", room: kind !== "rooms" });
-        return '<div class="person"><h3>' + esc(item.name) +
-          ' <span class="count">· ' + meta + "</span></h3>" + body + "</div>";
-      }).join("");
-
+      var options = sorted.map(function (item) {
+        return {
+          value: item.id,
+          label: item.name + " · " + (isProfessors ? availabilityLabel(item) : capacityLabel(item)),
+          item: item
+        };
+      });
       if (unassigned.length > 0) {
-        html += '<div class="person"><h3>FACULTY TBD <span class="count">· ' + unassigned.length +
-          " class" + (unassigned.length === 1 ? "" : "es") + "</span></h3>" +
-          assignmentTable(unassigned, { professor: false }) + "</div>";
+        options.push({ value: "__tbd__", label: "FACULTY TBD · Unassigned classes", item: null });
       }
-      container.innerHTML = html;
+
+      var stored = isProfessors ? activeProfessorId : activeRoomId;
+      var chosen = options.some(function (option) { return option.value === stored; }) ? stored : options[0].value;
+      if (isProfessors) activeProfessorId = chosen;
+      else activeRoomId = chosen;
+
+      var chosenOption = options.filter(function (option) { return option.value === chosen; })[0] || options[0];
+      var list = isProfessors
+        ? (chosen === "__tbd__" ? unassigned : state.assignments.filter(function (assignment) { return assignment.professor_id === chosen; }))
+        : state.assignments.filter(function (assignment) { return assignment.room_id === chosen; });
+      var detail = chosen === "__tbd__"
+        ? "No professor assigned yet"
+        : isProfessors
+          ? "Available " + availabilityLabel(chosenOption.item)
+          : "Capacity " + capacityLabel(chosenOption.item);
+      var count = list.length + " class" + (list.length === 1 ? "" : "es");
+
+      var optionHtml = options.map(function (option) {
+        return '<option value="' + esc(option.value) + '"' + (option.value === chosen ? " selected" : "") + ">" +
+          esc(option.label) + "</option>";
+      }).join("");
+      var label = isProfessors ? "Professor" : "Room";
+      var selectId = kind + "-select";
+      var selector = '<div class="schedule-card-head group-head"><div class="group-controls">' +
+        '<label class="group-label" for="' + selectId + '">' + label + "</label>" +
+        '<select class="group-select" id="' + selectId + '" data-group="' + kind + '">' + optionHtml + "</select>" +
+        '<p class="group-meta">' + esc(detail) + " · " + count + "</p></div>" +
+        '<span class="year-badge">' + count + "</span></div>";
+      var note = list.length === 0
+        ? '<p class="muted group-empty">No classes for this selection yet.</p>'
+        : "";
+      container.innerHTML = '<div class="schedule-card">' + selector + note + buildSectionGrid(list) + "</div>";
     }
 
     function renderPersonal() {
@@ -946,11 +901,7 @@
         mineCount.hidden = list.length === 0;
       }
       if (gridBox) {
-        gridBox.textContent = "";
-        if (list.length > 0) {
-          var grid = buildGrid(list);
-          if (grid) gridBox.appendChild(grid);
-        }
+        gridBox.innerHTML = list.length > 0 ? buildSectionGrid(list) : "";
       }
       writeUrl();
     }
@@ -999,6 +950,17 @@
       });
     }
     if (sectionSearch) sectionSearch.addEventListener("input", applySectionFilter);
+    [professorsView, roomsView].forEach(function (view) {
+      if (!view) return;
+      view.addEventListener("change", function (event) {
+        var select = event.target && event.target.closest ? event.target.closest("select[data-group]") : null;
+        if (!select) return;
+        var kind = select.getAttribute("data-group");
+        if (kind === "professors") activeProfessorId = select.value;
+        else if (kind === "rooms") activeRoomId = select.value;
+        renderGroups(kind);
+      });
+    });
     if (timetableBox) {
       timetableBox.addEventListener("click", function (event) {
         var button = event.target && event.target.closest ? event.target.closest("#print-timetable") : null;

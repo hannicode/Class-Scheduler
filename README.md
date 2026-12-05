@@ -223,10 +223,12 @@ and its year badge, and the selected card is highlighted in blue. The choice is
 remembered in this browser.
 
 The main panel shows the selected section's full schedule, with its program,
-year level and term underneath the heading. The grid runs Monday to Saturday and
-7:00 AM to 9:00 PM in half-hour rows, with a time column on both sides. Each
-class block shows the subject code, LEC/LAB and MAJOR/MINOR badges, room, time
-range and professor.
+year level and term underneath the heading. The layout fills the window width
+with a 24px gutter; the six day columns share the space evenly while the two
+TIME gutters stay compact. The grid runs Monday to Saturday and 7:00 AM to 9:00 PM
+in 24px-28px half-hour rows, so the whole school day is visible without much
+scrolling. Each class block shows the subject code, LEC/LAB and MAJOR/MINOR
+badges, room, time range and professor.
 
 The header carries a dark mode toggle and a color-theme menu. The four themes are
 **SPCF Blue & Gold** (navy with gold highlights), **Classic Indigo**, **Emerald
@@ -239,6 +241,12 @@ The schedule sits in an elevated card. Its TIME and MON-SAT header stays in plac
 while the grid scrolls, full hours use solid lines and half hours use dashed
 ones. **Print / Save PDF** prints just the schedule in light mode and hides the
 sidebar, tabs and theme controls.
+
+Every other tab uses the same elevated cards and theme tokens. Manage Data puts
+Sections, Professors, Rooms and Subjects into a responsive two-column grid with
+a full-width class form, focus rings and compact Edit/Delete buttons. By professor
+and By room each open with a selector and reuse the same full-width timetable,
+while All classes is a searchable table with star buttons that feed My timetable.
 
 ### Export, import and reset
 
@@ -303,15 +311,16 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Thirty-one checks, no framework: the data folder is complete, every section
+Thirty-two checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse
 broken input, CSV survives commas and quotes, an import changes nothing until
 it is applied, a backup restores exactly what it captured, a version round-trips
 through its index, the reader site is static and complete, its page sections
-stay out of the timetable styles, its tabs route by hash, its dark mode and color
-themes are wired to storage, the pre-flight checklist blocks only a missing
+stay out of the timetable styles, its tabs route by hash, its layout fills the
+screen with compact shared cards, its dark mode and color themes are wired to
+storage, the pre-flight checklist blocks only a missing
 draft, every page answers, and the network password protects editing while the
 published timetable stays public. It never writes to the repo, so it is safe to
 run at any time.

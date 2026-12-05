@@ -69,7 +69,7 @@
 
       <section class="page-section" id="my-timetable">
         <h2>My timetable</h2>
-        <div class="card">
+        <div class="schedule-card">
           <p id="mine-empty" class="muted">Tick classes under <a href="#all-classes">All classes</a> to build your own week.</p>
           <div id="mine-body" hidden>
             <div class="tools">
@@ -79,7 +79,7 @@
               <button type="button" class="btn" id="clear-mine">Clear</button>
               <span id="mine-status" class="muted" role="status"></span>
             </div>
-            <div id="mine-grid" class="scroll-x"></div>
+            <div id="mine-grid"></div>
           </div>
         </div>
       </section>
@@ -118,6 +118,7 @@
         </div>
         <p id="data-status" class="data-status" role="status"></p>
 
+        <div class="manage-grid">
         <div class="setup-block">
           <form id="section-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="section-title">Add a section</h2>
@@ -244,7 +245,7 @@
           </div>
         </div>
 
-        <div class="setup-block">
+        <div class="setup-block setup-wide">
           <form id="assignment-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="assignment-title">Add a class</h2>
             <input type="hidden" name="id">
@@ -313,6 +314,7 @@
             <h2>Classes</h2>
             <div id="assignment-list"></div>
           </div>
+        </div>
         </div>
 
         <div class="card">

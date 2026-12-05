@@ -727,6 +727,30 @@ test("the timetable is a searchable split view grouped by year", () => {
   assert.ok(js.includes("FACULTY TBD"), "the reader cannot show an unassigned professor");
 });
 
+test("the layout fills the screen and shares one card system", () => {
+  const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  const index = site["index.html"];
+  const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
+
+  assert.ok(/\.wrap \{[^}]*width: 100%/.test(css) && /\.wrap \{[^}]*padding: 20px 24px/.test(css),
+    "the page wrapper does not stretch to the full width");
+  assert.ok(!/\.wrap \{[^}]*max-width:\s*(?:1200|1280)px/.test(css), "the page wrapper still has a max width");
+  assert.ok(css.includes("--slot-size: clamp(24px, 2.5vh, 28px)"), "the timetable rows have no compact slot size");
+  assert.ok(/\.schedule-day \{[\s\S]*?min-height: calc\(var\(--slot-size\) \* 28\)/.test(css),
+    "the full day is not drawn with compact rows");
+  assert.ok(/\.schedule-body \{[\s\S]*?grid-template-columns: 84px minmax\(0, 1fr\) 84px/.test(css),
+    "the timetable gutters are not compact and fixed");
+  assert.ok(css.includes(".manage-grid") && index.includes('<div class="manage-grid">'),
+    "the Manage Data forms are not in a responsive grid");
+  assert.ok(index.includes('class="setup-block setup-wide"'), "the class form does not span the data grid");
+  assert.ok(css.includes(".card {") && css.includes("box-shadow: var(--shadow-sm)"), "plain cards are not elevated");
+  assert.ok(css.includes(".list-card"), "the class list has no card wrapper");
+  assert.ok(js.includes("function renderGroups") && js.includes('data-group="') && js.includes("group-select"),
+    "the professor and room views have no selector");
+  assert.ok(js.includes("buildSectionGrid(list)"), "the professor and room views do not share the timetable grid");
+});
+
 test("the timetable supports dark mode and color themes", () => {
   const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
   const index = site["index.html"];

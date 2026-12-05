@@ -49,6 +49,7 @@ ${TIMETABLE_CSS}
   --shadow-lg: 0 24px 60px rgba(15, 23, 42, .14);
   --grid-hour: #cbd5e1;
   --grid-half: #e2e8f0;
+  --slot-size: clamp(24px, 2.5vh, 28px);
   --class-ink: #1f2937;
   --class-muted: #475569;
   --badge-lec: #1d4ed8;
@@ -117,6 +118,12 @@ html[data-theme="dark"][data-palette="crimson"] { --accent-text: #fda4af; }
 * { box-sizing: border-box; }
 input, select, textarea { color: var(--text-primary); }
 input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent-primary);
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 body {
   margin: 0;
   background: var(--bg);
@@ -126,8 +133,8 @@ body {
   line-height: 1.5;
 }
 a { color: var(--accent); }
-.wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 64px; }
-.site-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.wrap { width: 100%; max-width: none; margin: 0; padding: 20px 24px 56px; }
+.site-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
 .site-head-main { min-width: 0; }
 .theme-tools { display: flex; align-items: center; gap: 8px; position: relative; }
 .theme-toggle,
@@ -214,7 +221,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 18px 0 24px;
+  margin: 12px 0 16px;
 }
 .jump a {
   display: inline-block;
@@ -260,6 +267,7 @@ h3 { margin: 0 0 6px; font-size: 15px; }
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 16px;
+  box-shadow: var(--shadow-sm);
 }
 .person { margin: 0 0 18px; }
 .person .count { color: var(--muted); font-size: 12px; font-weight: 400; }
@@ -269,9 +277,13 @@ h3 { margin: 0 0 6px; font-size: 15px; }
   border-collapse: collapse;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
 }
+.list-card { padding: 0; overflow: hidden; }
+.list-card .scroll-x { border-radius: 12px; }
+.list-card .table { border: none; border-radius: 12px; }
+.list-card .empty-state { margin: 0; padding: 16px; }
 .table th {
   text-align: left;
   font-size: 11px;
@@ -282,11 +294,36 @@ h3 { margin: 0 0 6px; font-size: 15px; }
   padding: 9px 12px;
   border-bottom: 1px solid var(--border-color);
 }
-.table td { padding: 8px 12px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+.table td { padding: 9px 12px; border-bottom: 1px solid var(--border-color); vertical-align: top; }
+.table tbody tr:hover td { background: var(--bg-hover); }
 .table tr:last-child td { border-bottom: none; }
-.table tr.picked td { background: var(--bg-hover); }
-.pick-cell { width: 34px; padding-right: 0; }
-.pick-cell input { width: 16px; height: 16px; }
+.table tr.picked td { background: var(--accent-soft); }
+.pick-cell { width: 42px; padding-right: 0; }
+.pick-star {
+  position: relative;
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--border-strong);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.pick-star input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pick-star span { font-size: 19px; line-height: 1; }
+.pick-star:hover { background: var(--accent-soft); color: var(--accent-text); }
+.pick-star input:checked + span { color: var(--accent-highlight); }
+.pick-star input:focus-visible + span { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 4px; }
 .nowrap { white-space: nowrap; }
 .empty {
   background: var(--card);
@@ -303,30 +340,36 @@ h3 { margin: 0 0 6px; font-size: 15px; }
   gap: 10px;
   margin: 0 0 12px;
 }
-.tools input[type="search"] {
-  flex: 1 1 260px;
+.tools input[type="search"],
+.tools select {
+  flex: 1 1 240px;
   min-width: 0;
-  padding: 8px 11px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
+  padding: 9px 11px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-subtle);
   font: inherit;
 }
+.tools select { flex: 0 1 220px; }
+.tools input[type="search"]:hover,
+.tools select:hover { border-color: var(--border-strong); }
 .btn {
   display: inline-block;
   padding: 7px 13px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-card);
   color: var(--ink);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
+  transition: border-color .15s ease, background .15s ease, color .15s ease, transform .15s ease;
 }
 .btn[hidden] { display: none; }
-.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn:hover { border-color: var(--accent); color: var(--accent); background: var(--bg-hover); }
+.btn:active { transform: translateY(1px); }
 .btn-primary { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--accent-contrast); }
 .btn-primary:hover { color: var(--accent-contrast); filter: brightness(1.08); }
 .muted { color: var(--muted); }
@@ -337,12 +380,13 @@ h3 { margin: 0 0 6px; font-size: 15px; }
 .field > label, .field > legend { display: block; font-size: 13px; font-weight: 700; margin: 0 0 6px; }
 .field select, .field input[type="time"], .field textarea {
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
+  padding: 9px 11px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-subtle);
   font: inherit;
 }
+.field select:hover, .field textarea:hover { border-color: var(--border-strong); }
 fieldset { border: 0; margin: 0 0 16px; padding: 0; }
 .day-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .day-check {
@@ -374,14 +418,28 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .setup-head h2 { margin: 0 0 4px; }
 .setup-head .tools { margin: 0; }
-.setup-block {
+.manage-grid {
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   align-items: start;
   margin: 0 0 22px;
+}
+.setup-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
   position: relative;
   z-index: 1;
+}
+.setup-block.setup-wide {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  align-items: start;
+  gap: 18px;
 }
 .setup-card { position: relative; min-width: 0; }
 .setup-card input,
@@ -393,12 +451,16 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 .setup-card input[type="text"],
 .setup-card input[type="number"] {
   width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--card);
+  padding: 9px 11px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-subtle);
   font: inherit;
+  transition: border-color .15s ease, background .15s ease;
 }
+.setup-card input[type="text"]:hover,
+.setup-card input[type="number"]:hover,
+.setup-card select:hover { border-color: var(--border-strong); }
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -413,10 +475,12 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   margin-top: 4px;
 }
 .btn-danger { background: var(--danger-strong); border-color: var(--danger-strong); color: #fff; }
-.btn-danger:hover { color: #fff; filter: brightness(1.05); }
-.btn-small { padding: 3px 9px; font-size: 12px; }
+.btn-danger:hover { color: #fff; filter: brightness(1.05); background: var(--danger-strong); }
+.btn-small { padding: 4px 9px; font-size: 11px; border-radius: 7px; }
 .row-actions { white-space: nowrap; text-align: right; }
 .row-actions .btn { margin-left: 4px; }
+.row-actions [data-action^="edit"] { background: var(--bg-subtle); }
+.row-actions [data-action^="edit"]:hover { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); }
 .empty-state {
   border: 1px dashed var(--line);
   border-radius: 10px;
@@ -638,24 +702,48 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   text-transform: none;
 }
 .schedule-head p { margin: 0; color: var(--text-muted); font-size: 12px; }
+.group-head { align-items: flex-end; }
+.group-controls { display: flex; flex-direction: column; gap: 4px; min-width: min(440px, 100%); flex: 1 1 420px; }
+.group-label {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.group-select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.group-select:hover { border-color: var(--border-strong); }
+.group-meta { margin: 0; color: var(--text-muted); font-size: 12px; }
+.group-empty { margin: 0 0 10px; }
 .btn-print { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .btn-print svg { width: 14px; height: 14px; }
 .section-note { margin: 0 0 10px; }
 .schedule-scroll {
-  max-height: min(74vh, 780px);
+  max-height: calc(100vh - 235px);
+  min-height: 420px;
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border-color);
   border-radius: 10px;
   background: var(--bg-card);
 }
-.schedule { min-width: 780px; }
+.schedule { width: 100%; min-width: 900px; }
 .schedule-top {
   position: sticky;
   top: 0;
   z-index: 8;
   display: grid;
-  grid-template-columns: 76px 1fr 76px;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-header);
   box-shadow: 0 1px 0 var(--border-color), 0 6px 16px rgba(15, 23, 42, .08);
@@ -688,17 +776,17 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 .schedule-days-head div:first-child { border-left: none; }
 .schedule-body {
   display: grid;
-  grid-template-columns: 76px 1fr 76px;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
   align-items: stretch;
 }
 .schedule-times { display: flex; flex-direction: column; background: var(--bg-subtle); }
 .schedule-time {
-  flex: 0 0 30px;
-  height: 30px;
-  padding: 2px 6px 0 2px;
+  flex: 0 0 var(--slot-size);
+  height: var(--slot-size);
+  padding: 3px 7px 0 2px;
   border-top: 1px dashed var(--grid-half);
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
   text-align: right;
 }
@@ -708,7 +796,7 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-weight: 800;
 }
 .schedule-times:last-child .schedule-time {
-  padding: 2px 2px 0 6px;
+  padding: 3px 2px 0 7px;
   text-align: left;
 }
 .schedule-days {
@@ -718,14 +806,14 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .schedule-day {
   position: relative;
-  min-height: 840px;
+  min-height: calc(var(--slot-size) * 28);
   border-left: 1px solid var(--border-color);
   background-image: repeating-linear-gradient(
     to bottom,
     var(--grid-hour) 0,
     var(--grid-hour) 1px,
     transparent 1px,
-    transparent 60px
+    transparent calc(var(--slot-size) * 2)
   );
 }
 .schedule-day::before {
@@ -736,10 +824,12 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   pointer-events: none;
   background-image: repeating-linear-gradient(
     to bottom,
-    var(--grid-half) 0,
-    var(--grid-half) 1px,
-    transparent 1px,
-    transparent 30px
+    transparent 0,
+    transparent calc(var(--slot-size) - 1px),
+    var(--grid-half) calc(var(--slot-size) - 1px),
+    var(--grid-half) var(--slot-size),
+    transparent var(--slot-size),
+    transparent calc(var(--slot-size) * 2)
   );
   -webkit-mask-image: repeating-linear-gradient(to right, #000 0 5px, transparent 5px 10px);
   mask-image: repeating-linear-gradient(to right, #000 0 5px, transparent 5px 10px);
@@ -750,8 +840,8 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   left: 3px;
   right: 3px;
   z-index: 1;
-  min-height: 26px;
-  padding: 6px 7px 6px 8px;
+  min-height: 22px;
+  padding: 5px 7px 5px 8px;
   border: 1px solid rgba(15, 23, 42, .1);
   border-left: 4px solid var(--class-edge, rgba(15, 23, 42, .35));
   border-radius: 8px;
@@ -761,7 +851,7 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   overflow: hidden;
   transition: transform .15s ease, box-shadow .15s ease;
 }
@@ -804,12 +894,15 @@ html[data-theme="dark"] .class-block {
 .class-line svg { flex: 0 0 auto; width: 10px; height: 10px; opacity: .8; }
 .class-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .class-block-prof { font-weight: 700; }
-.class-block.is-short { padding: 3px 6px; }
+.class-block.is-short { padding: 2px 5px 2px 6px; min-height: 0; }
 .class-block.is-short .class-block-details { display: none; }
-.class-block.is-tight { padding: 4px 6px 4px 7px; gap: 2px; }
-.class-block.is-tight .class-block-head { gap: 3px; }
-.class-block.is-tight .class-block-code { font-size: 11px; }
-.class-block.is-tight .class-line { font-size: 9px; line-height: 1.15; }
+.class-block.is-short .class-block-code { font-size: 10px; }
+.class-block.is-short .role-badge { padding: 0 4px; font-size: 7px; line-height: 11px; }
+.class-block.is-tight { padding: 3px 5px 3px 6px; gap: 1px; }
+.class-block.is-tight .class-block-head { gap: 2px; }
+.class-block.is-tight .class-block-code { font-size: 10.5px; }
+.class-block.is-tight .class-line { font-size: 8.5px; line-height: 1.05; }
+.class-block.is-tight .class-line svg { width: 9px; height: 9px; }
 .role-badge {
   display: inline-flex;
   align-items: center;
@@ -837,8 +930,12 @@ html[data-theme="dark"] .timetable .block-meta { color: #334155; }
 html[data-theme="dark"] .timetable .block-warn { outline-color: #fbbf24; }
 html[data-theme="dark"] .timetable .block-locked { outline-color: #f8fafc; }
 html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
+@media (max-width: 1100px) {
+  .manage-grid { grid-template-columns: minmax(0, 1fr); }
+  .setup-block.setup-wide { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) {
-  .setup-block { grid-template-columns: minmax(0, 1fr); }
+  .group-controls { min-width: 0; flex-basis: 100%; }
 }
 @media (max-width: 860px) {
   .site-head { align-items: center; }
@@ -862,10 +959,10 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
     max-height: 300px;
     opacity: 1;
   }
-  .schedule-scroll { max-height: 70vh; }
+  .schedule-scroll { max-height: 72vh; }
 }
 @media (max-width: 720px) {
-  .wrap { padding: 18px 12px 44px; }
+  .wrap { padding: 16px 14px 44px; }
   h1 { font-size: 24px; }
   .timetable { min-width: 760px; }
   .schedule-card { padding: 12px; border-radius: 12px; }
@@ -875,6 +972,8 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .theme-toggle, .palette-toggle { min-height: 36px; }
   .theme-toggle { width: 36px; }
   .palette-toggle { font-size: 11px; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .tools select { flex-basis: 100%; }
 }
 @media print {
   html,
@@ -1391,10 +1490,6 @@ const SITE_JS = `
     paintPalette();
   }
 
-  function minutesText(value) {
-    return Number.isFinite(value) ? hhmm(value) : "--:--";
-  }
-
   function initTabs() {
     var nav = document.querySelector(".jump");
     if (!nav) return;
@@ -1505,6 +1600,8 @@ const SITE_JS = `
     } catch (error) {
       activeSectionId = "";
     }
+    var activeProfessorId = "";
+    var activeRoomId = "";
 
     function yearRank(year) {
       var index = YEARS.indexOf(year);
@@ -1592,88 +1689,6 @@ const SITE_JS = `
       sayTimer = window.setTimeout(function () { status.textContent = ""; }, 4000);
     }
 
-    function buildGrid(list) {
-      var start = Infinity;
-      var end = -Infinity;
-      list.forEach(function (item) {
-        var from = toMinutes(item.start);
-        var to = toMinutes(item.end);
-        if (Number.isFinite(from) && from < start) start = from;
-        if (Number.isFinite(to) && to > end) end = to;
-      });
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
-
-      start = Math.floor(start / 30) * 30;
-      end = Math.ceil(end / 30) * 30;
-      var slot = 30;
-      var slots = Math.max(1, Math.round((end - start) / slot));
-      var wrap = el("div", "timetable");
-      wrap.style.gridTemplateColumns = "68px repeat(" + DAYS.length + ", minmax(0, 1fr))";
-      wrap.style.gridTemplateRows = "44px repeat(" + slots + ", 44px)";
-
-      var corner = el("div", "cell corner");
-      corner.style.gridColumn = "1";
-      corner.style.gridRow = "1";
-      wrap.appendChild(corner);
-
-      DAYS.forEach(function (day, index) {
-        var cell = el("div", "cell day", day);
-        cell.style.gridColumn = String(index + 2);
-        cell.style.gridRow = "1";
-        wrap.appendChild(cell);
-      });
-
-      for (var slotIndex = 0; slotIndex < slots; slotIndex += 1) {
-        var row = slotIndex + 2;
-        var label = el("div", "cell time", minutesText(start + slotIndex * slot));
-        label.style.gridColumn = "1";
-        label.style.gridRow = String(row);
-        wrap.appendChild(label);
-        for (var column = 0; column < DAYS.length; column += 1) {
-          var blank = el("div", "cell");
-          blank.style.gridColumn = String(column + 2);
-          blank.style.gridRow = String(row);
-          wrap.appendChild(blank);
-        }
-      }
-
-      list.forEach(function (item) {
-        var column = DAYS.indexOf(item.day);
-        if (column < 0) return;
-        var from = 2 + Math.round((toMinutes(item.start) - start) / slot);
-        var to = 2 + Math.round((toMinutes(item.end) - start) / slot);
-        if (to <= from) return;
-        var info = infoFor(item);
-
-        var unit = el("div", "unit");
-        unit.style.gridColumn = String(column + 2);
-        unit.style.gridRow = from + " / " + to;
-
-        var block = el("div", "block");
-        if (to - from <= 1) block.className += " block-short";
-        block.style.background = colorFor(info.code);
-        block.appendChild(el("span", "block-course", info.code));
-        if (to - from > 1) {
-          block.appendChild(el("span", "block-meta", item.start + "-" + item.end));
-          block.appendChild(el("span", "block-meta", info.room));
-          block.appendChild(el("span", "block-meta", info.professor));
-        }
-
-        var tip = el("span", "tip", [
-          info.code + " · " + info.name,
-          info.professor,
-          info.room,
-          item.day + " " + item.start + "-" + item.end
-        ].join("\\n"));
-
-        unit.appendChild(block);
-        unit.appendChild(tip);
-        wrap.appendChild(unit);
-      });
-
-      return wrap;
-    }
-
     function assignmentTable(list, options) {
       options = options || {};
       var withPicker = Boolean(options.picker);
@@ -1693,9 +1708,9 @@ const SITE_JS = `
         var badges = '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span> " +
           '<span class="role-badge ' + info.category.toLowerCase() + '">' + esc(info.category) + "</span>";
         var picker = withPicker
-          ? '<td class="pick-cell"><input type="checkbox" class="pick" value="' + esc(item.id) + '"' +
+          ? '<td class="pick-cell"><label class="pick-star" title="Add to My timetable"><input type="checkbox" class="pick" value="' + esc(item.id) + '"' +
             (selected.has(item.id) ? " checked" : "") +
-            ' aria-label="Add ' + esc(info.code) + ' to my timetable"></td>'
+            ' aria-label="Add ' + esc(info.code) + ' to my timetable"><span aria-hidden="true">★</span></label></td>'
           : "";
         return "<tr" + (selected.has(item.id) ? ' class="picked"' : "") + ">" + picker +
           "<td>" + course + "</td>" +
@@ -1810,9 +1825,12 @@ const SITE_JS = `
         " · " + info.room + " · " + clockLabel(start) + "-" + clockLabel(end) + " · " + info.professor;
       var bg = colorFor(info.code);
       var span = to - from;
-      var compact = span < 45 ? " is-short" : span < 75 ? " is-tight" : "";
-      return '<div class="class-block' + compact + '" style="top:' + (from - 420) + "px;height:" + (to - from) +
-        "px;--class-bg:" + bg + ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
+      var compact = span < 60 ? " is-short" : span < 75 ? " is-tight" : "";
+      var topUnits = Math.round(((from - 420) / 30) * 1000) / 1000;
+      var spanUnits = Math.round((span / 30) * 1000) / 1000;
+      return '<div class="class-block' + compact + '" style="top:calc(var(--slot-size) * ' + topUnits +
+        ");height:calc(var(--slot-size) * " + spanUnits + ");--class-bg:" + bg +
+        ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
         '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
           '<span class="class-badges">' +
             '<span class="role-badge ' + info.classType.toLowerCase() + '">' + esc(info.classType) + "</span>" +
@@ -1896,29 +1914,39 @@ const SITE_JS = `
     }
 
     function renderAllClasses() {
-      if (state.assignments.length === 0) {
-        classesView.innerHTML = emptyState(
+      var body = state.assignments.length === 0
+        ? emptyState(
           "No classes yet",
           "Add classes in Manage Data to see them here.",
           "#manage-data",
           "Open Manage Data"
-        );
-      } else {
-        classesView.innerHTML = assignmentTable(state.assignments, { picker: true });
-      }
+        )
+        : assignmentTable(state.assignments, { picker: true });
+      classesView.innerHTML = '<div class="schedule-card list-card">' + body + "</div>";
       filterRows();
+    }
+
+    function availabilityLabel(item) {
+      var days = item.days && item.days.length > 0 ? item.days.join(", ") : "Any day";
+      var time = item.start && item.end ? item.start + "–" + item.end : "Any time";
+      return days + " · " + time;
+    }
+
+    function capacityLabel(item) {
+      return item.capacity == null || item.capacity === "" ? "Capacity not set" : item.capacity + " seats";
     }
 
     function renderGroups(kind) {
       var container = kind === "professors" ? professorsView : roomsView;
-      var items = kind === "professors" ? state.professors : state.rooms;
-      var key = kind === "professors" ? "professor_id" : "room_id";
-      var unassigned = kind === "professors"
+      if (!container) return;
+      var isProfessors = kind === "professors";
+      var items = isProfessors ? state.professors : state.rooms;
+      var unassigned = isProfessors
         ? state.assignments.filter(function (assignment) { return !assignment.professor_id; })
         : [];
       if (items.length === 0 && unassigned.length === 0) {
         container.innerHTML = emptyState(
-          kind === "professors" ? "No professors yet" : "No rooms yet",
+          isProfessors ? "No professors yet" : "No rooms yet",
           "Add them in Manage Data.",
           "#manage-data",
           "Open Manage Data"
@@ -1927,22 +1955,48 @@ const SITE_JS = `
       }
 
       var sorted = items.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
-      var html = sorted.map(function (item) {
-        var list = state.assignments.filter(function (assignment) { return assignment[key] === item.id; });
-        var meta = list.length + " class" + (list.length === 1 ? "" : "es");
-        var body = list.length === 0
-          ? '<p class="muted">No classes yet.</p>'
-          : assignmentTable(list, { professor: kind !== "professors", room: kind !== "rooms" });
-        return '<div class="person"><h3>' + esc(item.name) +
-          ' <span class="count">· ' + meta + "</span></h3>" + body + "</div>";
-      }).join("");
-
+      var options = sorted.map(function (item) {
+        return {
+          value: item.id,
+          label: item.name + " · " + (isProfessors ? availabilityLabel(item) : capacityLabel(item)),
+          item: item
+        };
+      });
       if (unassigned.length > 0) {
-        html += '<div class="person"><h3>FACULTY TBD <span class="count">· ' + unassigned.length +
-          " class" + (unassigned.length === 1 ? "" : "es") + "</span></h3>" +
-          assignmentTable(unassigned, { professor: false }) + "</div>";
+        options.push({ value: "__tbd__", label: "FACULTY TBD · Unassigned classes", item: null });
       }
-      container.innerHTML = html;
+
+      var stored = isProfessors ? activeProfessorId : activeRoomId;
+      var chosen = options.some(function (option) { return option.value === stored; }) ? stored : options[0].value;
+      if (isProfessors) activeProfessorId = chosen;
+      else activeRoomId = chosen;
+
+      var chosenOption = options.filter(function (option) { return option.value === chosen; })[0] || options[0];
+      var list = isProfessors
+        ? (chosen === "__tbd__" ? unassigned : state.assignments.filter(function (assignment) { return assignment.professor_id === chosen; }))
+        : state.assignments.filter(function (assignment) { return assignment.room_id === chosen; });
+      var detail = chosen === "__tbd__"
+        ? "No professor assigned yet"
+        : isProfessors
+          ? "Available " + availabilityLabel(chosenOption.item)
+          : "Capacity " + capacityLabel(chosenOption.item);
+      var count = list.length + " class" + (list.length === 1 ? "" : "es");
+
+      var optionHtml = options.map(function (option) {
+        return '<option value="' + esc(option.value) + '"' + (option.value === chosen ? " selected" : "") + ">" +
+          esc(option.label) + "</option>";
+      }).join("");
+      var label = isProfessors ? "Professor" : "Room";
+      var selectId = kind + "-select";
+      var selector = '<div class="schedule-card-head group-head"><div class="group-controls">' +
+        '<label class="group-label" for="' + selectId + '">' + label + "</label>" +
+        '<select class="group-select" id="' + selectId + '" data-group="' + kind + '">' + optionHtml + "</select>" +
+        '<p class="group-meta">' + esc(detail) + " · " + count + "</p></div>" +
+        '<span class="year-badge">' + count + "</span></div>";
+      var note = list.length === 0
+        ? '<p class="muted group-empty">No classes for this selection yet.</p>'
+        : "";
+      container.innerHTML = '<div class="schedule-card">' + selector + note + buildSectionGrid(list) + "</div>";
     }
 
     function renderPersonal() {
@@ -1954,11 +2008,7 @@ const SITE_JS = `
         mineCount.hidden = list.length === 0;
       }
       if (gridBox) {
-        gridBox.textContent = "";
-        if (list.length > 0) {
-          var grid = buildGrid(list);
-          if (grid) gridBox.appendChild(grid);
-        }
+        gridBox.innerHTML = list.length > 0 ? buildSectionGrid(list) : "";
       }
       writeUrl();
     }
@@ -2007,6 +2057,17 @@ const SITE_JS = `
       });
     }
     if (sectionSearch) sectionSearch.addEventListener("input", applySectionFilter);
+    [professorsView, roomsView].forEach(function (view) {
+      if (!view) return;
+      view.addEventListener("change", function (event) {
+        var select = event.target && event.target.closest ? event.target.closest("select[data-group]") : null;
+        if (!select) return;
+        var kind = select.getAttribute("data-group");
+        if (kind === "professors") activeProfessorId = select.value;
+        else if (kind === "rooms") activeRoomId = select.value;
+        renderGroups(kind);
+      });
+    });
     if (timetableBox) {
       timetableBox.addEventListener("click", function (event) {
         var button = event.target && event.target.closest ? event.target.closest("#print-timetable") : null;
@@ -3333,7 +3394,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
 
       <section class="page-section" id="my-timetable">
         <h2>My timetable</h2>
-        <div class="card">
+        <div class="schedule-card">
           <p id="mine-empty" class="muted">Tick classes under <a href="#all-classes">All classes</a> to build your own week.</p>
           <div id="mine-body" hidden>
             <div class="tools">
@@ -3343,7 +3404,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
               <button type="button" class="btn" id="clear-mine">Clear</button>
               <span id="mine-status" class="muted" role="status"></span>
             </div>
-            <div id="mine-grid" class="scroll-x"></div>
+            <div id="mine-grid"></div>
           </div>
         </div>
       </section>
@@ -3382,6 +3443,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
         </div>
         <p id="data-status" class="data-status" role="status"></p>
 
+        <div class="manage-grid">
         <div class="setup-block">
           <form id="section-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="section-title">Add a section</h2>
@@ -3508,7 +3570,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
           </div>
         </div>
 
-        <div class="setup-block">
+        <div class="setup-block setup-wide">
           <form id="assignment-form" class="card setup-card" autocomplete="off" novalidate>
             <h2 id="assignment-title">Add a class</h2>
             <input type="hidden" name="id">
@@ -3577,6 +3639,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
             <h2>Classes</h2>
             <div id="assignment-list"></div>
           </div>
+        </div>
         </div>
 
         <div class="card">
