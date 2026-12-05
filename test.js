@@ -733,14 +733,23 @@ test("the layout fills the screen and shares one card system", () => {
   const css = site["assets/site.css"];
   const js = site["assets/site.js"];
 
-  assert.ok(/\.wrap \{[^}]*width: 100%/.test(css) && /\.wrap \{[^}]*padding: 20px 24px/.test(css),
+  assert.ok(/\.wrap \{[^}]*width: 100%/.test(css) && /\.wrap \{[^}]*padding: 20px 20px/.test(css),
     "the page wrapper does not stretch to the full width");
   assert.ok(!/\.wrap \{[^}]*max-width:\s*(?:1200|1280)px/.test(css), "the page wrapper still has a max width");
+  assert.ok(/\.wrap,[\s\S]*?max-width: none !important/.test(css),
+    "the timetable shell has no forced full-bleed rules");
+  assert.ok(/\.section-split \{[\s\S]*?width: 100% !important/.test(css),
+    "the sidebar and schedule flex row does not stretch");
+  assert.ok(/\.section-main \{[\s\S]*?flex: 1 1 auto !important/.test(css),
+    "the schedule column cannot fill the remaining width");
+  assert.ok(/href="assets\/site\.css\?v=[a-f0-9]{10}"/.test(index), "asset URLs are not cache-busted");
   assert.ok(css.includes("--slot-size: clamp(24px, 2.5vh, 28px)"), "the timetable rows have no compact slot size");
   assert.ok(/\.schedule-day \{[\s\S]*?min-height: calc\(var\(--slot-size\) \* 28\)/.test(css),
     "the full day is not drawn with compact rows");
-  assert.ok(/\.schedule-body \{[\s\S]*?grid-template-columns: 84px minmax\(0, 1fr\) 84px/.test(css),
+  assert.ok(/\.schedule-body \{[\s\S]*?grid-template-columns: 80px minmax\(0, 1fr\) 80px/.test(css),
     "the timetable gutters are not compact and fixed");
+  assert.ok(/\.schedule-days \{[\s\S]*?repeat\(6, minmax\(0, 1fr\)\) !important/.test(css),
+    "the six day columns do not stretch evenly");
   assert.ok(css.includes(".manage-grid") && index.includes('<div class="manage-grid">'),
     "the Manage Data forms are not in a responsive grid");
   assert.ok(index.includes('class="setup-block setup-wide"'), "the class form does not span the data grid");

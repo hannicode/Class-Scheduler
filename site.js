@@ -14,6 +14,7 @@
 //   availability.html           a no-login form that produces a code to paste
 //                               back into the admin app
 
+import { createHash } from "node:crypto";
 import { DAYS, formatHhmm } from "./data.js";
 import { escapeHtml, TIMETABLE_CSS } from "./pages.js";
 
@@ -133,7 +134,36 @@ body {
   line-height: 1.5;
 }
 a { color: var(--accent); }
-.wrap { width: 100%; max-width: none; margin: 0; padding: 20px 24px 56px; }
+.wrap { width: 100%; max-width: none; margin: 0; padding: 20px 20px 56px; }
+/* Full-bleed contract: no timetable wrapper may re-center or cap the page. */
+html,
+body { width: 100%; max-width: none; margin: 0; }
+.wrap,
+.site-head,
+.jump,
+#timetable,
+#timetable-view,
+#my-timetable,
+#mine-grid,
+#all-classes,
+#classes-view,
+#professors,
+#professors-view,
+#rooms,
+#rooms-view,
+#manage-data,
+.manage-grid,
+.page-section,
+.section-split,
+.section-main,
+.schedule-card,
+.schedule-scroll,
+.schedule {
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
 .site-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
 .site-head-main { min-width: 0; }
 .theme-tools { display: flex; align-items: center; gap: 8px; position: relative; }
@@ -497,9 +527,10 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 
 /* Split timetable with an auto-hiding section sidebar */
 .section-split {
-  display: flex;
+  display: flex !important;
   align-items: stretch;
   gap: 12px;
+  width: 100% !important;
   min-width: 0;
 }
 .section-sidebar {
@@ -676,7 +707,7 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   color: var(--muted);
   font-size: 12px;
 }
-.section-main { flex: 1 1 auto; min-width: 0; }
+.section-main { flex: 1 1 auto !important; min-width: 0; width: 100% !important; }
 .schedule-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
@@ -743,7 +774,8 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   top: 0;
   z-index: 8;
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) 84px;
+  grid-template-columns: 80px minmax(0, 1fr) 80px !important;
+  width: 100% !important;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-header);
   box-shadow: 0 1px 0 var(--border-color), 0 6px 16px rgba(15, 23, 42, .08);
@@ -761,7 +793,8 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .schedule-days-head {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  width: 100% !important;
 }
 .schedule-days-head div {
   padding: 9px 4px;
@@ -776,7 +809,8 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 .schedule-days-head div:first-child { border-left: none; }
 .schedule-body {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) 84px;
+  grid-template-columns: 80px minmax(0, 1fr) 80px !important;
+  width: 100% !important;
   align-items: stretch;
 }
 .schedule-times { display: flex; flex-direction: column; background: var(--bg-subtle); }
@@ -801,7 +835,8 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .schedule-days {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  width: 100% !important;
   min-width: 0;
 }
 .schedule-day {
@@ -3118,6 +3153,14 @@ const SITE_JS = `
 })();
 `;
 
+// A content hash in the asset URL makes a browser fetch the new CSS and JS
+// immediately after a publish, instead of showing the previous layout.
+const SITE_ASSET_VERSION = createHash("sha256")
+  .update(SITE_CSS)
+  .update(SITE_JS)
+  .digest("hex")
+  .slice(0, 10);
+
 // ---------------------------------------------------------------------------
 // The availability page
 // ---------------------------------------------------------------------------
@@ -3142,9 +3185,9 @@ function availabilityPage(data, generatedAt) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tell us when you can teach${school ? ` · ${escapeHtml(school)}` : ""}</title>
 <script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="spcf"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=${SITE_ASSET_VERSION}">
 <script>window.PROFESSORS = ${JSON.stringify(payload).replace(/</g, "\\u003c")};</script>
-<script src="assets/site.js" defer></script>
+<script src="assets/site.js?v=${SITE_ASSET_VERSION}" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -3655,10 +3698,10 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(heading)}${school ? ` · ${escapeHtml(school)}` : ""}</title>
 <script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="spcf"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/site.css?v=${SITE_ASSET_VERSION}">
 <script>window.SCHEDULER_META = ${JSON.stringify(meta).replace(/</g, "\\u003c")};</script>
 ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "\\u003c")};</script>` : ""}
-<script src="assets/site.js" defer></script>
+<script src="assets/site.js?v=${SITE_ASSET_VERSION}" defer></script>
 </head>
 <body>
 <div class="wrap">

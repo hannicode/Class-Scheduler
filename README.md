@@ -223,9 +223,9 @@ and its year badge, and the selected card is highlighted in blue. The choice is
 remembered in this browser.
 
 The main panel shows the selected section's full schedule, with its program,
-year level and term underneath the heading. The layout fills the window width
-with a 24px gutter; the six day columns share the space evenly while the two
-TIME gutters stay compact. The grid runs Monday to Saturday and 7:00 AM to 9:00 PM
+year level and term underneath the heading. The layout is full-bleed with a
+20px page gutter; the six day columns share the space evenly while the two
+80px TIME gutters stay compact. The grid runs Monday to Saturday and 7:00 AM to 9:00 PM
 in 24px-28px half-hour rows, so the whole school day is visible without much
 scrolling. Each class block shows the subject code, LEC/LAB and MAJOR/MINOR
 badges, room, time range and professor.
