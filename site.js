@@ -25,17 +25,18 @@ const SITE_CSS = `
 ${TIMETABLE_CSS}
 :root {
   color-scheme: light;
-  --bg-page: #f3f5f9;
-  --bg-card: #ffffff;
-  --bg-elevated: #ffffff;
-  --bg-subtle: #f8fafc;
-  --bg-header: #f1f5f9;
-  --bg-hover: #eef4ff;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --border-color: #e2e8f0;
-  --border-strong: #cbd5e1;
+  /* Warm beige / sand light mode: easy on the eyes, never washed-out white. */
+  --bg-page: #efeae1;
+  --bg-card: #faf7f2;
+  --bg-elevated: #fdfbf7;
+  --bg-subtle: #f4efe6;
+  --bg-header: #e6dfd3;
+  --bg-hover: #f0e8da;
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #786f66;
+  --border-color: #cfc6b6;
+  --border-strong: #b6ab99;
   --accent-primary: #1d4ed8;
   --accent-strong: #1e40af;
   --accent-soft: #dbeafe;
@@ -45,14 +46,14 @@ ${TIMETABLE_CSS}
   --danger: #b91c1c;
   --danger-strong: #b91c1c;
   --success: #15803d;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .06);
-  --shadow-md: 0 10px 30px rgba(15, 23, 42, .09);
-  --shadow-lg: 0 24px 60px rgba(15, 23, 42, .14);
-  --grid-hour: #cbd5e1;
-  --grid-half: #e2e8f0;
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, .07);
+  --shadow-md: 0 10px 30px rgba(28, 25, 23, .1);
+  --shadow-lg: 0 24px 60px rgba(28, 25, 23, .16);
+  --grid-hour: #cfc6b6;
+  --grid-half: #e3dcd0;
   --slot-size: clamp(24px, 2.5vh, 28px);
-  --class-ink: #1f2937;
-  --class-muted: #475569;
+  --class-ink: #1c1917;
+  --class-muted: #57534e;
   --badge-lec: #1d4ed8;
   --badge-lab: #7c3aed;
   --badge-major: #047857;
@@ -1219,7 +1220,86 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
 .group-empty { margin: 0 0 10px; }
 .btn-print { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .btn-print svg { width: 14px; height: 14px; }
+.schedule-head-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.timetable-status { margin: 0 0 10px; min-height: 17px; font-size: 12px; }
 .section-note { margin: 0 0 10px; }
+
+/* Summary and workload strip above the grid */
+.schedule-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.schedule-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 108px;
+  padding: 8px 13px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+.schedule-stat-label {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.schedule-stat strong { color: var(--text-primary); font-size: 19px; line-height: 1.1; }
+.schedule-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  align-self: center;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.schedule-status.is-ok { border-color: rgba(21, 128, 61, .3); background: rgba(22, 163, 74, .13); color: #15803d; }
+.schedule-status.is-warn { border-color: rgba(180, 83, 9, .35); background: rgba(234, 179, 8, .17); color: #b45309; }
+html[data-theme="dark"] .schedule-status.is-ok { border-color: rgba(74, 222, 128, .35); background: rgba(74, 222, 128, .14); color: #4ade80; }
+html[data-theme="dark"] .schedule-status.is-warn { border-color: rgba(251, 191, 36, .35); background: rgba(251, 191, 36, .14); color: #fbbf24; }
+
+/* Read-only shared timetable banner */
+.share-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 13px 16px;
+  border: 1px solid rgba(29, 78, 216, .3);
+  border-radius: 12px;
+  background: rgba(29, 78, 216, .08);
+}
+.share-banner strong { display: block; color: var(--text-primary); font-size: 13px; }
+.share-banner span { color: var(--text-secondary); font-size: 12px; }
+html[data-theme="dark"] .share-banner { border-color: rgba(147, 197, 253, .35); background: rgba(147, 197, 253, .1); }
+
+/* Quick-edit conflict readout */
+.qe-warning {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.qe-warning[hidden] { display: none !important; }
+.qe-warning.is-ok { border-color: rgba(21, 128, 61, .28); background: rgba(22, 163, 74, .1); color: #15803d; }
+.qe-warning.is-bad { border-color: rgba(185, 28, 28, .3); background: rgba(220, 38, 38, .09); color: var(--danger); }
+html[data-theme="dark"] .qe-warning.is-ok { color: #4ade80; }
+html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
 .schedule-scroll {
   max-height: calc(100vh - 235px);
   min-height: 420px;
@@ -1356,6 +1436,12 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   box-shadow: var(--shadow-md);
   z-index: 3;
 }
+.class-block[data-assignment-id] { cursor: pointer; }
+.class-block[data-assignment-id]:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+  z-index: 4;
+}
 html[data-theme="dark"] .class-block {
   background: #243248;
   background: color-mix(in srgb, var(--class-bg) 26%, var(--bg-card));
@@ -1437,21 +1523,58 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
     position: static;
     width: 100%;
     height: auto;
-    max-height: 300px;
+    max-height: none;
     min-height: 0;
-    border-left: 1px solid var(--border-color);
+    border: 1px solid var(--border-color);
+    border-top: 3px solid var(--accent-primary);
+    border-radius: 12px;
+    box-shadow: var(--shadow-sm);
   }
   .section-sidebar:hover,
-  .section-sidebar:focus-within,
-  .section-sidebar.is-open { width: 100%; box-shadow: var(--shadow-sm); }
-  .section-rail { display: none; }
+  .section-sidebar:focus-within { width: 100%; box-shadow: var(--shadow-sm); }
+  /* Phones have no hover: the rail becomes a tappable drawer toggle. */
+  .section-rail {
+    position: static;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border-color);
+  }
+  .rail-text { writing-mode: initial; transform: none; }
+  .rail-chevron { transform: rotate(90deg); transition: transform .2s ease; }
+  .section-sidebar.is-open .rail-chevron { transform: rotate(-90deg); }
+  .section-sidebar:hover .section-rail,
+  .section-sidebar:focus-within .section-rail { opacity: 1; pointer-events: auto; }
   .section-sidebar-inner {
     width: 100%;
     height: auto;
-    max-height: 300px;
-    opacity: 1;
+    max-height: 0;
+    padding: 0 12px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
-  .schedule-scroll { max-height: 72vh; }
+  .section-sidebar:hover .section-sidebar-inner,
+  .section-sidebar:focus-within .section-sidebar-inner {
+    max-height: 0;
+    padding: 0 12px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .section-sidebar.is-open .section-sidebar-inner,
+  .section-sidebar.is-open:hover .section-sidebar-inner,
+  .section-sidebar.is-open:focus-within .section-sidebar-inner {
+    max-height: 340px;
+    padding: 12px;
+    overflow-y: auto;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .schedule-scroll { max-height: 72vh; overflow-x: auto; }
 }
 @media (max-width: 720px) {
   .wrap { padding: 16px 14px 44px; }
@@ -1460,6 +1583,11 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .schedule-card { padding: 12px; border-radius: 12px; }
   .schedule-card-head { gap: 8px; }
   .schedule-head h2 { font-size: 19px; }
+  .schedule-head-actions { width: 100%; justify-content: stretch; }
+  .schedule-head-actions .btn-print { flex: 1 1 auto; justify-content: center; }
+  .schedule-stats { gap: 8px; }
+  .schedule-stat { flex: 1 1 96px; min-width: 0; }
+  .schedule-status { margin-left: 0; }
   .btn-print { padding: 6px 10px; font-size: 12px; }
   .theme-toggle, .palette-toggle { min-height: 36px; }
   .theme-toggle { width: 36px; }
@@ -1515,12 +1643,25 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .schedule-top { position: static; box-shadow: none; }
   .schedule { min-width: 0; }
   .timetable { min-width: 0; }
+  body,
+  .schedule,
+  .schedule-card,
+  .schedule-day,
+  .schedule-times,
+  .class-block {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   .class-block {
     background: var(--class-bg) !important;
-    color: #111827 !important;
+    background-color: var(--class-bg) !important;
+    color: #1c1917 !important;
+    border-left: 4px solid var(--class-edge) !important;
     box-shadow: none !important;
   }
-  .class-block .class-line { color: #374151 !important; }
+  .class-block .class-line { color: #57534e !important; }
+  .schedule-head-actions { display: none !important; }
+  .schedule-stats { display: none !important; }
   .table, .card { break-inside: avoid; }
   section.page-section { break-inside: auto; }
   body.printing-mine .site-head .updated { display: none; }
@@ -1657,14 +1798,20 @@ const SITE_JS = `
   var ICON_USER = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c.4-2.4 2.2-3.8 4.5-3.8s4.1 1.4 4.5 3.8"/></svg>';
   var ICON_PRINT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6V2.5h7V6"/><path d="M4.5 11.5H3A1.5 1.5 0 0 1 1.5 10V7.5A1.5 1.5 0 0 1 3 6h10a1.5 1.5 0 0 1 1.5 1.5V10a1.5 1.5 0 0 1-1.5 1.5h-1.5"/><path d="M4.5 9h7v4.5h-7z"/></svg>';
   var ICON_EDIT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.4 13.6 5.2 6 12.8l-3.4.6.6-3.4z"/><path d="m9.4 3.8 2.8 2.8"/></svg>';
+  var ICON_SHARE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12.2" cy="3.8" r="1.9"/><circle cx="3.8" cy="8" r="1.9"/><circle cx="12.2" cy="12.2" r="1.9"/><path d="m5.4 7 5-2.2"/><path d="m5.4 9 5 2.2"/></svg>';
+  var ICON_IMAGE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6"/><circle cx="5.5" cy="6.2" r="1.1"/><path d="m2.6 11.4 3.2-3 2.4 2.2 2-1.8 3.2 2.6"/></svg>';
   var ICON_TRASH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.4h10"/><path d="M6.2 4.4V2.8h3.6v1.6"/><path d="m4.6 4.4.5 8.8h5.8l.5-8.8"/><path d="M6.7 7v4"/><path d="M9.3 7v4"/></svg>';
 
   var STORAGE_KEY = "class-scheduler-data-v1";
   var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var PALETTE = [
-    "#c7d2fe", "#bbf7d0", "#fde68a", "#fecaca", "#bae6fd", "#ddd6fe",
-    "#fbcfe8", "#d9f99d", "#fed7aa", "#a7f3d0", "#e9d5ff", "#bfdbfe"
-  ];
+  // Rich, legible pastels for class cards: emerald, indigo, amber and rose.
+  var PALETTE = ["#dcfce7", "#e0e7ff", "#fef3c7", "#fce7f3"];
+  var PALETTE_EDGES = {
+    "#dcfce7": "#16a34a",
+    "#e0e7ff": "#4f46e5",
+    "#fef3c7": "#d97706",
+    "#fce7f3": "#db2777"
+  };
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -1897,9 +2044,10 @@ const SITE_JS = `
   }
 
   function edgeFor(hex) {
+    if (PALETTE_EDGES[hex]) return PALETTE_EDGES[hex];
     var value = String(hex || "").replace("#", "");
-    if (value.length !== 6) return "rgba(15, 23, 42, .35)";
-    var factor = 0.7;
+    if (value.length !== 6) return "rgba(28, 25, 23, .35)";
+    var factor = 0.62;
     var parts = [0, 2, 4].map(function (index) {
       var channel = parseInt(value.slice(index, index + 2), 16);
       if (!Number.isFinite(channel)) channel = 0;
@@ -1915,6 +2063,44 @@ const SITE_JS = `
 
   function saveSetting(key, value) {
     try { window.localStorage.setItem(key, value); } catch (error) { /* private mode */ }
+  }
+
+  // Share links pack the visible timetable into the URL hash. LZString is used
+  // when the CDN copy loaded, with a plain Base64 fallback that works offline.
+  function encodeShareToken(payload) {
+    var json = JSON.stringify(payload);
+    if (window.LZString && window.LZString.compressToEncodedURIComponent) {
+      try { return "lz:" + window.LZString.compressToEncodedURIComponent(json); } catch (error) { /* fall through */ }
+    }
+    return "b64:" + btoa(unescape(encodeURIComponent(json)));
+  }
+
+  function decodeShareToken(token) {
+    token = String(token || "");
+    try {
+      if (token.indexOf("lz:") === 0) {
+        if (!window.LZString || !window.LZString.decompressFromEncodedURIComponent) return null;
+        return JSON.parse(window.LZString.decompressFromEncodedURIComponent(token.slice(3)));
+      }
+      if (token.indexOf("b64:") === 0) return JSON.parse(decodeURIComponent(escape(atob(token.slice(4)))));
+      return JSON.parse(decodeURIComponent(escape(atob(token))));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function readSharedPayload(hash) {
+    var match = /(?:^#|&)share=([^&]+)/.exec(String(hash || ""));
+    if (!match) return null;
+    var token = match[1];
+    try { token = decodeURIComponent(token); } catch (error) { /* keep raw */ }
+    var payload = decodeShareToken(token);
+    if (!payload || !payload.section || !Array.isArray(payload.assignments)) return null;
+    return payload;
+  }
+
+  function isShareHash(hash) {
+    return /(?:^#|&)share=/.test(String(hash || ""));
   }
 
   function initTheme() {
@@ -2062,6 +2248,10 @@ const SITE_JS = `
     });
 
     window.addEventListener("hashchange", function () {
+      if (isShareHash(window.location.hash)) {
+        window.location.reload();
+        return;
+      }
       var active = viewId();
       show(active);
       syncHash(active);
@@ -2078,13 +2268,24 @@ const SITE_JS = `
     var initial = viewId();
     show(initial);
     document.body.classList.add("tabs-ready");
-    if (window.location.hash) syncHash(initial);
+    if (window.location.hash && !isShareHash(window.location.hash)) syncHash(initial);
     resetTop();
     window.addEventListener("load", resetTop);
   }
 
-  function initReader(state) {
+  function initReader(state, shared) {
     var selected = new Set();
+    var sharedPayload = shared || null;
+    var sharedDataset = null;
+    if (sharedPayload) {
+      sharedDataset = {
+        sections: [sharedPayload.section],
+        subjects: sharedPayload.subjects || [],
+        professors: sharedPayload.professors || [],
+        rooms: sharedPayload.rooms || [],
+        assignments: sharedPayload.assignments || []
+      };
+    }
     var empty = document.getElementById("mine-empty");
     var mineBody = document.getElementById("mine-body");
     var gridBox = document.getElementById("mine-grid");
@@ -2106,6 +2307,18 @@ const SITE_JS = `
     var sectionSearch = document.getElementById("section-picker-search");
     var sidebar = document.getElementById("section-sidebar");
     var rail = document.getElementById("section-rail");
+    var qeModal = document.getElementById("quick-edit-modal");
+    var qeForm = document.getElementById("quick-edit-form");
+    var qeTitle = document.getElementById("qe-title");
+    var qeSubtitle = document.getElementById("qe-subtitle");
+    var qeDay = document.getElementById("qe-day");
+    var qeStart = document.getElementById("qe-start");
+    var qeEnd = document.getElementById("qe-end");
+    var qeRoom = document.getElementById("qe-room");
+    var qeProfessor = document.getElementById("qe-professor");
+    var qeWarning = document.getElementById("qe-warning");
+    var qeSave = document.getElementById("qe-save");
+    var qeEditing = null;
 
     var activeSectionId = "";
     try {
@@ -2151,11 +2364,12 @@ const SITE_JS = `
       /* a file:// URL still works without a query string */
     }
 
-    function infoFor(assignment) {
-      var subject = byId(state.subjects, assignment.subject_id);
-      var section = byId(state.sections, assignment.section_id);
-      var professor = byId(state.professors, assignment.professor_id);
-      var room = byId(state.rooms, assignment.room_id);
+    function infoFor(assignment, dataset) {
+      dataset = dataset || state;
+      var subject = byId(dataset.subjects, assignment.subject_id);
+      var section = byId(dataset.sections, assignment.section_id);
+      var professor = byId(dataset.professors, assignment.professor_id);
+      var room = byId(dataset.rooms, assignment.room_id);
       return {
         code: subject ? subject.code : "Class",
         name: subject ? subject.name : "",
@@ -2200,6 +2414,87 @@ const SITE_JS = `
       status.textContent = message;
       window.clearTimeout(sayTimer);
       sayTimer = window.setTimeout(function () { status.textContent = ""; }, 4000);
+    }
+
+    var timetableSayTimer = 0;
+    function timetableSay(message) {
+      var box = document.getElementById("timetable-status");
+      if (!box) return;
+      box.textContent = message;
+      window.clearTimeout(timetableSayTimer);
+      timetableSayTimer = window.setTimeout(function () { box.textContent = ""; }, 5000);
+    }
+
+    function copyText(text, done) {
+      function fallback() { window.prompt("Copy this link:", text); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function buildSharePayload() {
+      var section = activeSection();
+      if (!section) return null;
+      var list = state.assignments.filter(function (item) { return item.section_id === section.id; });
+      var subjectIds = {};
+      var professorIds = {};
+      var roomIds = {};
+      list.forEach(function (item) {
+        if (item.subject_id) subjectIds[item.subject_id] = true;
+        if (item.professor_id) professorIds[item.professor_id] = true;
+        if (item.room_id) roomIds[item.room_id] = true;
+      });
+      return {
+        v: 1,
+        generatedAt: new Date().toISOString(),
+        section: section,
+        subjects: state.subjects.filter(function (item) { return subjectIds[item.id]; }),
+        professors: state.professors.filter(function (item) { return professorIds[item.id]; }),
+        rooms: state.rooms.filter(function (item) { return roomIds[item.id]; }),
+        assignments: list
+      };
+    }
+
+    function shareHref(payload) {
+      var url = new URL(window.location.href);
+      url.search = "";
+      url.hash = "share=" + encodeURIComponent(encodeShareToken(payload));
+      return url.href;
+    }
+
+    function saveSharedCopy() {
+      if (!sharedPayload) return;
+      var payload = sharedPayload;
+      function addRecord(list, record) {
+        if (!record || !record.id) return;
+        if (!byId(list, record.id)) list.push(JSON.parse(JSON.stringify(record)));
+      }
+      addRecord(state.sections, payload.section);
+      (payload.professors || []).forEach(function (record) { addRecord(state.professors, record); });
+      (payload.subjects || []).forEach(function (record) { addRecord(state.subjects, record); });
+      (payload.rooms || []).forEach(function (record) { addRecord(state.rooms, record); });
+      (payload.assignments || []).forEach(function (item) {
+        if (!byId(state.sections, item.section_id) || !byId(state.subjects, item.subject_id) ||
+          !byId(state.rooms, item.room_id)) return;
+        var copy = JSON.parse(JSON.stringify(item));
+        var duplicate = state.assignments.some(function (other) {
+          return other.section_id === copy.section_id && other.subject_id === copy.subject_id &&
+            other.day === copy.day && other.start === copy.start && other.end === copy.end &&
+            other.room_id === copy.room_id && other.professor_id === copy.professor_id;
+        });
+        if (duplicate) return;
+        if (byId(state.assignments, copy.id)) copy.id = uid("share");
+        state.assignments.push(copy);
+      });
+      saveData(state);
+      sharedPayload = null;
+      sharedDataset = null;
+      activeSectionId = payload.section.id;
+      saveSetting(ACTIVE_SECTION_KEY, activeSectionId);
+      try { window.history.replaceState(null, "", "#timetable"); } catch (error) { /* file:// */ }
+      render();
     }
 
     function assignmentTable(list, options) {
@@ -2326,8 +2621,8 @@ const SITE_JS = `
       return from.time + " " + from.suffix + "–" + to.time + " " + to.suffix;
     }
 
-    function classBlock(item) {
-      var info = infoFor(item);
+    function classBlock(item, dataset, editable) {
+      var info = infoFor(item, dataset);
       var start = toMinutes(item.start);
       var end = toMinutes(item.end);
       if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return "";
@@ -2341,7 +2636,10 @@ const SITE_JS = `
       var compact = span < 60 ? " is-short" : span < 75 ? " is-tight" : "";
       var topUnits = Math.round(((from - 420) / 30) * 1000) / 1000;
       var spanUnits = Math.round((span / 30) * 1000) / 1000;
-      return '<div class="class-block' + compact + '" style="top:calc(var(--slot-size) * ' + topUnits +
+      var editAttrs = editable
+        ? ' data-assignment-id="' + esc(item.id) + '" role="button" tabindex="0" aria-label="Edit ' + esc(info.code) + ' ' + esc(info.section) + '"'
+        : "";
+      return '<div class="class-block' + compact + '"' + editAttrs + ' style="top:calc(var(--slot-size) * ' + topUnits +
         ");height:calc(var(--slot-size) * " + spanUnits + ");--class-bg:" + bg +
         ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
         '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
@@ -2357,7 +2655,7 @@ const SITE_JS = `
         "</div>";
     }
 
-    function buildSectionGrid(list) {
+    function buildSectionGrid(list, dataset, editable) {
       var first = 7 * 60;
       var last = 21 * 60;
       var times = "";
@@ -2370,7 +2668,7 @@ const SITE_JS = `
         var blocks = list
           .filter(function (item) { return item.day === day; })
           .sort(function (a, b) { return toMinutes(a.start) - toMinutes(b.start); })
-          .map(classBlock)
+          .map(function (item) { return classBlock(item, dataset, editable); })
           .join("");
         return '<div class="schedule-day">' + blocks + "</div>";
       }).join("");
@@ -2385,8 +2683,105 @@ const SITE_JS = `
         "</div></div></div>";
     }
 
+    function formatHours(hours) {
+      var rounded = Math.round(hours * 10) / 10;
+      return (rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)) + " h";
+    }
+
+    function datasetIssues(dataset) {
+      dataset = dataset || state;
+      var list = dataset.assignments || [];
+      var issues = [];
+      var seen = {};
+      function add(message) {
+        if (!message || seen[message]) return;
+        seen[message] = true;
+        issues.push(message);
+      }
+      for (var i = 0; i < list.length; i += 1) {
+        for (var j = i + 1; j < list.length; j += 1) {
+          var a = list[i];
+          var b = list[j];
+          if (a.day !== b.day) continue;
+          var aStart = toMinutes(a.start);
+          var aEnd = toMinutes(a.end);
+          var bStart = toMinutes(b.start);
+          var bEnd = toMinutes(b.end);
+          if (!(aStart < bEnd && bStart < aEnd)) continue;
+          if (a.section_id === b.section_id) add("Section double-booked");
+          if (a.professor_id && a.professor_id === b.professor_id) {
+            var prof = byId(dataset.professors, a.professor_id);
+            add((prof ? prof.name : "A professor") + " double-booked");
+          }
+          if (a.room_id && a.room_id === b.room_id) {
+            var room = byId(dataset.rooms, a.room_id);
+            add((room ? room.name : "A room") + " double-booked");
+          }
+        }
+      }
+      var perProfessor = {};
+      list.forEach(function (item) {
+        if (!item.professor_id) return;
+        var start = toMinutes(item.start);
+        var end = toMinutes(item.end);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+        perProfessor[item.professor_id] = (perProfessor[item.professor_id] || 0) + (end - start);
+      });
+      Object.keys(perProfessor).forEach(function (id) {
+        if (perProfessor[id] / 60 > 24) {
+          var prof = byId(dataset.professors, id);
+          add((prof ? prof.name : "A professor") + " over 24 h/week");
+        }
+      });
+      return issues;
+    }
+
+    function scheduleStatsHtml(list, dataset) {
+      var total = 0;
+      list.forEach(function (item) {
+        var start = toMinutes(item.start);
+        var end = toMinutes(item.end);
+        if (Number.isFinite(start) && Number.isFinite(end) && end > start) total += end - start;
+      });
+      var issues = datasetIssues(dataset);
+      var status = issues.length === 0
+        ? '<span class="schedule-status is-ok">✓ 0 Conflicts</span>'
+        : '<span class="schedule-status is-warn" title="' + esc(issues.join(" · ")) + '">⚠ ' +
+          esc(issues[0]) + (issues.length > 1 ? " +" + (issues.length - 1) + " more" : "") + "</span>";
+      return '<div class="schedule-stats">' +
+        '<div class="schedule-stat"><span class="schedule-stat-label">Classes</span><strong>' + list.length + "</strong></div>" +
+        '<div class="schedule-stat"><span class="schedule-stat-label">Weekly hours</span><strong>' + formatHours(total / 60) + "</strong></div>" +
+        status + "</div>";
+    }
+
+    function scheduleActions() {
+      return '<div class="schedule-head-actions">' +
+        '<button type="button" class="btn btn-print" id="share-timetable">' + ICON_SHARE + "<span>Share link</span></button>" +
+        '<button type="button" class="btn btn-print" id="image-timetable">' + ICON_IMAGE + "<span>Save as image</span></button>" +
+        '<button type="button" class="btn btn-print" id="print-timetable">' + ICON_PRINT + "<span>Print / Save PDF</span></button>" +
+        "</div>";
+    }
+
+    function renderSharedTimetable() {
+      var payload = sharedPayload;
+      var dataset = sharedDataset;
+      var banner = '<div class="share-banner"><div><strong>Shared timetable</strong>' +
+        '<span>You are viewing a read-only copy of ' + esc(payload.section.name) +
+        ". Save it to edit and keep it in this browser.</span></div>" +
+        '<button type="button" class="btn btn-primary" id="share-save">Save a copy to my browser</button></div>';
+      var header = '<div class="schedule-card-head"><div class="schedule-head"><h2>' + esc(payload.section.name) +
+        " — Shared timetable</h2><p>" + esc(payload.section.program || "Program not set") + " · " +
+        esc(payload.section.year || "") + (payload.section.term ? " · " + esc(payload.section.term) : "") + "</p></div>" +
+        '<button type="button" class="btn btn-print" id="print-timetable">' + ICON_PRINT +
+        "<span>Print / Save PDF</span></button></div>";
+      timetableBox.innerHTML = '<div class="schedule-card">' + banner + header +
+        scheduleStatsHtml(payload.assignments, dataset) +
+        buildSectionGrid(payload.assignments, dataset, false) + "</div>";
+    }
+
     function renderTimetable() {
       if (!timetableBox) return;
+      if (sharedPayload) { renderSharedTimetable(); return; }
       var section = activeSection();
       if (!section) {
         timetableBox.innerHTML = emptyState(
@@ -2403,13 +2798,171 @@ const SITE_JS = `
         " — Full Class Schedule</h2>" +
         "<p>Program: " + esc(section.program || "—") + " • Year Level: " + esc(section.year) +
         " • Term: " + esc(section.term || "—") + "</p></div>" +
-        '<button type="button" class="btn btn-print" id="print-timetable">' + ICON_PRINT +
-        "<span>Print / Save PDF</span></button></div>";
+        scheduleActions() + "</div>";
       var note = list.length === 0
         ? '<p class="muted section-note">No classes assigned to this section yet.</p>'
         : "";
-      timetableBox.innerHTML = '<div class="schedule-card">' + header + note + buildSectionGrid(list) + "</div>";
+      timetableBox.innerHTML = '<div class="schedule-card">' + header +
+        '<p id="timetable-status" class="timetable-status muted" role="status"></p>' +
+        scheduleStatsHtml(list, state) + note + buildSectionGrid(list, state, true) + "</div>";
     }
+
+    function fillTimeOptions(select, selected) {
+      if (!select) return;
+      var html = "";
+      for (var minute = 7 * 60; minute <= 21 * 60; minute += 30) {
+        var value = pad(Math.floor(minute / 60)) + ":" + pad(minute % 60);
+        html += '<option value="' + value + '"' + (value === selected ? " selected" : "") + ">" +
+          clockLabel(minute) + "</option>";
+      }
+      select.innerHTML = html;
+      if (selected && !Array.prototype.some.call(select.options, function (option) { return option.value === selected; })) {
+        var extra = document.createElement("option");
+        extra.value = selected;
+        extra.textContent = selected;
+        extra.selected = true;
+        select.appendChild(extra);
+      }
+    }
+
+    function quickEditValues() {
+      return {
+        day: qeDay ? qeDay.value : "",
+        start: qeStart ? qeStart.value : "",
+        end: qeEnd ? qeEnd.value : "",
+        room_id: qeRoom ? qeRoom.value : "",
+        professor_id: qeProfessor ? qeProfessor.value : ""
+      };
+    }
+
+    function quickEditConflicts(assignment) {
+      var messages = [];
+      var from = toMinutes(assignment.start);
+      var to = toMinutes(assignment.end);
+      if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) {
+        messages.push("The end time must be after the start time.");
+        return messages;
+      }
+      var room = byId(state.rooms, assignment.room_id);
+      var professor = byId(state.professors, assignment.professor_id);
+      state.assignments.forEach(function (other) {
+        if (other.id === assignment.id) return;
+        if (other.day !== assignment.day) return;
+        if (!(from < toMinutes(other.end) && toMinutes(other.start) < to)) return;
+        var otherInfo = infoFor(other);
+        if (other.section_id === assignment.section_id) {
+          messages.push("This section already has " + otherInfo.code + " " + other.start + "–" + other.end + " on " + other.day + ".");
+        } else if (assignment.professor_id && other.professor_id === assignment.professor_id) {
+          messages.push((professor ? professor.name : "This professor") + " already teaches " + otherInfo.code + " " + other.start + "–" + other.end + " on " + other.day + ".");
+        } else if (assignment.room_id && other.room_id === assignment.room_id) {
+          messages.push((room ? room.name : "This room") + " is booked for " + otherInfo.code + " " + other.start + "–" + other.end + " on " + other.day + ".");
+        }
+      });
+      if (professor) {
+        if (professor.days && professor.days.length > 0 && professor.days.indexOf(assignment.day) < 0) {
+          messages.push(professor.name + " is not available on " + assignment.day + ".");
+        }
+        var pStart = toMinutes(professor.start);
+        var pEnd = toMinutes(professor.end);
+        if (Number.isFinite(pStart) && Number.isFinite(pEnd) && pEnd > pStart && (from < pStart || to > pEnd)) {
+          messages.push(professor.name + " is only available " + professor.start + "–" + professor.end + ".");
+        }
+      }
+      return messages.filter(function (message, index) {
+        return messages.indexOf(message) === index;
+      });
+    }
+
+    function quickEditRefresh() {
+      if (!qeEditing || !qeWarning) return;
+      var candidate = JSON.parse(JSON.stringify(qeEditing));
+      var values = quickEditValues();
+      Object.keys(values).forEach(function (key) { candidate[key] = values[key]; });
+      var messages = quickEditConflicts(candidate);
+      if (messages.length === 0) {
+        qeWarning.className = "qe-warning is-ok";
+        qeWarning.textContent = "No conflicts: this slot is free.";
+      } else {
+        qeWarning.className = "qe-warning is-bad";
+        qeWarning.textContent = messages.join(" ");
+      }
+      qeWarning.hidden = false;
+      if (qeSave) qeSave.disabled = messages.length > 0;
+    }
+
+    function openQuickEdit(assignment) {
+      if (!qeModal || !qeForm || !assignment) return;
+      qeEditing = assignment;
+      var info = infoFor(assignment);
+      if (qeTitle) qeTitle.textContent = info.code + (info.name ? " — " + info.name : "");
+      if (qeSubtitle) qeSubtitle.textContent = "Section: " + info.section + " · " + info.classType + " / " + info.category;
+      if (qeDay) {
+        qeDay.innerHTML = DAYS.map(function (day) {
+          return '<option value="' + day + '"' + (day === assignment.day ? " selected" : "") + ">" + day + "</option>";
+        }).join("");
+      }
+      fillTimeOptions(qeStart, assignment.start);
+      fillTimeOptions(qeEnd, assignment.end);
+      if (qeRoom) {
+        var rooms = state.rooms.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+        qeRoom.innerHTML = '<option value="">No room</option>' + rooms.map(function (room) {
+          return '<option value="' + esc(room.id) + '"' + (room.id === assignment.room_id ? " selected" : "") + ">" +
+            esc(room.name) + "</option>";
+        }).join("");
+      }
+      if (qeProfessor) {
+        var professors = state.professors.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
+        qeProfessor.innerHTML = '<option value="">FACULTY TBD</option>' + professors.map(function (professor) {
+          return '<option value="' + esc(professor.id) + '"' + (professor.id === assignment.professor_id ? " selected" : "") + ">" +
+            esc(professor.name) + "</option>";
+        }).join("");
+      }
+      quickEditRefresh();
+      qeModal.hidden = false;
+      document.body.classList.add("modal-open");
+      if (qeDay) qeDay.focus();
+    }
+
+    function closeQuickEdit() {
+      if (!qeModal) return;
+      qeModal.hidden = true;
+      document.body.classList.remove("modal-open");
+      qeEditing = null;
+    }
+
+    if (qeForm) {
+      ["change", "input"].forEach(function (kind) {
+        qeForm.addEventListener(kind, quickEditRefresh);
+      });
+      qeForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!qeEditing) return;
+        var values = quickEditValues();
+        var candidate = JSON.parse(JSON.stringify(qeEditing));
+        Object.keys(values).forEach(function (key) { candidate[key] = values[key]; });
+        var messages = quickEditConflicts(candidate);
+        if (messages.length > 0) {
+          quickEditRefresh();
+          return;
+        }
+        qeEditing.day = values.day;
+        qeEditing.start = values.start;
+        qeEditing.end = values.end;
+        qeEditing.room_id = values.room_id;
+        qeEditing.professor_id = values.professor_id;
+        saveData(state);
+        closeQuickEdit();
+        render();
+      });
+    }
+    if (qeModal) {
+      qeModal.addEventListener("click", function (event) {
+        if (event.target && event.target.closest && event.target.closest("[data-qe-close]")) closeQuickEdit();
+      });
+    }
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && qeModal && !qeModal.hidden) closeQuickEdit();
+    });
 
     function filterRows() {
       if (!search) return;
@@ -2583,10 +3136,66 @@ const SITE_JS = `
         renderGroups(kind);
       });
     });
+    function handleTimetableAction(event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest("#print-timetable")) { window.print(); return; }
+      if (target.closest("#share-save")) { saveSharedCopy(); return; }
+      if (target.closest("#share-timetable")) {
+        var payload = buildSharePayload();
+        if (!payload) { timetableSay("Open a section with classes first."); return; }
+        copyText(shareHref(payload), function () { timetableSay("Share link copied. Opening it shows a read-only timetable."); });
+        return;
+      }
+      if (target.closest("#image-timetable")) {
+        exportTimetableImage();
+        return;
+      }
+      var block = target.closest(".class-block[data-assignment-id]");
+      if (block && !sharedPayload) {
+        var assignment = byId(state.assignments, block.getAttribute("data-assignment-id"));
+        if (assignment) openQuickEdit(assignment);
+      }
+    }
+
+    function exportTimetableImage() {
+      var grid = timetableBox ? timetableBox.querySelector(".schedule") : null;
+      if (!grid) return;
+      if (!window.html2canvas) {
+        timetableSay("Image export needs an internet connection to load html2canvas.");
+        return;
+      }
+      timetableSay("Rendering a high-resolution image…");
+      var background = (window.getComputedStyle(document.documentElement).getPropertyValue("--bg-card") || "#faf7f2").trim();
+      window.html2canvas(grid, {
+        scale: Math.max(2, window.devicePixelRatio || 1),
+        backgroundColor: background || "#faf7f2",
+        useCORS: true,
+        logging: false
+      }).then(function (canvas) {
+        var link = document.createElement("a");
+        var section = activeSection();
+        var slug = section ? section.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "timetable";
+        link.download = "timetable-" + (slug || "schedule") + ".png";
+        link.href = canvas.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        timetableSay("Image saved as PNG.");
+      }).catch(function () {
+        timetableSay("Could not render the image. Try again or use Print / Save PDF.");
+      });
+    }
+
     if (timetableBox) {
-      timetableBox.addEventListener("click", function (event) {
-        var button = event.target && event.target.closest ? event.target.closest("#print-timetable") : null;
-        if (button) window.print();
+      timetableBox.addEventListener("click", handleTimetableAction);
+      timetableBox.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        var block = event.target && event.target.closest ? event.target.closest(".class-block[data-assignment-id]") : null;
+        if (!block || sharedPayload) return;
+        event.preventDefault();
+        var assignment = byId(state.assignments, block.getAttribute("data-assignment-id"));
+        if (assignment) openQuickEdit(assignment);
       });
     }
     if (rail && sidebar) {
@@ -4592,11 +5201,12 @@ const SITE_JS = `
     });
   }
 
+  var sharedPayload = readSharedPayload(window.location.hash);
   initTheme();
   initTabs();
   var state = loadData();
   saveData(state);
-  var reader = initReader(state);
+  var reader = initReader(state, sharedPayload);
   var manager = initManageData(state, reader);
   initAutoGenerate(state, reader, manager);
   reader.render();
@@ -5345,6 +5955,8 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
 <link rel="stylesheet" href="assets/site.css?v=${SITE_ASSET_VERSION}">
 <script>window.SCHEDULER_META = ${JSON.stringify(meta).replace(/</g, "\\u003c")};</script>
 ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "\\u003c")};</script>` : ""}
+<script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 <script src="assets/site.js?v=${SITE_ASSET_VERSION}" defer></script>
 </head>
 <body>
@@ -5386,6 +5998,44 @@ ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "
   </nav>
 
   ${body}
+
+  <div class="manage-modal" id="quick-edit-modal" hidden>
+    <div class="manage-modal-backdrop" data-qe-close></div>
+    <div class="manage-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="qe-title">
+      <button type="button" class="manage-modal-close" data-qe-close aria-label="Close">&times;</button>
+      <form id="quick-edit-form" class="modal-form" autocomplete="off" novalidate>
+        <h2 id="qe-title">Edit class</h2>
+        <p id="qe-subtitle" class="muted"></p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="qe-day">Day</label>
+            <select id="qe-day"></select>
+          </div>
+          <div class="field">
+            <label for="qe-room">Room</label>
+            <select id="qe-room"></select>
+          </div>
+          <div class="field">
+            <label for="qe-start">Start time</label>
+            <select id="qe-start"></select>
+          </div>
+          <div class="field">
+            <label for="qe-end">End time</label>
+            <select id="qe-end"></select>
+          </div>
+          <div class="field full">
+            <label for="qe-professor">Professor</label>
+            <select id="qe-professor"></select>
+          </div>
+        </div>
+        <p id="qe-warning" class="qe-warning" role="status" hidden></p>
+        <div class="form-actions">
+          <button type="button" class="btn" data-qe-close>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="qe-save">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <footer class="site-foot">
     Saved in this browser only. Export a JSON backup before clearing browser data.

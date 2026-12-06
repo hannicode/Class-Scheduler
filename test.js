@@ -878,6 +878,66 @@ test("the timetable supports dark mode and color themes", () => {
   }
 });
 
+test("the reader timetable offers warm light mode, quick edit, sharing and image export", () => {
+  const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  const index = site["index.html"];
+  const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
+
+  // Warm beige light mode with legible class cards.
+  for (const token of ["--bg-page: #efeae1", "--bg-card: #faf7f2", "--bg-header: #e6dfd3",
+    "--border-color: #cfc6b6", "--grid-half: #e3dcd0", "--text-primary: #1c1917", "--text-secondary: #57534e"]) {
+    assert.ok(css.includes(token), `light mode is missing ${token}`);
+  }
+  for (const pastel of ["#dcfce7", "#e0e7ff", "#fef3c7", "#fce7f3"]) {
+    assert.ok(js.includes(pastel), `class cards are missing the ${pastel} pastel`);
+  }
+  assert.ok(css.includes("-webkit-print-color-adjust: exact") && css.includes("print-color-adjust: exact"),
+    "print colours are not preserved");
+  assert.ok(/@media print \{[\s\S]*border-left: 4px solid var\(--class-edge/.test(css),
+    "printed class cards lose their colour edge");
+  assert.ok(/\.class-block \{[^}]*border-left: 4px solid var\(--class-edge/.test(css),
+    "light class cards lose their 4px edge");
+
+  // Mobile: horizontal grid scrolling and a tap-to-open section drawer.
+  assert.ok(/\.schedule-scroll \{[^}]*overflow: auto/.test(css), "the timetable does not scroll");
+  assert.ok(/@media \(max-width: 860px\)[\s\S]*\.schedule-scroll \{[^}]*overflow-x: auto/.test(css),
+    "the mobile timetable does not scroll horizontally");
+  assert.ok(/@media \(max-width: 860px\)[\s\S]*\.section-rail \{[\s\S]*?flex-direction: row/.test(css),
+    "the mobile section drawer has no tap toggle");
+  assert.ok(/\.section-sidebar\.is-open \.section-sidebar-inner/.test(css),
+    "the mobile section drawer cannot open");
+
+  // Click-to-edit modal with live conflict warnings.
+  assert.ok(index.includes('id="quick-edit-modal"') && index.includes('id="quick-edit-form"'),
+    "the quick-edit modal is missing");
+  for (const id of ["qe-day", "qe-start", "qe-end", "qe-room", "qe-professor", "qe-warning", "qe-save"]) {
+    assert.ok(index.includes(`id="${id}"`), `the quick-edit modal is missing ${id}`);
+  }
+  for (const text of ["function openQuickEdit", "function quickEditConflicts", "function quickEditRefresh",
+    "data-assignment-id", "Save changes"]) {
+    assert.ok(js.includes(text), `quick edit is missing ${text}`);
+  }
+
+  // Summary and workload strip.
+  for (const text of ["function scheduleStatsHtml", "function datasetIssues", "Weekly hours",
+    "✓ 0 Conflicts", "over 24 h/week"]) {
+    assert.ok(js.includes(text), `the workload strip is missing ${text}`);
+  }
+  assert.ok(css.includes(".schedule-stats") && css.includes(".schedule-status.is-warn"),
+    "the workload strip has no style");
+
+  // Share link and high-resolution image export.
+  assert.ok(index.includes("lz-string") && index.includes("html2canvas"), "the CDN helpers are not loaded");
+  for (const text of ["function buildSharePayload", "function encodeShareToken", "function readSharedPayload",
+    "function saveSharedCopy", "function exportTimetableImage", "Share link", "Save as image"]) {
+    assert.ok(js.includes(text), `sharing or image export is missing ${text}`);
+  }
+  assert.ok(js.includes("share=") && js.includes("Save a copy to my browser"),
+    "a shared link cannot be saved");
+  assert.ok(css.includes(".share-banner") && css.includes(".qe-warning"), "the new UI has no styles");
+});
+
 test("the setup forms use half-hour time dropdowns", () => {
   const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
   const index = site["index.html"];

@@ -265,11 +265,11 @@ fall back to any room when no lecture room exists.
 ### Sections and the timetable
 
 The Timetable tab is a split view. A slim **Sections** strip on the left expands
-to a searchable list when you hover or focus it, and stays open on a narrow
-screen as a normal panel above the schedule. Sections are grouped under
-**1ST YEAR** through **4TH YEAR**; each card shows the section name, its program
-and its year badge, and the selected card is highlighted in blue. The choice is
-remembered in this browser.
+to a searchable list when you hover or focus it. On a phone the strip becomes a
+tap-to-open **Sections** drawer above the schedule, so the grid keeps the full
+width. Sections are grouped under **1ST YEAR** through **4TH YEAR**; each card
+shows the section name, its program and its year badge, and the selected card is
+highlighted in blue. The choice is remembered in this browser.
 
 The main panel shows the selected section's full schedule, with its program,
 year level and term underneath the heading. The layout is full-bleed with a
@@ -283,13 +283,30 @@ The header carries a dark mode toggle and a color-theme menu. The four themes ar
 **SPCF Blue & Gold** (navy with gold highlights), **Classic Indigo**, **Emerald
 Green** and **Crimson**. Both choices are saved in this browser, and the page
 applies them before the stylesheet loads so there is no flash of the wrong
-theme. Dark mode repaints the whole site in slate, with translucent class blocks
-that keep their subject colors readable.
+theme. Light mode uses a warm beige/sand palette — oatmeal page, cream cards,
+sand headers and espresso ink — with emerald, indigo, amber and rose class
+cards, dark text and a 4px colour edge. Dark mode repaints the whole site in
+slate, with translucent class blocks that keep their subject colors readable.
 
 The schedule sits in an elevated card. Its TIME and MON-SAT header stays in place
 while the grid scrolls, full hours use solid lines and half hours use dashed
 ones. **Print / Save PDF** prints just the schedule in light mode and hides the
-sidebar, tabs and theme controls.
+sidebar, tabs and theme controls; the pastel class fills and colour edges are
+kept in PDF exports with `print-color-adjust: exact`.
+
+A compact strip above the grid shows the number of **Classes**, the **Weekly
+hours** and a **Conflicts** badge. The badge is green when nothing overlaps and
+turns amber if a room or professor is double-booked, or if a professor is
+scheduled for more than 24 teaching hours in a week.
+
+Click any class block on the grid to open a **quick edit** modal. Change its day,
+start or end time, room or professor, and the modal warns you in real time if the
+new slot overlaps another class or falls outside the professor's availability.
+Saving writes straight to this browser's localStorage. The same header carries
+**Share link** and **Save as image**: Share link packs the visible timetable into
+the URL, and opening that link shows a read-only copy with a **Save a copy to my
+browser** button. Save as image renders a high-resolution PNG of the grid with
+html2canvas.
 
 Every other tab uses the same elevated cards and theme tokens. Manage Data is a
 sub-tabbed workspace with one card per data type, live counts, live search,
@@ -361,7 +378,7 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Thirty-three checks, no framework: the data folder is complete, every section
+Thirty-four checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse
@@ -370,10 +387,11 @@ it is applied, a backup restores exactly what it captured, a version round-trips
 through its index, the reader site is static and complete, its page sections
 stay out of the timetable styles, its tabs route by hash, its layout fills the
 screen with compact shared cards, its dark mode and color themes are wired to
-storage, the pre-flight checklist blocks only a missing
-draft, every page answers, and the network password protects editing while the
-published timetable stays public. It never writes to the repo, so it is safe to
-run at any time.
+storage, its warm light mode, quick edit, workload strip, share link and image
+export are present, the pre-flight checklist blocks only a missing draft, every
+page answers, and the network password protects editing while the published
+timetable stays public. It never writes to the repo, so it is safe to run at any
+time.
 
 ---
 
@@ -526,12 +544,15 @@ reason for each one.
 4. Stages only those files, commits them, and pushes `main`.
 
 The reader site is plain HTML, CSS and a little JavaScript: the timetable grid,
-all classes, a view by professor, a view by room and a **Manage Data** editor,
-shown as separate tabbed views rather than one long page. Each tab has its own
-address (`#timetable`, `#my-timetable`, `#all-classes`, `#professors`,
-`#rooms`, `#manage-data`), so a shared or refreshed link opens the same view,
-with Timetable as the default. Readers can search the class list, tick classes
-to build a personal week, copy a shareable link, download a `.ics` calendar file
+all classes, a view by professor, a view by room, a **Manage Data** editor and an
+**Auto-Generate** wizard, shown as separate tabbed views rather than one long
+page. Each tab has its own address (`#timetable`, `#my-timetable`,
+`#all-classes`, `#professors`, `#rooms`, `#manage-data`, `#auto-generate`), so a
+shared or refreshed link opens the same view, with Timetable as the default.
+Readers can click a class to quick-edit it, read the workload strip, share the
+visible timetable as a read-only link, save the grid as a PNG, search the class
+list, tick classes to build a personal week, copy a shareable link, download a
+`.ics` calendar file
 and print just their own timetable. Dark mode and four color themes are saved in
 the browser and shared by the timetable and availability pages. It has no login
 and no server, so it works on GitHub Pages, on a USB stick, or by double-clicking.
