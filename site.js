@@ -152,6 +152,7 @@ body { width: 100%; max-width: none; margin: 0; }
 #rooms,
 #rooms-view,
 #manage-data,
+#auto-generate,
 .manage-panels,
 .page-section,
 .section-split,
@@ -716,6 +717,225 @@ body.modal-open { overflow: hidden; }
 .modal-form h2 { margin: 0 0 14px; padding-right: 34px; font-size: 19px; }
 .modal-form .form-actions { justify-content: flex-end; margin-top: 18px; }
 .manage-about { margin-top: 0; }
+
+/* Auto-generate wizard */
+.wizard-progress { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.wizard-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.wizard-step span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.wizard-step.is-active { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+.wizard-step.is-active span { background: var(--accent-primary); color: var(--accent-contrast); }
+.wizard-step.is-done { border-color: transparent; background: transparent; color: var(--success); }
+.wizard-step.is-done span { background: rgba(21, 128, 61, .14); color: var(--success); }
+.wizard-card { padding: 22px; }
+.wizard-card[hidden] { display: none !important; }
+.wizard-lead { margin-bottom: 18px; }
+.wizard-lead h3 { margin: 0 0 4px; font-size: 18px; }
+.wizard-lead p { margin: 0; font-size: 13px; }
+.wizard-block {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+}
+.wizard-block h4 { margin: 0 0 2px; font-size: 13px; }
+.wizard-block-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.wizard-block-head h4 { margin: 0; }
+.wizard-check { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+.wizard-check input { accent-color: var(--accent-primary); }
+.wizard-empty {
+  margin: 8px 0 0;
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.ag-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.ag-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+.ag-section:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+.ag-section input { flex: 0 0 auto; accent-color: var(--accent-primary); }
+.ag-section-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.ag-section-name { color: var(--ink); font-size: 13px; font-weight: 700; }
+.ag-section-meta { overflow: hidden; color: var(--text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.ag-subjects { display: grid; gap: 12px; }
+.ag-subject-group { overflow: hidden; border: 1px solid var(--border-color); border-radius: 10px; background: var(--card); }
+.ag-subject-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-header);
+}
+.ag-subject-group-head h5 { margin: 0; color: var(--text-muted); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+.ag-subject-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 82px 92px 104px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+.ag-subject-row:last-child { border-bottom: 0; }
+.ag-subject-pick { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text-secondary); font-size: 12.5px; }
+.ag-subject-pick input { flex: 0 0 auto; accent-color: var(--accent-primary); }
+.ag-subject-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-subject-pick b { color: var(--ink); }
+.ag-subject-prof { overflow: hidden; color: var(--text-muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ag-subject-row select {
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+.ag-subject-row.is-off select { opacity: .45; pointer-events: none; }
+.ag-subject-row.is-off .ag-subject-prof { opacity: .55; }
+.ag-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; margin: 8px 0 14px; }
+.ag-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.ag-rule:hover { border-color: var(--border-strong); }
+.ag-rule input { flex: 0 0 auto; margin-top: 2px; accent-color: var(--accent-primary); }
+.ag-rule b { display: block; color: var(--ink); font-size: 12.5px; }
+.ag-rule small { display: block; color: var(--text-muted); font-size: 11px; line-height: 1.35; }
+.ag-hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; max-width: 520px; }
+.ag-hours .field { margin: 0; }
+.wizard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+.wizard-actions .muted { font-size: 12px; }
+.ag-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.ag-summary-item { padding: 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-subtle); }
+.ag-summary-item strong { display: block; color: var(--ink); font-size: 20px; }
+.ag-summary-item span { color: var(--text-muted); font-size: 11.5px; }
+.ag-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ag-banner.is-warn { background: rgba(234, 179, 8, .16); color: #92400e; }
+html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
+.ag-banner strong { font-size: 15px; }
+.ag-preview-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.ag-section-switch { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 12px; font-weight: 600; }
+.ag-section-switch select {
+  padding: 7px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font: inherit;
+}
+.ag-preview { margin-bottom: 14px; }
+.ag-conflicts { margin-bottom: 16px; }
+.ag-conflicts-card { overflow: hidden; border: 1px solid var(--border-color); border-radius: 12px; background: var(--card); }
+.ag-conflicts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+}
+.ag-conflicts-head h4 { margin: 0; font-size: 13px; }
+.ag-conflict { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border-color); font-size: 12.5px; }
+.ag-conflict:last-child { border-bottom: 0; }
+.ag-conflict-tag {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, .12);
+  color: var(--danger);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.ag-conflict strong { color: var(--ink); }
+.ag-conflict span { color: var(--text-muted); }
+.ag-conflict p { margin: 2px 0 0; color: var(--text-secondary); }
+.ag-conflicts-ok { padding: 14px; color: var(--success); font-size: 13px; font-weight: 600; }
+.ag-publish-actions { align-items: flex-start; }
+.ag-mode {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+.ag-mode label { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12.5px; cursor: pointer; }
+.ag-mode input { accent-color: var(--accent-primary); }
+@media (max-width: 760px) {
+  .wizard-card { padding: 16px; }
+  .ag-subject-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ag-subject-row .ag-subject-prof { grid-column: 1 / -1; }
+  .ag-publish-actions .btn { flex: 1 1 auto; }
+}
 .setup-card { position: relative; min-width: 0; }
 .setup-card input,
 .setup-card select,
@@ -1585,10 +1805,12 @@ const SITE_JS = `
       var name = String(item.name || item.room_name || "").trim();
       if (!name) return;
       var capacity = Number(item.capacity);
+      var roomType = String(item.type || item.room_type || "").toUpperCase();
       out.rooms.push({
         id: String(item.id || uid("r")),
         name: name,
-        capacity: Number.isFinite(capacity) && capacity > 0 ? Math.floor(capacity) : null
+        capacity: Number.isFinite(capacity) && capacity > 0 ? Math.floor(capacity) : null,
+        type: roomType === "LAB" ? "LAB" : "LECTURE"
       });
     });
 
@@ -2224,7 +2446,9 @@ const SITE_JS = `
     }
 
     function capacityLabel(item) {
-      return item.capacity == null || item.capacity === "" ? "Capacity not set" : item.capacity + " seats";
+      var kind = item.type === "LAB" ? "Computer Lab" : "Lecture Room";
+      var capacity = item.capacity == null || item.capacity === "" ? "capacity not set" : item.capacity + " seats";
+      return kind + " · " + capacity;
     }
 
     function renderGroups(kind) {
@@ -2478,7 +2702,7 @@ const SITE_JS = `
       document.body.classList.remove("printing-mine");
     });
 
-    return { render: render };
+    return { render: render, buildGrid: buildSectionGrid, setActiveSection: setActiveSection };
   }
 
   function initManageData(state, reader) {
@@ -2575,6 +2799,7 @@ const SITE_JS = `
     function resetRoom() {
       roomForm.reset();
       roomForm.elements.id.value = "";
+      roomForm.elements.type.value = "LECTURE";
       document.getElementById("room-title").textContent = "Add a room";
       document.getElementById("room-submit").textContent = "Add room";
       formError("room", "");
@@ -2751,18 +2976,21 @@ const SITE_JS = `
       if (!roomList) return;
       var query = filterValue("room-filter");
       var items = state.rooms.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).filter(function (item) {
-        return matches(query, [item.name, item.capacity == null ? "" : item.capacity].join(" "));
+        var kind = item.type === "LAB" ? "Computer Lab" : "Lecture Room";
+        return matches(query, [item.name, kind, item.capacity == null ? "" : item.capacity].join(" "));
       });
       if (items.length === 0) {
         roomList.innerHTML = emptyBlock("rooms", "+ Add room", query);
         return;
       }
       var rows = items.map(function (item) {
+        var kind = item.type === "LAB" ? "Computer Lab" : "Lecture Room";
         return '<tr><td><span class="cell-name">' + esc(item.name) + "</span></td><td>" +
+          '<span class="time-badge">' + esc(kind) + "</span></td><td>" +
           esc(item.capacity == null ? "—" : item.capacity) + '</td><td class="manage-actions-cell">' +
           actionButtons("edit-room", "delete-room", item.id) + "</td></tr>";
       }).join("");
-      roomList.innerHTML = '<table class="manage-table"><thead><tr><th>Room</th><th>Capacity</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
+      roomList.innerHTML = '<table class="manage-table"><thead><tr><th>Room</th><th>Type</th><th>Capacity</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
 
     function infoFor(assignment) {
@@ -3072,7 +3300,9 @@ const SITE_JS = `
           var roomName = csvPick(row, ["name", "room", "roomname", "roomnumber"]);
           if (!roomName || findByName(state.rooms, roomName, "name")) { skipped += 1; return; }
           var capacity = Number(csvPick(row, ["capacity", "seats", "max"]));
-          state.rooms.push({ id: uid("r"), name: roomName, capacity: Number.isFinite(capacity) && capacity > 0 ? capacity : null });
+          var roomKind = csvPick(row, ["type", "roomtype", "kind"]);
+          var roomType = /lab|computer/i.test(roomKind) ? "LAB" : "LECTURE";
+          state.rooms.push({ id: uid("r"), name: roomName, capacity: Number.isFinite(capacity) && capacity > 0 ? capacity : null, type: roomType });
           added += 1;
           return;
         }
@@ -3291,6 +3521,7 @@ const SITE_JS = `
       var name = roomForm.elements.name.value.trim();
       var capacityText = roomForm.elements.capacity.value.trim();
       var capacity = capacityText === "" ? null : Number(capacityText);
+      var roomType = roomForm.elements.type.value === "LAB" ? "LAB" : "LECTURE";
 
       if (!name) { formError("room", "Enter a room name or number."); return; }
       if (capacityText !== "" && (!Number.isInteger(capacity) || capacity <= 0)) {
@@ -3306,8 +3537,9 @@ const SITE_JS = `
       if (existing) {
         existing.name = name;
         existing.capacity = capacity;
+        existing.type = roomType;
       } else {
-        state.rooms.push({ id: uid("r"), name: name, capacity: capacity });
+        state.rooms.push({ id: uid("r"), name: name, capacity: capacity, type: roomType });
       }
       resetRoom();
       closeModal();
@@ -3445,6 +3677,7 @@ const SITE_JS = `
       resetRoom();
       roomForm.elements.id.value = item.id;
       roomForm.elements.name.value = item.name;
+      roomForm.elements.type.value = item.type === "LAB" ? "LAB" : "LECTURE";
       roomForm.elements.capacity.value = item.capacity == null ? "" : String(item.capacity);
       document.getElementById("room-title").textContent = "Edit room";
       document.getElementById("room-submit").textContent = "Save changes";
@@ -3712,6 +3945,543 @@ const SITE_JS = `
     return { refresh: refresh };
   }
 
+  function initAutoGenerate(state, reader, manager) {
+    var section = document.getElementById("auto-generate");
+    if (!section) return;
+
+    var sectionsBox = document.getElementById("ag-sections");
+    var sectionsEmpty = document.getElementById("ag-sections-empty");
+    var subjectsBox = document.getElementById("ag-subjects");
+    var subjectsEmpty = document.getElementById("ag-subjects-empty");
+    var subjectCount = document.getElementById("ag-subject-count");
+    var selectAll = document.getElementById("ag-select-all");
+    var startSelect = document.getElementById("ag-start");
+    var endSelect = document.getElementById("ag-end");
+    var nextButton = document.getElementById("ag-next");
+    var backOne = document.getElementById("ag-back-1");
+    var backTwo = document.getElementById("ag-back-2");
+    var generateButton = document.getElementById("ag-generate");
+    var shuffleButton = document.getElementById("ag-shuffle");
+    var applyButton = document.getElementById("ag-apply");
+    var summaryBox = document.getElementById("ag-summary");
+    var banner = document.getElementById("ag-banner");
+    var previewBox = document.getElementById("ag-preview");
+    var previewNote = document.getElementById("ag-preview-note");
+    var sectionSelect = document.getElementById("ag-section-select");
+    var conflictsBox = document.getElementById("ag-conflicts");
+    var stepStatus = document.getElementById("ag-step1-status");
+    if (!sectionsBox || !subjectsBox) return;
+
+    var selected = {};
+    var config = {};
+    var draft = null;
+    var draftSectionId = "";
+    var PAIRS = [["Mon", "Wed"], ["Tue", "Thu"], ["Fri", "Sat"]];
+    var DURATIONS = [60, 90, 120, 180];
+
+    function status(message) {
+      if (stepStatus) stepStatus.textContent = message || "";
+    }
+
+    function keyFor(sectionId, subjectId) {
+      return sectionId + "::" + subjectId;
+    }
+
+    function configFor(sectionId, subjectId) {
+      var key = keyFor(sectionId, subjectId);
+      if (!config[key]) {
+        config[key] = { include: true, type: "LEC", pattern: "1x", duration: 90 };
+      }
+      return config[key];
+    }
+
+    function chosenSections() {
+      return state.sections.filter(function (item) { return selected[item.id]; });
+    }
+
+    function sortSections(list) {
+      return list.slice().sort(function (a, b) {
+        var rankA = YEARS.indexOf(a.year);
+        var rankB = YEARS.indexOf(b.year);
+        return (rankA < 0 ? 99 : rankA) - (rankB < 0 ? 99 : rankB) || a.name.localeCompare(b.name);
+      });
+    }
+
+    function minutesText(minutes) {
+      var hours = minutes / 60;
+      return hours === 1 ? "1 hr" : String(hours).replace(/\.0$/, "") + " hrs";
+    }
+
+    function durationOptions(value) {
+      return DURATIONS.map(function (minutes) {
+        return '<option value="' + minutes + '"' + (minutes === value ? " selected" : "") + ">" + minutesText(minutes) + "</option>";
+      }).join("");
+    }
+
+    function updateSelectAll() {
+      if (!selectAll) return;
+      var total = state.sections.length;
+      var count = chosenSections().length;
+      selectAll.checked = total > 0 && count === total;
+      selectAll.indeterminate = count > 0 && count < total;
+    }
+
+    function includedCount() {
+      var total = 0;
+      chosenSections().forEach(function (item) {
+        state.subjects.forEach(function (subject) {
+          if (configFor(item.id, subject.id).include) total += 1;
+        });
+      });
+      return total;
+    }
+
+    function renderSections() {
+      var list = sortSections(state.sections);
+      sectionsBox.innerHTML = list.map(function (item) {
+        var on = Boolean(selected[item.id]);
+        var meta = (item.program || "No program") + " · " + item.year + (item.term ? " · " + item.term : "");
+        return '<label class="ag-section"><input type="checkbox" data-ag-section="' + esc(item.id) + '"' + (on ? " checked" : "") + ">" +
+          '<span class="ag-section-main"><span class="ag-section-name">' + esc(item.name) + "</span>" +
+          '<span class="ag-section-meta">' + esc(meta) + "</span></span>" +
+          '<span class="year-badge">' + esc(item.year) + "</span></label>";
+      }).join("");
+      if (sectionsEmpty) sectionsEmpty.hidden = list.length > 0;
+      updateSelectAll();
+      renderSubjects();
+    }
+
+    function renderSubjects() {
+      var list = sortSections(chosenSections());
+      if (state.subjects.length === 0) {
+        subjectsBox.innerHTML = '<p class="wizard-empty">No subjects yet. Add subjects in <a href="#manage-data">Manage Data</a> first.</p>';
+        if (subjectsEmpty) subjectsEmpty.hidden = true;
+        if (subjectCount) subjectCount.textContent = "";
+        return;
+      }
+      if (list.length === 0) {
+        subjectsBox.innerHTML = "";
+        if (subjectsEmpty) subjectsEmpty.hidden = false;
+        if (subjectCount) subjectCount.textContent = "";
+        return;
+      }
+      if (subjectsEmpty) subjectsEmpty.hidden = true;
+      var subjects = state.subjects.slice().sort(function (a, b) { return a.code.localeCompare(b.code); });
+      var included = 0;
+      var groups = list.map(function (item) {
+        var rows = subjects.map(function (subject) {
+          var cfg = configFor(item.id, subject.id);
+          if (cfg.include) included += 1;
+          var professor = byId(state.professors, subject.professor_id);
+          return '<div class="ag-subject-row' + (cfg.include ? "" : " is-off") + '" data-ag-row="' + esc(keyFor(item.id, subject.id)) + '">' +
+            '<label class="ag-subject-pick"><input type="checkbox" data-ag-include' + (cfg.include ? " checked" : "") + ">" +
+            "<span><b>" + esc(subject.code) + "</b> " + esc(subject.name) + "</span></label>" +
+            '<span class="ag-subject-prof">' + esc(professor ? professor.name : "Faculty TBD") + "</span>" +
+            '<select data-ag-field="type"><option value="LEC"' + (cfg.type === "LEC" ? " selected" : "") + ">LEC</option>" +
+            '<option value="LAB"' + (cfg.type === "LAB" ? " selected" : "") + ">LAB</option></select>" +
+            '<select data-ag-field="pattern"><option value="1x"' + (cfg.pattern === "1x" ? " selected" : "") + ">1x / week</option>" +
+            '<option value="2x"' + (cfg.pattern === "2x" ? " selected" : "") + ">2x / week</option></select>" +
+            '<select data-ag-field="duration">' + durationOptions(cfg.duration) + "</select></div>";
+        }).join("");
+        return '<div class="ag-subject-group"><div class="ag-subject-group-head"><h5>' + esc(item.name) + "</h5>" +
+          '<span class="muted">' + subjects.length + " subject" + (subjects.length === 1 ? "" : "s") + "</span></div>" + rows + "</div>";
+      }).join("");
+      subjectsBox.innerHTML = groups;
+      if (subjectCount) subjectCount.textContent = included + " selected";
+    }
+
+    function checked(id) {
+      var box = document.getElementById(id);
+      return box ? box.checked : false;
+    }
+
+    function readRules() {
+      var start = toMinutes(startSelect ? startSelect.value : "07:30");
+      var end = toMinutes(endSelect ? endSelect.value : "20:30");
+      if (!Number.isFinite(start)) start = 7 * 60 + 30;
+      if (!Number.isFinite(end)) end = 20 * 60 + 30;
+      if (end <= start) end = Math.min(start + 60, 21 * 60);
+      if (end <= start) end = start + 60;
+      return {
+        availability: checked("ag-rule-availability"),
+        conflicts: checked("ag-rule-conflicts"),
+        labRooms: checked("ag-rule-labrooms"),
+        lunch: checked("ag-rule-lunch"),
+        start: start,
+        end: end
+      };
+    }
+
+    function roomsFor(type, rules) {
+      var rooms = state.rooms.slice();
+      var labs = rooms.filter(function (item) { return item.type === "LAB"; });
+      if (type === "LAB") return rules.labRooms ? labs : rooms;
+      var lectures = rooms.filter(function (item) { return item.type !== "LAB"; });
+      return lectures.length > 0 ? lectures : rooms;
+    }
+
+    function professorAllows(professor, day, start, end, rules) {
+      if (!professor || !rules.availability) return true;
+      if (professor.days && professor.days.length > 0 && professor.days.indexOf(day) < 0) return false;
+      var from = toMinutes(professor.start);
+      var until = toMinutes(professor.end);
+      if (Number.isFinite(from) && Number.isFinite(until) && (start < from || end > until)) return false;
+      return true;
+    }
+
+    function placeFree(day, start, end, task, room, placed) {
+      for (var i = 0; i < placed.length; i += 1) {
+        var item = placed[i];
+        if (item.day !== day) continue;
+        var itemStart = toMinutes(item.start);
+        var itemEnd = toMinutes(item.end);
+        if (!(itemStart < end && start < itemEnd)) continue;
+        if (item.room_id === room.id) return false;
+        if (item.section_id === task.section.id) return false;
+        if (task.professor && item.professor_id === task.professor.id) return false;
+      }
+      return true;
+    }
+
+    function chooseRoom(rooms, days, start, end, task, placed) {
+      for (var i = 0; i < rooms.length; i += 1) {
+        var room = rooms[i];
+        var ok = true;
+        for (var d = 0; d < days.length; d += 1) {
+          if (!placeFree(days[d], start, end, task, room, placed)) { ok = false; break; }
+        }
+        if (ok) return room;
+      }
+      return null;
+    }
+
+    function findSlots(task, rules, placed) {
+      var rooms = roomsFor(task.type, rules);
+      var slots = [];
+      if (rooms.length === 0) return slots;
+      if (task.pattern === "2x") {
+        PAIRS.forEach(function (pair) {
+          for (var start = rules.start; start + task.duration <= rules.end; start += 30) {
+            var end = start + task.duration;
+            if (rules.lunch && start < 13 * 60 && end > 12 * 60) continue;
+            if (!professorAllows(task.professor, pair[0], start, end, rules)) continue;
+            if (!professorAllows(task.professor, pair[1], start, end, rules)) continue;
+            var room = chooseRoom(rooms, pair, start, end, task, placed);
+            if (room) slots.push({ days: pair, start: start, end: end, room: room });
+          }
+        });
+      } else {
+        DAYS.forEach(function (day) {
+          for (var start = rules.start; start + task.duration <= rules.end; start += 30) {
+            var end = start + task.duration;
+            if (rules.lunch && start < 13 * 60 && end > 12 * 60) continue;
+            if (!professorAllows(task.professor, day, start, end, rules)) continue;
+            var room = chooseRoom(rooms, [day], start, end, task, placed);
+            if (room) slots.push({ days: [day], start: start, end: end, room: room });
+          }
+        });
+      }
+      return slots;
+    }
+
+    function buildTasks() {
+      var tasks = [];
+      chosenSections().forEach(function (item) {
+        state.subjects.forEach(function (subject) {
+          var cfg = configFor(item.id, subject.id);
+          if (!cfg.include) return;
+          tasks.push({
+            section: item,
+            subject: subject,
+            type: cfg.type === "LAB" ? "LAB" : "LEC",
+            pattern: cfg.pattern === "2x" ? "2x" : "1x",
+            duration: DURATIONS.indexOf(Number(cfg.duration)) >= 0 ? Number(cfg.duration) : 90,
+            professor: byId(state.professors, subject.professor_id)
+          });
+        });
+      });
+      return tasks;
+    }
+
+    function conflictReason(task, rules) {
+      var rooms = roomsFor(task.type, rules);
+      if (rooms.length === 0) {
+        return task.type === "LAB" && rules.labRooms
+          ? "No Computer Lab room is available. Add one in Manage Data."
+          : "No room is available to place this class.";
+      }
+      if (task.professor && rules.availability) {
+        var days = task.professor.days || [];
+        if (days.length > 0) {
+          if (task.pattern === "2x") {
+            var anyPair = PAIRS.some(function (pair) {
+              return pair.every(function (day) { return days.indexOf(day) >= 0; });
+            });
+            if (!anyPair) {
+              return "No matching M/W, T/Th or F/S day pair is available for Prof. " + task.professor.name + ".";
+            }
+          } else if (DAYS.every(function (day) { return days.indexOf(day) < 0; })) {
+            return "Prof. " + task.professor.name + " is not available on any scheduled day.";
+          }
+        }
+        var from = toMinutes(task.professor.start);
+        var until = toMinutes(task.professor.end);
+        if (Number.isFinite(from) && Number.isFinite(until) && until - from < task.duration) {
+          return "Prof. " + task.professor.name + "'s available hours are too short for a " + minutesText(task.duration) + " class.";
+        }
+      }
+      if (rules.end - rules.start < task.duration) {
+        return "The school-hours window is shorter than a " + minutesText(task.duration) + " class.";
+      }
+      if (task.pattern === "2x") {
+        return "No matching M/W, T/Th or F/S slot is free for this subject.";
+      }
+      return "No conflict-free " + minutesText(task.duration) + " slot is free for this subject.";
+    }
+
+    function generateDraft() {
+      var rules = readRules();
+      var tasks = buildTasks();
+      var placed = rules.conflicts ? state.assignments.slice() : [];
+      var generated = [];
+      var conflicts = [];
+
+      var ranked = tasks.map(function (task) {
+        return { task: task, count: findSlots(task, rules, placed).length };
+      });
+      ranked.sort(function (a, b) {
+        if (a.count !== b.count) return a.count - b.count;
+        if (a.task.type !== b.task.type) return a.task.type === "LAB" ? -1 : 1;
+        if (a.task.pattern !== b.task.pattern) return a.task.pattern === "2x" ? -1 : 1;
+        return 0;
+      });
+
+      ranked.forEach(function (entry) {
+        var task = entry.task;
+        var slots = findSlots(task, rules, placed);
+        if (slots.length === 0) {
+          conflicts.push({
+            section: task.section.name,
+            code: task.subject.code,
+            name: task.subject.name,
+            reason: conflictReason(task, rules)
+          });
+          return;
+        }
+        var slot = slots[Math.floor(Math.random() * slots.length)];
+        slot.days.forEach(function (day) {
+          var assignment = {
+            id: uid("ag"),
+            section_id: task.section.id,
+            subject_id: task.subject.id,
+            class_type: task.type,
+            category: "MAJOR",
+            professor_id: task.professor ? task.professor.id : "",
+            room_id: slot.room.id,
+            day: day,
+            start: hhmm(slot.start),
+            end: hhmm(slot.end)
+          };
+          generated.push(assignment);
+          placed.push(assignment);
+        });
+      });
+
+      return { assignments: generated, conflicts: conflicts, rules: rules };
+    }
+
+    function renderPreview() {
+      if (!draft) return;
+      var sectionIds = chosenSections().map(function (item) { return item.id; });
+      if (sectionIds.indexOf(draftSectionId) < 0) draftSectionId = sectionIds[0] || "";
+      if (sectionSelect) {
+        sectionSelect.innerHTML = chosenSections().map(function (item) {
+          return '<option value="' + esc(item.id) + '"' + (item.id === draftSectionId ? " selected" : "") + ">" + esc(item.name) + "</option>";
+        }).join("");
+      }
+      var current = byId(state.sections, draftSectionId);
+      var list = draft.assignments.filter(function (item) { return item.section_id === draftSectionId; });
+      if (previewBox) {
+        previewBox.innerHTML = current
+          ? '<div class="schedule-card">' + reader.buildGrid(list) + "</div>"
+          : '<div class="empty-state"><strong>No section selected</strong><p>Choose a section above.</p></div>';
+      }
+      if (previewNote) {
+        previewNote.textContent = current
+          ? current.name + " · " + list.length + " session" + (list.length === 1 ? "" : "s")
+          : "";
+      }
+      var total = draft.assignments.length;
+      var unscheduled = draft.conflicts.length;
+      if (banner) {
+        banner.className = "ag-banner" + (unscheduled > 0 ? " is-warn" : "");
+        banner.innerHTML = "<strong>" + total + " class" + (total === 1 ? "" : "es") + " scheduled</strong>" +
+          "<span>" + unscheduled + " unscheduled</span>" +
+          "<span>" + timeLabel(draft.rules.start) + " – " + timeLabel(draft.rules.end) + " school hours</span>";
+      }
+      if (conflictsBox) {
+        if (unscheduled === 0) {
+          conflictsBox.innerHTML = '<div class="ag-conflicts-card"><div class="ag-conflicts-head"><h4>Conflict report</h4>' +
+            '<span class="muted">All clear</span></div><div class="ag-conflicts-ok">Every selected subject fitted without breaking a rule.</div></div>';
+        } else {
+          conflictsBox.innerHTML = '<div class="ag-conflicts-card"><div class="ag-conflicts-head"><h4>Unscheduled / conflict report</h4>' +
+            '<span class="muted">' + unscheduled + " item" + (unscheduled === 1 ? "" : "s") + "</span></div>" +
+            draft.conflicts.map(function (conflict) {
+              return '<div class="ag-conflict"><span class="ag-conflict-tag">UNSCHEDULED</span><div>' +
+                "<strong>" + esc(conflict.code) + "</strong> <span>" + esc(conflict.name) + " · " + esc(conflict.section) + "</span>" +
+                "<p>" + esc(conflict.reason) + "</p></div></div>";
+            }).join("") + "</div>";
+        }
+      }
+    }
+
+    function showStep(step) {
+      Array.prototype.forEach.call(section.querySelectorAll("[data-wizard-step]"), function (card) {
+        card.hidden = Number(card.getAttribute("data-wizard-step")) !== step;
+      });
+      Array.prototype.forEach.call(section.querySelectorAll("[data-stepdot]"), function (dot) {
+        var value = Number(dot.getAttribute("data-stepdot"));
+        dot.classList.toggle("is-active", value === step);
+        dot.classList.toggle("is-done", value < step);
+      });
+      if (section.scrollIntoView) section.scrollIntoView({ block: "start" });
+      else window.scrollTo(0, 0);
+    }
+
+    function sessionCount() {
+      var total = 0;
+      chosenSections().forEach(function (item) {
+        state.subjects.forEach(function (subject) {
+          var cfg = configFor(item.id, subject.id);
+          if (cfg.include) total += cfg.pattern === "2x" ? 2 : 1;
+        });
+      });
+      return total;
+    }
+
+    function goStepTwo() {
+      var chosen = chosenSections();
+      if (chosen.length === 0) { status("Choose at least one section."); return; }
+      var included = includedCount();
+      if (included === 0) { status("Choose at least one subject to schedule."); return; }
+      status("");
+      var rules = readRules();
+      var sessions = sessionCount();
+      if (summaryBox) {
+        summaryBox.innerHTML =
+          '<div class="ag-summary-item"><strong>' + chosen.length + "</strong><span>section" + (chosen.length === 1 ? "" : "s") + "</span></div>" +
+          '<div class="ag-summary-item"><strong>' + included + "</strong><span>subject" + (included === 1 ? "" : "s") + " to schedule</span></div>" +
+          '<div class="ag-summary-item"><strong>' + sessions + "</strong><span>weekly session" + (sessions === 1 ? "" : "s") + "</span></div>" +
+          '<div class="ag-summary-item"><strong>' + timeLabel(rules.start) + " – " + timeLabel(rules.end) + "</strong><span>school hours</span></div>";
+      }
+      showStep(2);
+    }
+
+    function runGenerate() {
+      if (includedCount() === 0) {
+        showStep(1);
+        status("Choose at least one subject to schedule.");
+        return;
+      }
+      var chosen = chosenSections();
+      draft = generateDraft();
+      draftSectionId = chosen[0] ? chosen[0].id : "";
+      renderPreview();
+      showStep(3);
+    }
+
+    function applyDraft() {
+      if (!draft) return;
+      if (draft.assignments.length === 0) {
+        if (banner) {
+          banner.className = "ag-banner is-warn";
+          banner.innerHTML = "<strong>Nothing to publish</strong><span>Fix the conflict report or loosen the rules, then regenerate.</span>";
+        }
+        return;
+      }
+      var mode = "append";
+      var radio = section.querySelector('input[name="ag-mode"]:checked');
+      if (radio) mode = radio.value;
+      var ids = chosenSections().map(function (item) { return item.id; });
+      if (mode === "replace") {
+        state.assignments = state.assignments.filter(function (item) {
+          return ids.indexOf(item.section_id) < 0;
+        });
+      }
+      draft.assignments.forEach(function (item) { state.assignments.push(item); });
+      saveData(state);
+      reader.render();
+      if (manager && manager.refresh) manager.refresh();
+      var target = draftSectionId && ids.indexOf(draftSectionId) >= 0 ? draftSectionId : ids[0];
+      if (target && reader.setActiveSection) reader.setActiveSection(target);
+      window.location.hash = "timetable";
+      draft = null;
+      showStep(1);
+    }
+
+    sectionsBox.addEventListener("change", function (event) {
+      var box = event.target && event.target.closest ? event.target.closest("input[data-ag-section]") : null;
+      if (!box) return;
+      var id = box.getAttribute("data-ag-section");
+      if (box.checked) selected[id] = true;
+      else delete selected[id];
+      status("");
+      renderSubjects();
+      updateSelectAll();
+    });
+
+    if (selectAll) {
+      selectAll.addEventListener("change", function () {
+        selected = {};
+        if (selectAll.checked) {
+          state.sections.forEach(function (item) { selected[item.id] = true; });
+        }
+        renderSections();
+      });
+    }
+
+    subjectsBox.addEventListener("change", function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var row = target.closest("[data-ag-row]");
+      if (!row) return;
+      var key = row.getAttribute("data-ag-row");
+      var cfg = config[key];
+      if (!cfg) return;
+      if (target.hasAttribute("data-ag-include")) {
+        cfg.include = target.checked;
+        row.classList.toggle("is-off", !cfg.include);
+      } else {
+        var field = target.getAttribute("data-ag-field");
+        if (field === "type") cfg.type = target.value === "LAB" ? "LAB" : "LEC";
+        else if (field === "pattern") cfg.pattern = target.value === "2x" ? "2x" : "1x";
+        else if (field === "duration") cfg.duration = Number(target.value);
+      }
+      if (subjectCount) subjectCount.textContent = includedCount() + " selected";
+    });
+
+    if (nextButton) nextButton.addEventListener("click", goStepTwo);
+    if (backOne) backOne.addEventListener("click", function () { renderSections(); showStep(1); });
+    if (backTwo) backTwo.addEventListener("click", function () { renderSections(); showStep(1); });
+    if (generateButton) generateButton.addEventListener("click", runGenerate);
+    if (shuffleButton) shuffleButton.addEventListener("click", runGenerate);
+    if (applyButton) applyButton.addEventListener("click", applyDraft);
+    if (sectionSelect) {
+      sectionSelect.addEventListener("change", function () {
+        draftSectionId = sectionSelect.value;
+        renderPreview();
+      });
+    }
+
+    window.addEventListener("hashchange", function () {
+      if (String(window.location.hash || "").replace(/^#/, "") === "auto-generate") {
+        renderSections();
+      }
+    });
+
+    renderSections();
+  }
+
   function initAvailability(seed) {
     var form = document.getElementById("availability-form");
     var empty = document.getElementById("availability-empty");
@@ -3828,6 +4598,7 @@ const SITE_JS = `
   saveData(state);
   var reader = initReader(state);
   var manager = initManageData(state, reader);
+  initAutoGenerate(state, reader, manager);
   reader.render();
   manager.refresh();
   var professors = window.PROFESSORS;
@@ -4252,7 +5023,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
                   <input id="room-filter" type="search" placeholder="Search rooms" autocomplete="off">
                 </label>
                 <div class="manage-actionbar-actions">
-                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Capacity" data-tip="CSV columns: Name, Capacity">?</span>
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Capacity, Type" data-tip="CSV columns: Name, Capacity, Type">?</span>
                   <button type="button" class="btn" data-csv="rooms">Import CSV</button>
                   <button type="button" class="btn btn-primary" data-add="room">+ Add room</button>
                 </div>
@@ -4383,6 +5154,13 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
                   <label for="room-capacity">Capacity (optional)</label>
                   <input id="room-capacity" name="capacity" type="number" min="1" step="1" placeholder="e.g. 40">
                 </div>
+                <div class="field">
+                  <label for="room-type">Room type</label>
+                  <select id="room-type" name="type">
+                    <option value="LECTURE">Lecture Room</option>
+                    <option value="LAB">Computer Lab</option>
+                  </select>
+                </div>
               </div>
               <p id="room-error" class="error" hidden></p>
               <div class="form-actions">
@@ -4462,6 +5240,99 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
           <h2>About your data</h2>
           <p class="muted">This timetable is saved in this browser using localStorage. It is not uploaded anywhere. Use Export JSON to keep a backup, and Import JSON to move it to another browser.</p>
         </div>
+      </section>
+
+      <section class="page-section" id="auto-generate">
+        <div class="setup-head manage-head">
+          <div>
+            <h2>Auto-generate</h2>
+            <p class="muted">Build a conflict-free draft from your sections, subjects and rules.</p>
+          </div>
+          <ol class="wizard-progress" aria-label="Wizard progress">
+            <li class="wizard-step is-active" data-stepdot="1"><span>1</span> Setup</li>
+            <li class="wizard-step" data-stepdot="2"><span>2</span> Generate</li>
+            <li class="wizard-step" data-stepdot="3"><span>3</span> Preview</li>
+          </ol>
+        </div>
+
+        <div class="card wizard-card" data-wizard-step="1">
+          <div class="wizard-lead">
+            <h3>1. Select sections, subjects and meeting patterns</h3>
+            <p class="muted">Pick the sections to generate. Each subject can be one weekly block or a paired twice-a-week meeting.</p>
+          </div>
+          <div class="wizard-block">
+            <div class="wizard-block-head">
+              <h4>Target sections</h4>
+              <label class="wizard-check"><input type="checkbox" id="ag-select-all"> Select all</label>
+            </div>
+            <div id="ag-sections" class="ag-sections"></div>
+            <p id="ag-sections-empty" class="wizard-empty" hidden>No sections yet. Add sections in <a href="#manage-data">Manage Data</a> first.</p>
+          </div>
+          <div class="wizard-block">
+            <div class="wizard-block-head">
+              <h4>Subject configuration</h4>
+              <span class="muted" id="ag-subject-count"></span>
+            </div>
+            <div id="ag-subjects" class="ag-subjects"></div>
+            <p id="ag-subjects-empty" class="wizard-empty">Select at least one section to configure its subjects.</p>
+          </div>
+          <div class="wizard-block">
+            <h4>Scheduling rules</h4>
+            <div class="ag-rules">
+              <label class="ag-rule"><input type="checkbox" id="ag-rule-availability" checked><span><b>Respect professor availability</b><small>Only use days and hours each professor marked as available.</small></span></label>
+              <label class="ag-rule"><input type="checkbox" id="ag-rule-conflicts" checked><span><b>Prevent double-booking</b><small>Avoid room, professor and section clashes with saved and new classes.</small></span></label>
+              <label class="ag-rule"><input type="checkbox" id="ag-rule-labrooms" checked><span><b>Match labs to computer labs</b><small>LAB classes only use rooms marked as Computer Lab.</small></span></label>
+              <label class="ag-rule"><input type="checkbox" id="ag-rule-lunch"><span><b>Protect lunch break</b><small>Keep 12:00 PM to 1:00 PM free.</small></span></label>
+            </div>
+            <div class="ag-hours">
+              <div class="field">
+                <label for="ag-start">School hours start</label>
+                <select id="ag-start">${timeOptions("07:30")}</select>
+              </div>
+              <div class="field">
+                <label for="ag-end">School hours end</label>
+                <select id="ag-end">${timeOptions("20:30")}</select>
+              </div>
+            </div>
+          </div>
+          <div class="wizard-actions">
+            <span id="ag-step1-status" class="muted" role="status"></span>
+            <button type="button" class="btn btn-primary" id="ag-next">Next: Generate &rarr;</button>
+          </div>
+        </div>
+
+        <div class="card wizard-card" data-wizard-step="2" hidden>
+          <div class="wizard-lead">
+            <h3>2. Generate</h3>
+            <p class="muted">The engine places the hardest classes first, then fills the rest without double-booking.</p>
+          </div>
+          <div id="ag-summary" class="ag-summary"></div>
+          <div class="wizard-actions">
+            <button type="button" class="btn" id="ag-back-1">&larr; Back</button>
+            <button type="button" class="btn btn-primary" id="ag-generate">Generate schedule</button>
+          </div>
+        </div>
+
+        <div class="card wizard-card" data-wizard-step="3" hidden>
+          <div id="ag-banner" class="ag-banner" role="status"></div>
+          <div class="ag-preview-tools">
+            <label class="ag-section-switch" for="ag-section-select">Section
+              <select id="ag-section-select"></select>
+            </label>
+            <span class="muted" id="ag-preview-note"></span>
+          </div>
+          <div id="ag-preview" class="ag-preview"></div>
+          <div id="ag-conflicts" class="ag-conflicts"></div>
+          <div class="wizard-actions ag-publish-actions">
+            <button type="button" class="btn" id="ag-back-2">&larr; Back to rules</button>
+            <button type="button" class="btn" id="ag-shuffle">Shuffle / Regenerate</button>
+            <div class="ag-mode">
+              <label><input type="radio" name="ag-mode" value="append" checked> Append to existing schedule</label>
+              <label><input type="radio" name="ag-mode" value="replace"> Replace schedules for selected sections</label>
+            </div>
+            <button type="button" class="btn btn-primary" id="ag-apply">Apply to timetable</button>
+          </div>
+        </div>
       </section>`;
 
   const html = `<!DOCTYPE html>
@@ -4511,6 +5382,7 @@ ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "
     <a href="#professors" data-view="professors">By professor</a>
     <a href="#rooms" data-view="rooms">By room</a>
     <a href="#manage-data" data-view="manage-data">Manage Data</a>
+    <a href="#auto-generate" data-view="auto-generate">Auto-Generate</a>
   </nav>
 
   ${body}

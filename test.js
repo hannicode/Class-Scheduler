@@ -783,6 +783,56 @@ test("the layout fills the screen and shares one card system", () => {
   assert.ok(js.includes("buildSectionGrid(list)"), "the professor and room views do not share the timetable grid");
 });
 
+test("the auto-generate wizard builds conflict-free drafts", () => {
+  const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  const index = site["index.html"];
+  const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
+
+  assert.ok(index.includes('href="#auto-generate" data-view="auto-generate"'),
+    "Auto-Generate is not in the navigation");
+  assert.ok(index.includes('<section class="page-section" id="auto-generate">'),
+    "the Auto-Generate view is missing");
+  for (const step of ["1", "2", "3"]) {
+    assert.ok(index.includes(`data-wizard-step="${step}"`), `wizard step ${step} is missing`);
+  }
+  for (const id of ["ag-select-all", "ag-sections", "ag-subjects", "ag-start", "ag-end",
+    "ag-generate", "ag-preview", "ag-section-select", "ag-conflicts", "ag-shuffle",
+    "ag-back-1", "ag-back-2", "ag-apply"]) {
+    assert.ok(index.includes(`id="${id}"`), `the wizard is missing ${id}`);
+  }
+  for (const rule of ["availability", "conflicts", "labrooms", "lunch"]) {
+    assert.ok(index.includes(`id="ag-rule-${rule}"`), `the ${rule} rule toggle is missing`);
+  }
+  assert.ok(
+    /id="ag-rule-availability"[^>]*checked/.test(index) &&
+      /id="ag-rule-conflicts"[^>]*checked/.test(index) &&
+      /id="ag-rule-labrooms"[^>]*checked/.test(index),
+    "the safe scheduling rules are not on by default"
+  );
+  assert.ok(
+    index.includes('name="ag-mode" value="append"') && index.includes('name="ag-mode" value="replace"'),
+    "the publish mode selector is missing"
+  );
+
+  assert.ok(index.includes('id="room-type"') && index.includes("Computer Lab"),
+    "rooms have no type selector");
+  assert.ok(index.includes('data-tip="CSV columns: Name, Capacity, Type"'),
+    "the rooms CSV helper does not mention the type");
+  assert.ok(js.includes("room_type") && js.includes('roomType === "LAB"'),
+    "room types are not normalized");
+
+  for (const text of ["function initAutoGenerate", "function generateDraft", "function findSlots",
+    "function conflictReason", "var PAIRS", "Math.random", "No Computer Lab", "No matching M/W"]) {
+    assert.ok(js.includes(text), `the scheduler is missing ${text}`);
+  }
+  assert.ok(js.includes('task.pattern === "2x"') && js.includes('cfg.type === "LAB"'),
+    "the scheduler ignores patterns or room types");
+  for (const selector of [".wizard-card", ".wizard-progress", ".ag-subject-row", ".ag-banner", ".ag-conflict"]) {
+    assert.ok(css.includes(selector), `${selector} has no style`);
+  }
+});
+
 test("the timetable supports dark mode and color themes", () => {
   const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
   const index = site["index.html"];
@@ -909,7 +959,7 @@ test("the reader site routes between tabbed views by hash", () => {
   const nav = index.match(/<nav class="jump"[\s\S]*?<\/nav>/);
   assert.ok(nav, "the reader site has no view navigation");
 
-  for (const view of ["timetable", "my-timetable", "all-classes", "professors", "rooms"]) {
+  for (const view of ["timetable", "my-timetable", "all-classes", "professors", "rooms", "auto-generate"]) {
     assert.ok(
       nav[0].includes(`href="#${view}" data-view="${view}"`),
       `the ${view} button is not routed`

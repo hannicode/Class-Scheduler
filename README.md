@@ -176,11 +176,11 @@ it to readers.
 
 ## Manage Data on the reader site
 
-The published page has six tabs: **Timetable**, **My timetable**, **All
-classes**, **By professor**, **By room** and **Manage Data**. Each has its own
-address (`#timetable`, `#my-timetable`, `#all-classes`, `#professors`,
-`#rooms`, `#manage-data`), so a shared or refreshed link reopens the same view.
-Timetable is the default.
+The published page has seven tabs: **Timetable**, **My timetable**, **All
+classes**, **By professor**, **By room**, **Manage Data** and **Auto-Generate**.
+Each has its own address (`#timetable`, `#my-timetable`, `#all-classes`,
+`#professors`, `#rooms`, `#manage-data`, `#auto-generate`), so a shared or
+refreshed link reopens the same view. Timetable is the default.
 
 **Manage Data** is a tabbed workspace: **Sections**, **Professors**, **Subjects**,
 **Rooms** and **Class Schedules** each carry a live count, and only the selected
@@ -199,13 +199,17 @@ next.
 | Sections | `Name, Program, Year, Term` |
 | Professors | `Name, Days, StartTime, EndTime` |
 | Subjects | `Code, Name, Professor` |
-| Rooms | `Name, Capacity` |
+| Rooms | `Name, Capacity, Type` |
 | Class Schedules | `Section, Subject, Professor, Room, Day, StartTime, EndTime, ClassType, Category` |
 
 Professor days can be separated by commas, semicolons or pipes. Times accept
 24-hour or AM/PM values. Import CSV adds every valid row to this browser's data,
 skips duplicates and conflicts, and reports the added and skipped counts in the
 status line.
+
+Rooms carry a **Room type** — **Lecture Room** by default or **Computer Lab** —
+so the Auto-Generate wizard can match LAB classes to lab rooms. The type is also
+shown in the Rooms table and in the By room view.
 
 Every row in each table has **Edit** and **Delete**. A class immediately appears
 in Timetable, All classes, By professor and By room. Deleting a section also
@@ -227,6 +231,36 @@ The forms refuse bad input instead of saving it:
 Two professors can still share a room only when their times do not overlap —
 that is exactly the room-clash check. Professors with no saved availability are
 treated as available at any time.
+
+### Auto-generate schedules
+
+**Auto-Generate** is a three-step wizard that builds a conflict-free draft in
+this browser:
+
+1. **Setup** — tick target sections (with **Select all**) and configure every
+   subject per section: **LEC** or **LAB**, a **1x / week** single block (1, 1.5,
+   2 or 3 hours) or a **2x / week** pair (**M/W**, **T/Th** or **F/S**, with equal
+   sessions at the same time and in the same room on both days). Rule toggles
+   cover professor availability, double-booking, LAB-to-Computer-Lab matching and
+   a 12:00 PM–1:00 PM lunch break. The school-hours window defaults to 7:30 AM –
+   8:30 PM.
+2. **Generate** — the engine schedules the hardest classes first: LAB classes,
+   paired 2x meetings and professors with tight availability. A 2x pair is only
+   locked in when the exact time and room are free on both days. **Shuffle /
+   Regenerate** re-runs the engine with fresh choices among equally valid slots.
+   Anything that cannot be placed appears in the **Unscheduled / conflict report**
+   with a specific reason, such as *No matching M/W, T/Th or F/S slot available
+   for Prof. X* or *No Computer Lab free*.
+3. **Preview and publish** — review the draft in the shared timetable grid with a
+   section switcher and a summary banner. Choose **Append to existing schedule**
+   or **Replace schedules for selected sections**, then **Apply to timetable** to
+   save into localStorage and jump to the Timetable tab. Append keeps every other
+   class intact; Replace clears only the selected sections' old classes first.
+
+The wizard respects existing saved classes as well as the classes it places, so
+a generated draft never double-books a room, professor or section. LAB classes
+use rooms marked **Computer Lab**; LEC classes prefer **Lecture Room** spaces and
+fall back to any room when no lecture room exists.
 
 ### Sections and the timetable
 
@@ -327,7 +361,7 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Thirty-two checks, no framework: the data folder is complete, every section
+Thirty-three checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse

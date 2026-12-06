@@ -198,10 +198,12 @@
       var name = String(item.name || item.room_name || "").trim();
       if (!name) return;
       var capacity = Number(item.capacity);
+      var roomType = String(item.type || item.room_type || "").toUpperCase();
       out.rooms.push({
         id: String(item.id || uid("r")),
         name: name,
-        capacity: Number.isFinite(capacity) && capacity > 0 ? Math.floor(capacity) : null
+        capacity: Number.isFinite(capacity) && capacity > 0 ? Math.floor(capacity) : null,
+        type: roomType === "LAB" ? "LAB" : "LECTURE"
       });
     });
 
@@ -837,7 +839,9 @@
     }
 
     function capacityLabel(item) {
-      return item.capacity == null || item.capacity === "" ? "Capacity not set" : item.capacity + " seats";
+      var kind = item.type === "LAB" ? "Computer Lab" : "Lecture Room";
+      var capacity = item.capacity == null || item.capacity === "" ? "capacity not set" : item.capacity + " seats";
+      return kind + " · " + capacity;
     }
 
     function renderGroups(kind) {
@@ -1091,7 +1095,7 @@
       document.body.classList.remove("printing-mine");
     });
 
-    return { render: render };
+    return { render: render, buildGrid: buildSectionGrid, setActiveSection: setActiveSection };
   }
 
   function initManageData(state, reader) {
@@ -1188,6 +1192,7 @@
     function resetRoom() {
       roomForm.reset();
       roomForm.elements.id.value = "";
+      roomForm.elements.type.value = "LECTURE";
       document.getElementById("room-title").textContent = "Add a room";
       document.getElementById("room-submit").textContent = "Add room";
       formError("room", "");
@@ -1364,18 +1369,21 @@
       if (!roomList) return;
       var query = filterValue("room-filter");
       var items = state.rooms.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).filter(function (item) {
-        return matches(query, [item.name, item.capacity == null ? "" : item.capacity].join(" "));
+        var kind = item.type === "LAB" ? "Computer Lab" : "Lecture Room";
+        return matches(query, [item.name, kind, item.capacity == null ? "" : item.capacity].join(" "));
       });
       if (items.length === 0) {
         roomList.innerHTML = emptyBlock("rooms", "+ Add room", query);
         return;
       }
       var rows = items.map(function (item) {
+        var kind = item.type === "LAB" ? "Computer Lab" : "Lecture Room";
         return '<tr><td><span class="cell-name">' + esc(item.name) + "</span></td><td>" +
+          '<span class="time-badge">' + esc(kind) + "</span></td><td>" +
           esc(item.capacity == null ? "—" : item.capacity) + '</td><td class="manage-actions-cell">' +
           actionButtons("edit-room", "delete-room", item.id) + "</td></tr>";
       }).join("");
-      roomList.innerHTML = '<table class="manage-table"><thead><tr><th>Room</th><th>Capacity</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
+      roomList.innerHTML = '<table class="manage-table"><thead><tr><th>Room</th><th>Type</th><th>Capacity</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
 
     function infoFor(assignment) {
@@ -1685,7 +1693,9 @@
           var roomName = csvPick(row, ["name", "room", "roomname", "roomnumber"]);
           if (!roomName || findByName(state.rooms, roomName, "name")) { skipped += 1; return; }
           var capacity = Number(csvPick(row, ["capacity", "seats", "max"]));
-          state.rooms.push({ id: uid("r"), name: roomName, capacity: Number.isFinite(capacity) && capacity > 0 ? capacity : null });
+          var roomKind = csvPick(row, ["type", "roomtype", "kind"]);
+          var roomType = /lab|computer/i.test(roomKind) ? "LAB" : "LECTURE";
+          state.rooms.push({ id: uid("r"), name: roomName, capacity: Number.isFinite(capacity) && capacity > 0 ? capacity : null, type: roomType });
           added += 1;
           return;
         }
@@ -1904,6 +1914,7 @@
       var name = roomForm.elements.name.value.trim();
       var capacityText = roomForm.elements.capacity.value.trim();
       var capacity = capacityText === "" ? null : Number(capacityText);
+      var roomType = roomForm.elements.type.value === "LAB" ? "LAB" : "LECTURE";
 
       if (!name) { formError("room", "Enter a room name or number."); return; }
       if (capacityText !== "" && (!Number.isInteger(capacity) || capacity <= 0)) {
@@ -1919,8 +1930,9 @@
       if (existing) {
         existing.name = name;
         existing.capacity = capacity;
+        existing.type = roomType;
       } else {
-        state.rooms.push({ id: uid("r"), name: name, capacity: capacity });
+        state.rooms.push({ id: uid("r"), name: name, capacity: capacity, type: roomType });
       }
       resetRoom();
       closeModal();
@@ -2058,6 +2070,7 @@
       resetRoom();
       roomForm.elements.id.value = item.id;
       roomForm.elements.name.value = item.name;
+      roomForm.elements.type.value = item.type === "LAB" ? "LAB" : "LECTURE";
       roomForm.elements.capacity.value = item.capacity == null ? "" : String(item.capacity);
       document.getElementById("room-title").textContent = "Edit room";
       document.getElementById("room-submit").textContent = "Save changes";
@@ -2325,6 +2338,543 @@
     return { refresh: refresh };
   }
 
+  function initAutoGenerate(state, reader, manager) {
+    var section = document.getElementById("auto-generate");
+    if (!section) return;
+
+    var sectionsBox = document.getElementById("ag-sections");
+    var sectionsEmpty = document.getElementById("ag-sections-empty");
+    var subjectsBox = document.getElementById("ag-subjects");
+    var subjectsEmpty = document.getElementById("ag-subjects-empty");
+    var subjectCount = document.getElementById("ag-subject-count");
+    var selectAll = document.getElementById("ag-select-all");
+    var startSelect = document.getElementById("ag-start");
+    var endSelect = document.getElementById("ag-end");
+    var nextButton = document.getElementById("ag-next");
+    var backOne = document.getElementById("ag-back-1");
+    var backTwo = document.getElementById("ag-back-2");
+    var generateButton = document.getElementById("ag-generate");
+    var shuffleButton = document.getElementById("ag-shuffle");
+    var applyButton = document.getElementById("ag-apply");
+    var summaryBox = document.getElementById("ag-summary");
+    var banner = document.getElementById("ag-banner");
+    var previewBox = document.getElementById("ag-preview");
+    var previewNote = document.getElementById("ag-preview-note");
+    var sectionSelect = document.getElementById("ag-section-select");
+    var conflictsBox = document.getElementById("ag-conflicts");
+    var stepStatus = document.getElementById("ag-step1-status");
+    if (!sectionsBox || !subjectsBox) return;
+
+    var selected = {};
+    var config = {};
+    var draft = null;
+    var draftSectionId = "";
+    var PAIRS = [["Mon", "Wed"], ["Tue", "Thu"], ["Fri", "Sat"]];
+    var DURATIONS = [60, 90, 120, 180];
+
+    function status(message) {
+      if (stepStatus) stepStatus.textContent = message || "";
+    }
+
+    function keyFor(sectionId, subjectId) {
+      return sectionId + "::" + subjectId;
+    }
+
+    function configFor(sectionId, subjectId) {
+      var key = keyFor(sectionId, subjectId);
+      if (!config[key]) {
+        config[key] = { include: true, type: "LEC", pattern: "1x", duration: 90 };
+      }
+      return config[key];
+    }
+
+    function chosenSections() {
+      return state.sections.filter(function (item) { return selected[item.id]; });
+    }
+
+    function sortSections(list) {
+      return list.slice().sort(function (a, b) {
+        var rankA = YEARS.indexOf(a.year);
+        var rankB = YEARS.indexOf(b.year);
+        return (rankA < 0 ? 99 : rankA) - (rankB < 0 ? 99 : rankB) || a.name.localeCompare(b.name);
+      });
+    }
+
+    function minutesText(minutes) {
+      var hours = minutes / 60;
+      return hours === 1 ? "1 hr" : String(hours).replace(/.0$/, "") + " hrs";
+    }
+
+    function durationOptions(value) {
+      return DURATIONS.map(function (minutes) {
+        return '<option value="' + minutes + '"' + (minutes === value ? " selected" : "") + ">" + minutesText(minutes) + "</option>";
+      }).join("");
+    }
+
+    function updateSelectAll() {
+      if (!selectAll) return;
+      var total = state.sections.length;
+      var count = chosenSections().length;
+      selectAll.checked = total > 0 && count === total;
+      selectAll.indeterminate = count > 0 && count < total;
+    }
+
+    function includedCount() {
+      var total = 0;
+      chosenSections().forEach(function (item) {
+        state.subjects.forEach(function (subject) {
+          if (configFor(item.id, subject.id).include) total += 1;
+        });
+      });
+      return total;
+    }
+
+    function renderSections() {
+      var list = sortSections(state.sections);
+      sectionsBox.innerHTML = list.map(function (item) {
+        var on = Boolean(selected[item.id]);
+        var meta = (item.program || "No program") + " · " + item.year + (item.term ? " · " + item.term : "");
+        return '<label class="ag-section"><input type="checkbox" data-ag-section="' + esc(item.id) + '"' + (on ? " checked" : "") + ">" +
+          '<span class="ag-section-main"><span class="ag-section-name">' + esc(item.name) + "</span>" +
+          '<span class="ag-section-meta">' + esc(meta) + "</span></span>" +
+          '<span class="year-badge">' + esc(item.year) + "</span></label>";
+      }).join("");
+      if (sectionsEmpty) sectionsEmpty.hidden = list.length > 0;
+      updateSelectAll();
+      renderSubjects();
+    }
+
+    function renderSubjects() {
+      var list = sortSections(chosenSections());
+      if (state.subjects.length === 0) {
+        subjectsBox.innerHTML = '<p class="wizard-empty">No subjects yet. Add subjects in <a href="#manage-data">Manage Data</a> first.</p>';
+        if (subjectsEmpty) subjectsEmpty.hidden = true;
+        if (subjectCount) subjectCount.textContent = "";
+        return;
+      }
+      if (list.length === 0) {
+        subjectsBox.innerHTML = "";
+        if (subjectsEmpty) subjectsEmpty.hidden = false;
+        if (subjectCount) subjectCount.textContent = "";
+        return;
+      }
+      if (subjectsEmpty) subjectsEmpty.hidden = true;
+      var subjects = state.subjects.slice().sort(function (a, b) { return a.code.localeCompare(b.code); });
+      var included = 0;
+      var groups = list.map(function (item) {
+        var rows = subjects.map(function (subject) {
+          var cfg = configFor(item.id, subject.id);
+          if (cfg.include) included += 1;
+          var professor = byId(state.professors, subject.professor_id);
+          return '<div class="ag-subject-row' + (cfg.include ? "" : " is-off") + '" data-ag-row="' + esc(keyFor(item.id, subject.id)) + '">' +
+            '<label class="ag-subject-pick"><input type="checkbox" data-ag-include' + (cfg.include ? " checked" : "") + ">" +
+            "<span><b>" + esc(subject.code) + "</b> " + esc(subject.name) + "</span></label>" +
+            '<span class="ag-subject-prof">' + esc(professor ? professor.name : "Faculty TBD") + "</span>" +
+            '<select data-ag-field="type"><option value="LEC"' + (cfg.type === "LEC" ? " selected" : "") + ">LEC</option>" +
+            '<option value="LAB"' + (cfg.type === "LAB" ? " selected" : "") + ">LAB</option></select>" +
+            '<select data-ag-field="pattern"><option value="1x"' + (cfg.pattern === "1x" ? " selected" : "") + ">1x / week</option>" +
+            '<option value="2x"' + (cfg.pattern === "2x" ? " selected" : "") + ">2x / week</option></select>" +
+            '<select data-ag-field="duration">' + durationOptions(cfg.duration) + "</select></div>";
+        }).join("");
+        return '<div class="ag-subject-group"><div class="ag-subject-group-head"><h5>' + esc(item.name) + "</h5>" +
+          '<span class="muted">' + subjects.length + " subject" + (subjects.length === 1 ? "" : "s") + "</span></div>" + rows + "</div>";
+      }).join("");
+      subjectsBox.innerHTML = groups;
+      if (subjectCount) subjectCount.textContent = included + " selected";
+    }
+
+    function checked(id) {
+      var box = document.getElementById(id);
+      return box ? box.checked : false;
+    }
+
+    function readRules() {
+      var start = toMinutes(startSelect ? startSelect.value : "07:30");
+      var end = toMinutes(endSelect ? endSelect.value : "20:30");
+      if (!Number.isFinite(start)) start = 7 * 60 + 30;
+      if (!Number.isFinite(end)) end = 20 * 60 + 30;
+      if (end <= start) end = Math.min(start + 60, 21 * 60);
+      if (end <= start) end = start + 60;
+      return {
+        availability: checked("ag-rule-availability"),
+        conflicts: checked("ag-rule-conflicts"),
+        labRooms: checked("ag-rule-labrooms"),
+        lunch: checked("ag-rule-lunch"),
+        start: start,
+        end: end
+      };
+    }
+
+    function roomsFor(type, rules) {
+      var rooms = state.rooms.slice();
+      var labs = rooms.filter(function (item) { return item.type === "LAB"; });
+      if (type === "LAB") return rules.labRooms ? labs : rooms;
+      var lectures = rooms.filter(function (item) { return item.type !== "LAB"; });
+      return lectures.length > 0 ? lectures : rooms;
+    }
+
+    function professorAllows(professor, day, start, end, rules) {
+      if (!professor || !rules.availability) return true;
+      if (professor.days && professor.days.length > 0 && professor.days.indexOf(day) < 0) return false;
+      var from = toMinutes(professor.start);
+      var until = toMinutes(professor.end);
+      if (Number.isFinite(from) && Number.isFinite(until) && (start < from || end > until)) return false;
+      return true;
+    }
+
+    function placeFree(day, start, end, task, room, placed) {
+      for (var i = 0; i < placed.length; i += 1) {
+        var item = placed[i];
+        if (item.day !== day) continue;
+        var itemStart = toMinutes(item.start);
+        var itemEnd = toMinutes(item.end);
+        if (!(itemStart < end && start < itemEnd)) continue;
+        if (item.room_id === room.id) return false;
+        if (item.section_id === task.section.id) return false;
+        if (task.professor && item.professor_id === task.professor.id) return false;
+      }
+      return true;
+    }
+
+    function chooseRoom(rooms, days, start, end, task, placed) {
+      for (var i = 0; i < rooms.length; i += 1) {
+        var room = rooms[i];
+        var ok = true;
+        for (var d = 0; d < days.length; d += 1) {
+          if (!placeFree(days[d], start, end, task, room, placed)) { ok = false; break; }
+        }
+        if (ok) return room;
+      }
+      return null;
+    }
+
+    function findSlots(task, rules, placed) {
+      var rooms = roomsFor(task.type, rules);
+      var slots = [];
+      if (rooms.length === 0) return slots;
+      if (task.pattern === "2x") {
+        PAIRS.forEach(function (pair) {
+          for (var start = rules.start; start + task.duration <= rules.end; start += 30) {
+            var end = start + task.duration;
+            if (rules.lunch && start < 13 * 60 && end > 12 * 60) continue;
+            if (!professorAllows(task.professor, pair[0], start, end, rules)) continue;
+            if (!professorAllows(task.professor, pair[1], start, end, rules)) continue;
+            var room = chooseRoom(rooms, pair, start, end, task, placed);
+            if (room) slots.push({ days: pair, start: start, end: end, room: room });
+          }
+        });
+      } else {
+        DAYS.forEach(function (day) {
+          for (var start = rules.start; start + task.duration <= rules.end; start += 30) {
+            var end = start + task.duration;
+            if (rules.lunch && start < 13 * 60 && end > 12 * 60) continue;
+            if (!professorAllows(task.professor, day, start, end, rules)) continue;
+            var room = chooseRoom(rooms, [day], start, end, task, placed);
+            if (room) slots.push({ days: [day], start: start, end: end, room: room });
+          }
+        });
+      }
+      return slots;
+    }
+
+    function buildTasks() {
+      var tasks = [];
+      chosenSections().forEach(function (item) {
+        state.subjects.forEach(function (subject) {
+          var cfg = configFor(item.id, subject.id);
+          if (!cfg.include) return;
+          tasks.push({
+            section: item,
+            subject: subject,
+            type: cfg.type === "LAB" ? "LAB" : "LEC",
+            pattern: cfg.pattern === "2x" ? "2x" : "1x",
+            duration: DURATIONS.indexOf(Number(cfg.duration)) >= 0 ? Number(cfg.duration) : 90,
+            professor: byId(state.professors, subject.professor_id)
+          });
+        });
+      });
+      return tasks;
+    }
+
+    function conflictReason(task, rules) {
+      var rooms = roomsFor(task.type, rules);
+      if (rooms.length === 0) {
+        return task.type === "LAB" && rules.labRooms
+          ? "No Computer Lab room is available. Add one in Manage Data."
+          : "No room is available to place this class.";
+      }
+      if (task.professor && rules.availability) {
+        var days = task.professor.days || [];
+        if (days.length > 0) {
+          if (task.pattern === "2x") {
+            var anyPair = PAIRS.some(function (pair) {
+              return pair.every(function (day) { return days.indexOf(day) >= 0; });
+            });
+            if (!anyPair) {
+              return "No matching M/W, T/Th or F/S day pair is available for Prof. " + task.professor.name + ".";
+            }
+          } else if (DAYS.every(function (day) { return days.indexOf(day) < 0; })) {
+            return "Prof. " + task.professor.name + " is not available on any scheduled day.";
+          }
+        }
+        var from = toMinutes(task.professor.start);
+        var until = toMinutes(task.professor.end);
+        if (Number.isFinite(from) && Number.isFinite(until) && until - from < task.duration) {
+          return "Prof. " + task.professor.name + "'s available hours are too short for a " + minutesText(task.duration) + " class.";
+        }
+      }
+      if (rules.end - rules.start < task.duration) {
+        return "The school-hours window is shorter than a " + minutesText(task.duration) + " class.";
+      }
+      if (task.pattern === "2x") {
+        return "No matching M/W, T/Th or F/S slot is free for this subject.";
+      }
+      return "No conflict-free " + minutesText(task.duration) + " slot is free for this subject.";
+    }
+
+    function generateDraft() {
+      var rules = readRules();
+      var tasks = buildTasks();
+      var placed = rules.conflicts ? state.assignments.slice() : [];
+      var generated = [];
+      var conflicts = [];
+
+      var ranked = tasks.map(function (task) {
+        return { task: task, count: findSlots(task, rules, placed).length };
+      });
+      ranked.sort(function (a, b) {
+        if (a.count !== b.count) return a.count - b.count;
+        if (a.task.type !== b.task.type) return a.task.type === "LAB" ? -1 : 1;
+        if (a.task.pattern !== b.task.pattern) return a.task.pattern === "2x" ? -1 : 1;
+        return 0;
+      });
+
+      ranked.forEach(function (entry) {
+        var task = entry.task;
+        var slots = findSlots(task, rules, placed);
+        if (slots.length === 0) {
+          conflicts.push({
+            section: task.section.name,
+            code: task.subject.code,
+            name: task.subject.name,
+            reason: conflictReason(task, rules)
+          });
+          return;
+        }
+        var slot = slots[Math.floor(Math.random() * slots.length)];
+        slot.days.forEach(function (day) {
+          var assignment = {
+            id: uid("ag"),
+            section_id: task.section.id,
+            subject_id: task.subject.id,
+            class_type: task.type,
+            category: "MAJOR",
+            professor_id: task.professor ? task.professor.id : "",
+            room_id: slot.room.id,
+            day: day,
+            start: hhmm(slot.start),
+            end: hhmm(slot.end)
+          };
+          generated.push(assignment);
+          placed.push(assignment);
+        });
+      });
+
+      return { assignments: generated, conflicts: conflicts, rules: rules };
+    }
+
+    function renderPreview() {
+      if (!draft) return;
+      var sectionIds = chosenSections().map(function (item) { return item.id; });
+      if (sectionIds.indexOf(draftSectionId) < 0) draftSectionId = sectionIds[0] || "";
+      if (sectionSelect) {
+        sectionSelect.innerHTML = chosenSections().map(function (item) {
+          return '<option value="' + esc(item.id) + '"' + (item.id === draftSectionId ? " selected" : "") + ">" + esc(item.name) + "</option>";
+        }).join("");
+      }
+      var current = byId(state.sections, draftSectionId);
+      var list = draft.assignments.filter(function (item) { return item.section_id === draftSectionId; });
+      if (previewBox) {
+        previewBox.innerHTML = current
+          ? '<div class="schedule-card">' + reader.buildGrid(list) + "</div>"
+          : '<div class="empty-state"><strong>No section selected</strong><p>Choose a section above.</p></div>';
+      }
+      if (previewNote) {
+        previewNote.textContent = current
+          ? current.name + " · " + list.length + " session" + (list.length === 1 ? "" : "s")
+          : "";
+      }
+      var total = draft.assignments.length;
+      var unscheduled = draft.conflicts.length;
+      if (banner) {
+        banner.className = "ag-banner" + (unscheduled > 0 ? " is-warn" : "");
+        banner.innerHTML = "<strong>" + total + " class" + (total === 1 ? "" : "es") + " scheduled</strong>" +
+          "<span>" + unscheduled + " unscheduled</span>" +
+          "<span>" + timeLabel(draft.rules.start) + " – " + timeLabel(draft.rules.end) + " school hours</span>";
+      }
+      if (conflictsBox) {
+        if (unscheduled === 0) {
+          conflictsBox.innerHTML = '<div class="ag-conflicts-card"><div class="ag-conflicts-head"><h4>Conflict report</h4>' +
+            '<span class="muted">All clear</span></div><div class="ag-conflicts-ok">Every selected subject fitted without breaking a rule.</div></div>';
+        } else {
+          conflictsBox.innerHTML = '<div class="ag-conflicts-card"><div class="ag-conflicts-head"><h4>Unscheduled / conflict report</h4>' +
+            '<span class="muted">' + unscheduled + " item" + (unscheduled === 1 ? "" : "s") + "</span></div>" +
+            draft.conflicts.map(function (conflict) {
+              return '<div class="ag-conflict"><span class="ag-conflict-tag">UNSCHEDULED</span><div>' +
+                "<strong>" + esc(conflict.code) + "</strong> <span>" + esc(conflict.name) + " · " + esc(conflict.section) + "</span>" +
+                "<p>" + esc(conflict.reason) + "</p></div></div>";
+            }).join("") + "</div>";
+        }
+      }
+    }
+
+    function showStep(step) {
+      Array.prototype.forEach.call(section.querySelectorAll("[data-wizard-step]"), function (card) {
+        card.hidden = Number(card.getAttribute("data-wizard-step")) !== step;
+      });
+      Array.prototype.forEach.call(section.querySelectorAll("[data-stepdot]"), function (dot) {
+        var value = Number(dot.getAttribute("data-stepdot"));
+        dot.classList.toggle("is-active", value === step);
+        dot.classList.toggle("is-done", value < step);
+      });
+      if (section.scrollIntoView) section.scrollIntoView({ block: "start" });
+      else window.scrollTo(0, 0);
+    }
+
+    function sessionCount() {
+      var total = 0;
+      chosenSections().forEach(function (item) {
+        state.subjects.forEach(function (subject) {
+          var cfg = configFor(item.id, subject.id);
+          if (cfg.include) total += cfg.pattern === "2x" ? 2 : 1;
+        });
+      });
+      return total;
+    }
+
+    function goStepTwo() {
+      var chosen = chosenSections();
+      if (chosen.length === 0) { status("Choose at least one section."); return; }
+      var included = includedCount();
+      if (included === 0) { status("Choose at least one subject to schedule."); return; }
+      status("");
+      var rules = readRules();
+      var sessions = sessionCount();
+      if (summaryBox) {
+        summaryBox.innerHTML =
+          '<div class="ag-summary-item"><strong>' + chosen.length + "</strong><span>section" + (chosen.length === 1 ? "" : "s") + "</span></div>" +
+          '<div class="ag-summary-item"><strong>' + included + "</strong><span>subject" + (included === 1 ? "" : "s") + " to schedule</span></div>" +
+          '<div class="ag-summary-item"><strong>' + sessions + "</strong><span>weekly session" + (sessions === 1 ? "" : "s") + "</span></div>" +
+          '<div class="ag-summary-item"><strong>' + timeLabel(rules.start) + " – " + timeLabel(rules.end) + "</strong><span>school hours</span></div>";
+      }
+      showStep(2);
+    }
+
+    function runGenerate() {
+      if (includedCount() === 0) {
+        showStep(1);
+        status("Choose at least one subject to schedule.");
+        return;
+      }
+      var chosen = chosenSections();
+      draft = generateDraft();
+      draftSectionId = chosen[0] ? chosen[0].id : "";
+      renderPreview();
+      showStep(3);
+    }
+
+    function applyDraft() {
+      if (!draft) return;
+      if (draft.assignments.length === 0) {
+        if (banner) {
+          banner.className = "ag-banner is-warn";
+          banner.innerHTML = "<strong>Nothing to publish</strong><span>Fix the conflict report or loosen the rules, then regenerate.</span>";
+        }
+        return;
+      }
+      var mode = "append";
+      var radio = section.querySelector('input[name="ag-mode"]:checked');
+      if (radio) mode = radio.value;
+      var ids = chosenSections().map(function (item) { return item.id; });
+      if (mode === "replace") {
+        state.assignments = state.assignments.filter(function (item) {
+          return ids.indexOf(item.section_id) < 0;
+        });
+      }
+      draft.assignments.forEach(function (item) { state.assignments.push(item); });
+      saveData(state);
+      reader.render();
+      if (manager && manager.refresh) manager.refresh();
+      var target = draftSectionId && ids.indexOf(draftSectionId) >= 0 ? draftSectionId : ids[0];
+      if (target && reader.setActiveSection) reader.setActiveSection(target);
+      window.location.hash = "timetable";
+      draft = null;
+      showStep(1);
+    }
+
+    sectionsBox.addEventListener("change", function (event) {
+      var box = event.target && event.target.closest ? event.target.closest("input[data-ag-section]") : null;
+      if (!box) return;
+      var id = box.getAttribute("data-ag-section");
+      if (box.checked) selected[id] = true;
+      else delete selected[id];
+      status("");
+      renderSubjects();
+      updateSelectAll();
+    });
+
+    if (selectAll) {
+      selectAll.addEventListener("change", function () {
+        selected = {};
+        if (selectAll.checked) {
+          state.sections.forEach(function (item) { selected[item.id] = true; });
+        }
+        renderSections();
+      });
+    }
+
+    subjectsBox.addEventListener("change", function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var row = target.closest("[data-ag-row]");
+      if (!row) return;
+      var key = row.getAttribute("data-ag-row");
+      var cfg = config[key];
+      if (!cfg) return;
+      if (target.hasAttribute("data-ag-include")) {
+        cfg.include = target.checked;
+        row.classList.toggle("is-off", !cfg.include);
+      } else {
+        var field = target.getAttribute("data-ag-field");
+        if (field === "type") cfg.type = target.value === "LAB" ? "LAB" : "LEC";
+        else if (field === "pattern") cfg.pattern = target.value === "2x" ? "2x" : "1x";
+        else if (field === "duration") cfg.duration = Number(target.value);
+      }
+      if (subjectCount) subjectCount.textContent = includedCount() + " selected";
+    });
+
+    if (nextButton) nextButton.addEventListener("click", goStepTwo);
+    if (backOne) backOne.addEventListener("click", function () { renderSections(); showStep(1); });
+    if (backTwo) backTwo.addEventListener("click", function () { renderSections(); showStep(1); });
+    if (generateButton) generateButton.addEventListener("click", runGenerate);
+    if (shuffleButton) shuffleButton.addEventListener("click", runGenerate);
+    if (applyButton) applyButton.addEventListener("click", applyDraft);
+    if (sectionSelect) {
+      sectionSelect.addEventListener("change", function () {
+        draftSectionId = sectionSelect.value;
+        renderPreview();
+      });
+    }
+
+    window.addEventListener("hashchange", function () {
+      if (String(window.location.hash || "").replace(/^#/, "") === "auto-generate") {
+        renderSections();
+      }
+    });
+
+    renderSections();
+  }
+
   function initAvailability(seed) {
     var form = document.getElementById("availability-form");
     var empty = document.getElementById("availability-empty");
@@ -2441,6 +2991,7 @@
   saveData(state);
   var reader = initReader(state);
   var manager = initManageData(state, reader);
+  initAutoGenerate(state, reader, manager);
   reader.render();
   manager.refresh();
   var professors = window.PROFESSORS;

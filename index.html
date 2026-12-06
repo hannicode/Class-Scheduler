@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fall 2026 timetable · Systems Plus College Foundation</title>
 <script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="spcf"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
-<link rel="stylesheet" href="assets/site.css?v=a331a4b9cb">
+<link rel="stylesheet" href="assets/site.css?v=31f6227c70">
 <script>window.SCHEDULER_META = {"school":"Systems Plus College Foundation","term":"Fall 2026","term_start":"2026-09-07","term_end":"2026-12-18"};</script>
 
-<script src="assets/site.js?v=a331a4b9cb" defer></script>
+<script src="assets/site.js?v=31f6227c70" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -45,6 +45,7 @@
     <a href="#professors" data-view="professors">By professor</a>
     <a href="#rooms" data-view="rooms">By room</a>
     <a href="#manage-data" data-view="manage-data">Manage Data</a>
+    <a href="#auto-generate" data-view="auto-generate">Auto-Generate</a>
   </nav>
 
   <section class="page-section" id="timetable">
@@ -202,7 +203,7 @@
                   <input id="room-filter" type="search" placeholder="Search rooms" autocomplete="off">
                 </label>
                 <div class="manage-actionbar-actions">
-                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Capacity" data-tip="CSV columns: Name, Capacity">?</span>
+                  <span class="csv-help" tabindex="0" role="note" aria-label="CSV columns: Name, Capacity, Type" data-tip="CSV columns: Name, Capacity, Type">?</span>
                   <button type="button" class="btn" data-csv="rooms">Import CSV</button>
                   <button type="button" class="btn btn-primary" data-add="room">+ Add room</button>
                 </div>
@@ -333,6 +334,13 @@
                   <label for="room-capacity">Capacity (optional)</label>
                   <input id="room-capacity" name="capacity" type="number" min="1" step="1" placeholder="e.g. 40">
                 </div>
+                <div class="field">
+                  <label for="room-type">Room type</label>
+                  <select id="room-type" name="type">
+                    <option value="LECTURE">Lecture Room</option>
+                    <option value="LAB">Computer Lab</option>
+                  </select>
+                </div>
               </div>
               <p id="room-error" class="error" hidden></p>
               <div class="form-actions">
@@ -411,6 +419,99 @@
         <div class="card manage-about">
           <h2>About your data</h2>
           <p class="muted">This timetable is saved in this browser using localStorage. It is not uploaded anywhere. Use Export JSON to keep a backup, and Import JSON to move it to another browser.</p>
+        </div>
+      </section>
+
+      <section class="page-section" id="auto-generate">
+        <div class="setup-head manage-head">
+          <div>
+            <h2>Auto-generate</h2>
+            <p class="muted">Build a conflict-free draft from your sections, subjects and rules.</p>
+          </div>
+          <ol class="wizard-progress" aria-label="Wizard progress">
+            <li class="wizard-step is-active" data-stepdot="1"><span>1</span> Setup</li>
+            <li class="wizard-step" data-stepdot="2"><span>2</span> Generate</li>
+            <li class="wizard-step" data-stepdot="3"><span>3</span> Preview</li>
+          </ol>
+        </div>
+
+        <div class="card wizard-card" data-wizard-step="1">
+          <div class="wizard-lead">
+            <h3>1. Select sections, subjects and meeting patterns</h3>
+            <p class="muted">Pick the sections to generate. Each subject can be one weekly block or a paired twice-a-week meeting.</p>
+          </div>
+          <div class="wizard-block">
+            <div class="wizard-block-head">
+              <h4>Target sections</h4>
+              <label class="wizard-check"><input type="checkbox" id="ag-select-all"> Select all</label>
+            </div>
+            <div id="ag-sections" class="ag-sections"></div>
+            <p id="ag-sections-empty" class="wizard-empty" hidden>No sections yet. Add sections in <a href="#manage-data">Manage Data</a> first.</p>
+          </div>
+          <div class="wizard-block">
+            <div class="wizard-block-head">
+              <h4>Subject configuration</h4>
+              <span class="muted" id="ag-subject-count"></span>
+            </div>
+            <div id="ag-subjects" class="ag-subjects"></div>
+            <p id="ag-subjects-empty" class="wizard-empty">Select at least one section to configure its subjects.</p>
+          </div>
+          <div class="wizard-block">
+            <h4>Scheduling rules</h4>
+            <div class="ag-rules">
+              <label class="ag-rule"><input type="checkbox" id="ag-rule-availability" checked><span><b>Respect professor availability</b><small>Only use days and hours each professor marked as available.</small></span></label>
+              <label class="ag-rule"><input type="checkbox" id="ag-rule-conflicts" checked><span><b>Prevent double-booking</b><small>Avoid room, professor and section clashes with saved and new classes.</small></span></label>
+              <label class="ag-rule"><input type="checkbox" id="ag-rule-labrooms" checked><span><b>Match labs to computer labs</b><small>LAB classes only use rooms marked as Computer Lab.</small></span></label>
+              <label class="ag-rule"><input type="checkbox" id="ag-rule-lunch"><span><b>Protect lunch break</b><small>Keep 12:00 PM to 1:00 PM free.</small></span></label>
+            </div>
+            <div class="ag-hours">
+              <div class="field">
+                <label for="ag-start">School hours start</label>
+                <select id="ag-start"><option value="07:00">07:00 AM</option><option value="07:30" selected>07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30">08:30 PM</option><option value="21:00">09:00 PM</option></select>
+              </div>
+              <div class="field">
+                <label for="ag-end">School hours end</label>
+                <select id="ag-end"><option value="07:00">07:00 AM</option><option value="07:30">07:30 AM</option><option value="08:00">08:00 AM</option><option value="08:30">08:30 AM</option><option value="09:00">09:00 AM</option><option value="09:30">09:30 AM</option><option value="10:00">10:00 AM</option><option value="10:30">10:30 AM</option><option value="11:00">11:00 AM</option><option value="11:30">11:30 AM</option><option value="12:00">12:00 PM</option><option value="12:30">12:30 PM</option><option value="13:00">01:00 PM</option><option value="13:30">01:30 PM</option><option value="14:00">02:00 PM</option><option value="14:30">02:30 PM</option><option value="15:00">03:00 PM</option><option value="15:30">03:30 PM</option><option value="16:00">04:00 PM</option><option value="16:30">04:30 PM</option><option value="17:00">05:00 PM</option><option value="17:30">05:30 PM</option><option value="18:00">06:00 PM</option><option value="18:30">06:30 PM</option><option value="19:00">07:00 PM</option><option value="19:30">07:30 PM</option><option value="20:00">08:00 PM</option><option value="20:30" selected>08:30 PM</option><option value="21:00">09:00 PM</option></select>
+              </div>
+            </div>
+          </div>
+          <div class="wizard-actions">
+            <span id="ag-step1-status" class="muted" role="status"></span>
+            <button type="button" class="btn btn-primary" id="ag-next">Next: Generate &rarr;</button>
+          </div>
+        </div>
+
+        <div class="card wizard-card" data-wizard-step="2" hidden>
+          <div class="wizard-lead">
+            <h3>2. Generate</h3>
+            <p class="muted">The engine places the hardest classes first, then fills the rest without double-booking.</p>
+          </div>
+          <div id="ag-summary" class="ag-summary"></div>
+          <div class="wizard-actions">
+            <button type="button" class="btn" id="ag-back-1">&larr; Back</button>
+            <button type="button" class="btn btn-primary" id="ag-generate">Generate schedule</button>
+          </div>
+        </div>
+
+        <div class="card wizard-card" data-wizard-step="3" hidden>
+          <div id="ag-banner" class="ag-banner" role="status"></div>
+          <div class="ag-preview-tools">
+            <label class="ag-section-switch" for="ag-section-select">Section
+              <select id="ag-section-select"></select>
+            </label>
+            <span class="muted" id="ag-preview-note"></span>
+          </div>
+          <div id="ag-preview" class="ag-preview"></div>
+          <div id="ag-conflicts" class="ag-conflicts"></div>
+          <div class="wizard-actions ag-publish-actions">
+            <button type="button" class="btn" id="ag-back-2">&larr; Back to rules</button>
+            <button type="button" class="btn" id="ag-shuffle">Shuffle / Regenerate</button>
+            <div class="ag-mode">
+              <label><input type="radio" name="ag-mode" value="append" checked> Append to existing schedule</label>
+              <label><input type="radio" name="ag-mode" value="replace"> Replace schedules for selected sections</label>
+            </div>
+            <button type="button" class="btn btn-primary" id="ag-apply">Apply to timetable</button>
+          </div>
         </div>
       </section>
 
