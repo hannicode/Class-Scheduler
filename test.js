@@ -698,7 +698,7 @@ test("the timetable is a searchable split view grouped by year", () => {
   assert.ok(index.includes('placeholder="Search section, e.g. CCIS 2A..."'), "the section search hint is missing");
   assert.ok(!/<section[^>]*id="timetable"[^>]*>\s*<h2>Timetable<\/h2>/.test(index), "the timetable still has a plain heading");
 
-  assert.ok(css.includes("transition: width .25s ease"), "the sidebar does not animate its width");
+  assert.ok(css.includes("transition: all .25s var(--ease-spring)"), "the sidebar does not animate its width");
   assert.ok(css.includes(".section-sidebar:focus-within"), "the sidebar does not stay open while focused");
   assert.ok(css.includes(".section-card.is-active"), "the active section has no highlight");
   assert.ok(css.includes(".section-card[hidden]"), "a filtered-out section would still show");
@@ -761,7 +761,7 @@ test("the layout fills the screen and shares one card system", () => {
   assert.ok(index.includes('<div class="card manage-card">'), "each sub-tab has no elevated card");
   assert.ok(index.includes('id="manage-modal"') && index.includes("data-modal-close"),
     "the add/edit modal is missing");
-  assert.ok(css.includes("backdrop-filter: blur(4px)"), "the modal backdrop is not blurred");
+  assert.ok(css.includes("backdrop-filter: blur(20px) saturate(180%)"), "the modal backdrop is not blurred");
   assert.ok(index.includes('data-add="section"') && index.includes('data-csv="sections"'),
     "the panel action bar is incomplete");
   assert.ok(index.includes('data-tip="CSV columns: Name, Program, Year, Term"'),
@@ -860,11 +860,11 @@ test("the timetable supports dark mode and color themes", () => {
   assert.ok(css.includes('html[data-theme="dark"]'), "dark mode has no token overrides");
   assert.ok(css.includes("--accent-text: #93c5fd"), "dark mode has no high-contrast link color");
   assert.ok(css.includes('html[data-theme="dark"][data-palette="emerald"]'), "a palette has no dark-mode text color");
-  assert.ok(css.includes("transition: width .25s ease"), "the theme changes cannot repaint instantly");
+  assert.ok(css.includes("transition: all .25s var(--ease-spring)"), "the theme changes cannot repaint instantly");
   assert.ok(css.includes(".schedule-card {") && css.includes("border-top: 3px solid var(--accent-highlight)"),
     "the schedule has no elevated themed card");
   assert.ok(/\.schedule-top \{[\s\S]*?position: sticky/.test(css), "the day header is not sticky");
-  assert.ok(/\.class-block \{[\s\S]*?border-left: 4px/.test(css), "class blocks have no 4px color edge");
+  assert.ok(/\.class-block \{[\s\S]*?border-left: 3\.5px/.test(css), "class blocks have no 3.5px color edge");
   assert.ok(/\.class-block:hover \{[\s\S]*?translateY\(-1px\)/.test(css), "class blocks have no hover lift");
   assert.ok(css.includes("--grid-hour") && css.includes("--grid-half"), "the grid has no hour and half-hour tokens");
   assert.ok(/@media print \{[\s\S]*\.theme-tools[\s\S]*?display: none/.test(css), "printing still shows the theme tools");
@@ -889,15 +889,19 @@ test("the reader timetable offers warm light mode, quick edit, sharing and image
     "--border-color: #cfc6b6", "--grid-half: #e3dcd0", "--text-primary: #1c1917", "--text-secondary: #57534e"]) {
     assert.ok(css.includes(token), `light mode is missing ${token}`);
   }
-  for (const pastel of ["#dcfce7", "#e0e7ff", "#fef3c7", "#fce7f3"]) {
-    assert.ok(js.includes(pastel), `class cards are missing the ${pastel} pastel`);
+  for (const tint of ["rgba(52, 199, 89, 0.16)", "rgba(0, 122, 255, 0.16)",
+    "rgba(255, 149, 0, 0.16)", "rgba(175, 82, 222, 0.16)"]) {
+    assert.ok(js.includes(tint), `class cards are missing the ${tint} tint`);
+  }
+  for (const edge of ["#34C759", "#007AFF", "#FF9500", "#AF52DE"]) {
+    assert.ok(js.includes(edge), `class cards are missing the ${edge} edge`);
   }
   assert.ok(css.includes("-webkit-print-color-adjust: exact") && css.includes("print-color-adjust: exact"),
     "print colours are not preserved");
-  assert.ok(/@media print \{[\s\S]*border-left: 4px solid var\(--class-edge/.test(css),
+  assert.ok(/@media print \{[\s\S]*border-left: 3\.5px solid var\(--class-edge/.test(css),
     "printed class cards lose their colour edge");
-  assert.ok(/\.class-block \{[^}]*border-left: 4px solid var\(--class-edge/.test(css),
-    "light class cards lose their 4px edge");
+  assert.ok(/\.class-block \{[^}]*border-left: 3\.5px solid var\(--class-edge/.test(css),
+    "light class cards lose their 3.5px edge");
 
   // Mobile: horizontal grid scrolling and a tap-to-open section drawer.
   assert.ok(/\.schedule-scroll \{[^}]*overflow: auto/.test(css), "the timetable does not scroll");
@@ -936,6 +940,54 @@ test("the reader timetable offers warm light mode, quick edit, sharing and image
   assert.ok(js.includes("share=") && js.includes("Save a copy to my browser"),
     "a shared link cannot be saved");
   assert.ok(css.includes(".share-banner") && css.includes(".qe-warning"), "the new UI has no styles");
+});
+
+test("the timetable follows the Apple HIG without gradients", () => {
+  const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  const index = site["index.html"];
+  const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
+
+  // SF-style typography and tabular numbers.
+  assert.ok(css.includes('-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif'),
+    "the Apple system font stack is missing");
+  assert.ok(/h1 \{[^}]*letter-spacing: -\.02em/.test(css), "large headings are not tight");
+  assert.ok(css.includes("font-variant-numeric: tabular-nums"), "times and stats are not tabular");
+
+  // Matte surfaces with hairlines and ultra-soft ambient shadows, never gradients.
+  assert.ok(css.includes("--hairline: rgba(0, 0, 0, .08)"), "the light hairline token is missing");
+  assert.ok(css.includes("--hairline: rgba(255, 255, 255, .1)"), "the dark hairline token is missing");
+  assert.ok(css.includes("--shadow-sm: 0 2px 10px rgba(0, 0, 0, .04)"),
+    "the ambient shadow is missing");
+  assert.ok(!/gradient/i.test(css) && !/gradient/i.test(js), "a gradient is still present");
+  assert.ok(/\.schedule-lines \{/.test(css) && /\.schedule-line\.is-hour/.test(css),
+    "the grid lines are not drawn with borders");
+
+  // Frosted glass toolbar, segmented navigation and section drawer.
+  assert.ok(css.includes("--glass-track: rgba(120, 120, 128, .12)"), "the segmented track is missing");
+  assert.ok(css.includes("backdrop-filter: blur(20px) saturate(180%)"), "frosted glass is missing");
+  assert.ok(/\.jump \{[\s\S]*?border-radius: 10px/.test(css), "the navigation is not a segmented control");
+  assert.ok(/\.jump a\.active \{[\s\S]*?background: var\(--accent-primary\)/.test(css),
+    "the active segment is not an elevated solid pill");
+  assert.ok(/\.section-sidebar \{[\s\S]*?backdrop-filter: blur\(20px\) saturate\(180%\)/.test(css),
+    "the sections drawer is not frosted");
+  assert.ok(/\.schedule-top \{[\s\S]*?backdrop-filter: blur\(20px\) saturate\(180%\)/.test(css),
+    "the sticky day bar is not frosted");
+
+  // Calendar event blocks and macOS widget stats.
+  assert.ok(/\.class-block \{[\s\S]*?border-left: 3\.5px solid/.test(css), "class blocks lack the 3.5px edge");
+  assert.ok(/\.class-block \{[\s\S]*?border-radius: 8px/.test(css), "class blocks are not 8px rounded");
+  assert.ok(/\.schedule-stat \{[\s\S]*?border-radius: 14px/.test(css), "the stat widgets are not squircles");
+  assert.ok(css.includes("--apple-green: #34c759") && css.includes("--apple-amber: #ff9500"),
+    "Apple system status colours are missing");
+  assert.ok(js.includes("rgba(52, 199, 89, 0.16)") && js.includes("#34C759"),
+    "class blocks are not tinted like Calendar events");
+  assert.ok(/\.role-badge \{[\s\S]*?border-radius: 999px/.test(css), "the class badges are not capsules");
+
+  // Tactile spring transitions and press feedback.
+  assert.ok(css.includes("--ease-spring: cubic-bezier(.25, .8, .25, 1)"), "the spring curve is missing");
+  assert.ok(css.includes("transition: all .2s var(--ease-spring)"), "controls are not spring-animated");
+  assert.ok(css.includes("transform: scale(.98)"), "controls have no press feedback");
 });
 
 test("the setup forms use half-hour time dropdowns", () => {

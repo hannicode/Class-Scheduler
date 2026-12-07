@@ -284,15 +284,26 @@ The header carries a dark mode toggle and a color-theme menu. The four themes ar
 Green** and **Crimson**. Both choices are saved in this browser, and the page
 applies them before the stylesheet loads so there is no flash of the wrong
 theme. Light mode uses a warm beige/sand palette — oatmeal page, cream cards,
-sand headers and espresso ink — with emerald, indigo, amber and rose class
-cards, dark text and a 4px colour edge. Dark mode repaints the whole site in
-slate, with translucent class blocks that keep their subject colors readable.
+sand headers and espresso ink — with translucent green, blue, amber and purple
+Calendar-style class cards, dark text and a 3.5px colour edge. Dark mode repaints
+the whole site in slate, with translucent class blocks that keep their subject
+colors readable.
+
+Visually the reader follows Apple's Human Interface Guidelines: an SF-style
+system font stack, tight letter-spacing on large headings, tabular numerals for
+times and stats, solid matte surfaces separated by 1px hairlines, ultra-soft
+ambient shadows, and no gradients anywhere. The tab bar is an Apple segmented
+control inside a frosted, sticky glass track; the Sections drawer and the sticky
+day header are frosted too. Class blocks look like Calendar events with 8px
+corners and capsule badges, while the stats are 14px squircle widgets using
+Apple's green, blue and amber status colours. Controls answer with a gentle
+spring transition and a scale-down press.
 
 The schedule sits in an elevated card. Its TIME and MON-SAT header stays in place
 while the grid scrolls, full hours use solid lines and half hours use dashed
 ones. **Print / Save PDF** prints just the schedule in light mode and hides the
-sidebar, tabs and theme controls; the pastel class fills and colour edges are
-kept in PDF exports with `print-color-adjust: exact`.
+sidebar, tabs and theme controls; the translucent class fills and colour edges
+are kept in PDF exports with `print-color-adjust: exact`.
 
 A compact strip above the grid shows the number of **Classes**, the **Weekly
 hours** and a **Conflicts** badge. The badge is green when nothing overlaps and
@@ -378,7 +389,7 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Thirty-four checks, no framework: the data folder is complete, every section
+Thirty-five checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse
@@ -388,10 +399,11 @@ through its index, the reader site is static and complete, its page sections
 stay out of the timetable styles, its tabs route by hash, its layout fills the
 screen with compact shared cards, its dark mode and color themes are wired to
 storage, its warm light mode, quick edit, workload strip, share link and image
-export are present, the pre-flight checklist blocks only a missing draft, every
-page answers, and the network password protects editing while the published
-timetable stays public. It never writes to the repo, so it is safe to run at any
-time.
+export are present, its Apple HIG typography, segmented navigation, frosted
+surfaces and gradient-free Calendar blocks hold together, the pre-flight
+checklist blocks only a missing draft, every page answers, and the network
+password protects editing while the published timetable stays public. It never
+writes to the repo, so it is safe to run at any time.
 
 ---
 

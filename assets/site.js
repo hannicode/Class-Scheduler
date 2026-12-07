@@ -56,13 +56,18 @@
 
   var STORAGE_KEY = "class-scheduler-data-v1";
   var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  // Rich, legible pastels for class cards: emerald, indigo, amber and rose.
-  var PALETTE = ["#dcfce7", "#e0e7ff", "#fef3c7", "#fce7f3"];
+  // Apple Calendar event tints: green, blue, amber and purple.
+  var PALETTE = [
+    "rgba(52, 199, 89, 0.16)",
+    "rgba(0, 122, 255, 0.16)",
+    "rgba(255, 149, 0, 0.16)",
+    "rgba(175, 82, 222, 0.16)"
+  ];
   var PALETTE_EDGES = {
-    "#dcfce7": "#16a34a",
-    "#e0e7ff": "#4f46e5",
-    "#fef3c7": "#d97706",
-    "#fce7f3": "#db2777"
+    "rgba(52, 199, 89, 0.16)": "#34C759",
+    "rgba(0, 122, 255, 0.16)": "#007AFF",
+    "rgba(255, 149, 0, 0.16)": "#FF9500",
+    "rgba(175, 82, 222, 0.16)": "#AF52DE"
   };
 
   function esc(value) {
@@ -911,10 +916,15 @@
       var first = 7 * 60;
       var last = 21 * 60;
       var times = "";
+      var lines = "";
       for (var minute = first; minute < last; minute += 30) {
-        times += '<div class="schedule-time' + (minute % 60 === 0 ? " is-hour" : "") + '">' +
+        var hour = minute % 60 === 0;
+        times += '<div class="schedule-time' + (hour ? " is-hour" : "") + '">' +
           clockLabel(minute) + "</div>";
+        lines += '<span class="schedule-line' + (hour ? " is-hour" : "") +
+          '" style="top:calc(var(--slot-size) * ' + ((minute - first) / 30) + ')"></span>';
       }
+      var lineLayer = '<div class="schedule-lines" aria-hidden="true">' + lines + "</div>";
       var heads = DAYS.map(function (day) { return "<div>" + day + "</div>"; }).join("");
       var columns = DAYS.map(function (day) {
         var blocks = list
@@ -922,7 +932,7 @@
           .sort(function (a, b) { return toMinutes(a.start) - toMinutes(b.start); })
           .map(function (item) { return classBlock(item, dataset, editable); })
           .join("");
-        return '<div class="schedule-day">' + blocks + "</div>";
+        return '<div class="schedule-day">' + lineLayer + blocks + "</div>";
       }).join("");
       return '<div class="schedule-scroll"><div class="schedule">' +
         '<div class="schedule-top"><div class="schedule-top-gutter">Time</div>' +
