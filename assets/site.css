@@ -70,7 +70,8 @@
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, .16);
   --grid-hour: #cfc6b6;
   --grid-half: #e3dcd0;
-  --slot-size: clamp(24px, 2.5vh, 28px);
+  /* Exactly 30px per half-hour slot: one pixel per minute. */
+  --slot-size: 30px;
   --class-ink: #1c1917;
   --class-muted: #57534e;
   --badge-lec: #007aff;
@@ -1404,6 +1405,36 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
   border-radius: 12px;
   background: var(--bg-card);
 }
+/* html2canvas cannot clip a scroll box or paint backdrop-filter reliably. */
+body.is-exporting .schedule-card {
+  width: auto !important;
+  min-width: 940px;
+  max-width: none !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+}
+body.is-exporting .schedule-scroll {
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+body.is-exporting .schedule { width: 100% !important; min-width: 900px !important; }
+body.is-exporting .schedule-top { position: static !important; box-shadow: none !important; }
+body.is-exporting .schedule-head-actions,
+body.is-exporting .timetable-status { display: none !important; }
+body.is-exporting .schedule-card,
+body.is-exporting .schedule-card * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+.schedule,
+.schedule-body,
+.schedule-top,
+.schedule-times,
+.schedule-days,
+.schedule-days-head { box-sizing: border-box; }
 .schedule { width: 100%; min-width: 900px; }
 .schedule-top {
   position: sticky;
@@ -1454,7 +1485,10 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
 .schedule-times { display: flex; flex-direction: column; background: var(--bg-subtle); }
 .schedule-time {
   flex: 0 0 var(--slot-size);
+  box-sizing: border-box;
   height: var(--slot-size);
+  min-height: var(--slot-size);
+  max-height: var(--slot-size);
   padding: 3px 7px 0 2px;
   border-top: 1px dashed var(--grid-half);
   color: var(--text-muted);
@@ -1480,7 +1514,10 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
 }
 .schedule-day {
   position: relative;
+  box-sizing: border-box;
+  height: calc(var(--slot-size) * 28);
   min-height: calc(var(--slot-size) * 28);
+  max-height: calc(var(--slot-size) * 28);
   border-left: 1px solid var(--hairline);
   background: var(--bg-card);
 }
@@ -1496,10 +1533,13 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
 .schedule-day:first-child { border-left: none; }
 .class-block {
   position: absolute;
-  left: 3px;
-  right: 3px;
+  left: 4px;
+  right: 4px;
   z-index: 1;
-  min-height: 22px;
+  box-sizing: border-box;
+  min-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
   padding: 5px 7px 5px 9px;
   border: 1px solid var(--hairline);
   border-left: 3.5px solid var(--class-edge, rgba(15, 23, 42, .35));

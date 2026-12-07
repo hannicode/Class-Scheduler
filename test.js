@@ -743,9 +743,9 @@ test("the layout fills the screen and shares one card system", () => {
   assert.ok(/\.section-main \{[\s\S]*?flex: 1 1 auto !important/.test(css),
     "the schedule column cannot fill the remaining width");
   assert.ok(/href="assets\/site\.css\?v=[a-f0-9]{10}"/.test(index), "asset URLs are not cache-busted");
-  assert.ok(css.includes("--slot-size: clamp(24px, 2.5vh, 28px)"), "the timetable rows have no compact slot size");
-  assert.ok(/\.schedule-day \{[\s\S]*?min-height: calc\(var\(--slot-size\) \* 28\)/.test(css),
-    "the full day is not drawn with compact rows");
+  assert.ok(css.includes("--slot-size: 30px"), "the timetable rows are not a fixed 30px slot");
+  assert.ok(/\.schedule-day \{[\s\S]*?height: calc\(var\(--slot-size\) \* 28\)/.test(css),
+    "the full day is not drawn with exact 30px rows");
   assert.ok(/\.schedule-body \{[\s\S]*?grid-template-columns: 80px minmax\(0, 1fr\) 80px/.test(css),
     "the timetable gutters are not compact and fixed");
   assert.ok(/\.schedule-days \{[\s\S]*?repeat\(6, minmax\(0, 1fr\)\) !important/.test(css),
@@ -781,6 +781,43 @@ test("the layout fills the screen and shares one card system", () => {
   assert.ok(js.includes("function renderGroups") && js.includes('data-group="') && js.includes("group-select"),
     "the professor and room views have no selector");
   assert.ok(js.includes("buildSectionGrid(list)"), "the professor and room views do not share the timetable grid");
+});
+
+test("class blocks land on their exact time lines and export the full card", () => {
+  const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
+  const index = site["index.html"];
+  const css = site["assets/site.css"];
+  const js = site["assets/site.js"];
+
+  // One pixel per minute: 30px rows, no vertical margins, exact top/height in px.
+  assert.ok(css.includes("--slot-size: 30px"), "the half-hour slot is not exactly 30px");
+  assert.ok(/\.schedule-day \{[\s\S]*?box-sizing: border-box;[\s\S]*?height: calc\(var\(--slot-size\) \* 28\)/.test(css),
+    "the day column has no fixed 28-slot height");
+  assert.ok(/\.schedule-time \{[\s\S]*?height: var\(--slot-size\);[\s\S]*?min-height: var\(--slot-size\);[\s\S]*?max-height: var\(--slot-size\);/.test(css),
+    "a half-hour row is not pinned to the slot height");
+  assert.ok(/\.class-block \{[\s\S]*?margin-top: 0;[\s\S]*?margin-bottom: 0;/.test(css),
+    "class blocks keep a vertical margin and drift off their lines");
+  assert.ok(/top:' \+ topPx \+\s*"\s*px;height:" \+ heightPx \+ "px;/.test(js) &&
+    /var topPx = Math\.round\(\(from - 420\) \* 100\) \/ 100;/.test(js) &&
+    /var heightPx = Math\.round\(\(to - from\) \* 100\) \/ 100;/.test(js),
+    "the class block does not use 1px-per-minute geometry");
+  assert.ok(/top:' \+ \(minute - first\) \+ 'px/.test(js),
+    "the grid lines are not measured in the same pixels as the class blocks");
+
+  // Snapshot export expands the scroll box and strips effects html2canvas cannot paint.
+  assert.ok(js.includes('querySelector(".schedule-card")'), "image export does not capture the whole card");
+  assert.ok(js.includes('classList.add("is-exporting")') && js.includes('classList.remove("is-exporting")'),
+    "image export does not enter and leave its snapshot mode");
+  assert.ok(/body\.is-exporting \.schedule-scroll \{[\s\S]*?max-height: none !important;[\s\S]*?overflow: visible !important;/.test(css),
+    "the snapshot does not expand the scrollable timetable");
+  assert.ok(/body\.is-exporting \.schedule-head-actions,[\s\S]*?display: none !important;/.test(css),
+    "the action buttons are still printed in the snapshot");
+  assert.ok(/body\.is-exporting \.schedule-card,[\s\S]*?backdrop-filter: none !important;/.test(css),
+    "backdrop-filter is left on for html2canvas");
+  assert.ok(js.includes("scale: 2") && js.includes("useCORS: true"),
+    "the snapshot is not rendered at 2x with CORS");
+  assert.ok(index.includes("html2canvas/1.4.1/html2canvas.min.js"),
+    "html2canvas is not pinned to a working CDN build");
 });
 
 test("the auto-generate wizard builds conflict-free drafts", () => {

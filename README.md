@@ -301,7 +301,9 @@ spring transition and a scale-down press.
 
 The schedule sits in an elevated card. Its TIME and MON-SAT header stays in place
 while the grid scrolls, full hours use solid lines and half hours use dashed
-ones. **Print / Save PDF** prints just the schedule in light mode and hides the
+ones. Every half-hour row is exactly 30px, so class blocks are positioned at one
+pixel per minute and their edges land flush on the start and end time lines.
+**Print / Save PDF** prints just the schedule in light mode and hides the
 sidebar, tabs and theme controls; the translucent class fills and colour edges
 are kept in PDF exports with `print-color-adjust: exact`.
 
@@ -316,8 +318,10 @@ new slot overlaps another class or falls outside the professor's availability.
 Saving writes straight to this browser's localStorage. The same header carries
 **Share link** and **Save as image**: Share link packs the visible timetable into
 the URL, and opening that link shows a read-only copy with a **Save a copy to my
-browser** button. Save as image renders a high-resolution PNG of the grid with
-html2canvas.
+browser** button. Save as image temporarily expands the scrollable grid and
+disables backdrop blur, then renders the whole card as a clean 2x PNG with
+html2canvas and restores the page; the action buttons are hidden from the
+snapshot so the download reads like an official schedule poster.
 
 Every other tab uses the same elevated cards and theme tokens. Manage Data is a
 sub-tabbed workspace with one card per data type, live counts, live search,
@@ -389,7 +393,7 @@ The zero-tech option still works: copy the whole `data` folder somewhere safe.
 npm test
 ```
 
-Thirty-five checks, no framework: the data folder is complete, every section
+Thirty-six checks, no framework: the data folder is complete, every section
 points at a real professor and subject, the solver places all 60 sections
 without breaking a hard constraint, a locked section stays pinned, a professor's
 available days are enforced, availability codes round-trip, the forms refuse
@@ -400,7 +404,8 @@ stay out of the timetable styles, its tabs route by hash, its layout fills the
 screen with compact shared cards, its dark mode and color themes are wired to
 storage, its warm light mode, quick edit, workload strip, share link and image
 export are present, its Apple HIG typography, segmented navigation, frosted
-surfaces and gradient-free Calendar blocks hold together, the pre-flight
+surfaces and gradient-free Calendar blocks hold together, class blocks sit on
+exact 30px time lines and the image export expands the full card, the pre-flight
 checklist blocks only a missing draft, every page answers, and the network
 password protects editing while the published timetable stays public. It never
 writes to the repo, so it is safe to run at any time.

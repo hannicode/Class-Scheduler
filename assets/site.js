@@ -891,13 +891,14 @@
       var bg = colorFor(info.code);
       var span = to - from;
       var compact = span < 60 ? " is-short" : span < 75 ? " is-tight" : "";
-      var topUnits = Math.round(((from - 420) / 30) * 1000) / 1000;
-      var spanUnits = Math.round((span / 30) * 1000) / 1000;
+      /* One pixel per minute: every class edge lands on its time line. */
+      var topPx = Math.round((from - 420) * 100) / 100;
+      var heightPx = Math.round((to - from) * 100) / 100;
       var editAttrs = editable
         ? ' data-assignment-id="' + esc(item.id) + '" role="button" tabindex="0" aria-label="Edit ' + esc(info.code) + ' ' + esc(info.section) + '"'
         : "";
-      return '<div class="class-block' + compact + '"' + editAttrs + ' style="top:calc(var(--slot-size) * ' + topUnits +
-        ");height:calc(var(--slot-size) * " + spanUnits + ");--class-bg:" + bg +
+      return '<div class="class-block' + compact + '"' + editAttrs + ' style="top:' + topPx +
+        "px;height:" + heightPx + "px;--class-bg:" + bg +
         ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
         '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
           '<span class="class-badges">' +
@@ -922,7 +923,7 @@
         times += '<div class="schedule-time' + (hour ? " is-hour" : "") + '">' +
           clockLabel(minute) + "</div>";
         lines += '<span class="schedule-line' + (hour ? " is-hour" : "") +
-          '" style="top:calc(var(--slot-size) * ' + ((minute - first) / 30) + ')"></span>';
+          '" style="top:' + (minute - first) + 'px"></span>';
       }
       var lineLayer = '<div class="schedule-lines" aria-hidden="true">' + lines + "</div>";
       var heads = DAYS.map(function (day) { return "<div>" + day + "</div>"; }).join("");
@@ -1421,32 +1422,57 @@
     }
 
     function exportTimetableImage() {
-      var grid = timetableBox ? timetableBox.querySelector(".schedule") : null;
-      if (!grid) return;
+      var card = timetableBox ? timetableBox.querySelector(".schedule-card") : null;
+      if (!card) return;
       if (!window.html2canvas) {
         timetableSay("Image export needs an internet connection to load html2canvas.");
         return;
       }
       timetableSay("Rendering a high-resolution image…");
       var background = (window.getComputedStyle(document.documentElement).getPropertyValue("--bg-card") || "#faf7f2").trim();
-      window.html2canvas(grid, {
-        scale: Math.max(2, window.devicePixelRatio || 1),
-        backgroundColor: background || "#faf7f2",
-        useCORS: true,
-        logging: false
-      }).then(function (canvas) {
-        var link = document.createElement("a");
-        var section = activeSection();
-        var slug = section ? section.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "timetable";
-        link.download = "timetable-" + (slug || "schedule") + ".png";
-        link.href = canvas.toDataURL("image/png");
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        timetableSay("Image saved as PNG.");
-      }).catch(function () {
-        timetableSay("Could not render the image. Try again or use Print / Save PDF.");
-      });
+      var scrollBox = card.querySelector(".schedule-scroll");
+      var savedTop = scrollBox ? scrollBox.scrollTop : 0;
+      var savedLeft = scrollBox ? scrollBox.scrollLeft : 0;
+
+      // html2canvas clips scroll boxes and paints backdrop-filter as blank.
+      // Expand the card for the snapshot, then put everything back.
+      document.body.classList.add("is-exporting");
+      if (scrollBox) { scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0; }
+
+      function restore() {
+        document.body.classList.remove("is-exporting");
+        if (scrollBox) { scrollBox.scrollTop = savedTop; scrollBox.scrollLeft = savedLeft; }
+      }
+      function nextFrame(callback) {
+        if (window.requestAnimationFrame) window.requestAnimationFrame(callback);
+        else window.setTimeout(callback, 16);
+      }
+      function capture() {
+        window.html2canvas(card, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: background || "#faf7f2",
+          logging: false,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: Math.max(card.scrollWidth, 940),
+          windowHeight: card.scrollHeight
+        }).then(function (canvas) {
+          var link = document.createElement("a");
+          var section = activeSection();
+          var slug = section ? section.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "timetable";
+          link.download = "timetable-" + (slug || "schedule") + ".png";
+          link.href = canvas.toDataURL("image/png");
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          timetableSay("Image saved as PNG.");
+        }).catch(function () {
+          timetableSay("Could not render the image. Try again or use Print / Save PDF.");
+        }).then(restore, restore);
+      }
+      // Two frames let the expanded layout settle before the snapshot.
+      nextFrame(function () { nextFrame(capture); });
     }
 
     if (timetableBox) {

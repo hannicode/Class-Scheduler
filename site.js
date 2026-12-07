@@ -62,7 +62,8 @@ ${TIMETABLE_CSS}
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, .16);
   --grid-hour: #cfc6b6;
   --grid-half: #e3dcd0;
-  --slot-size: clamp(24px, 2.5vh, 28px);
+  /* Exactly 30px per half-hour slot: one pixel per minute. */
+  --slot-size: 30px;
   --class-ink: #1c1917;
   --class-muted: #57534e;
   --badge-lec: #007aff;
@@ -1396,6 +1397,36 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
   border-radius: 12px;
   background: var(--bg-card);
 }
+/* html2canvas cannot clip a scroll box or paint backdrop-filter reliably. */
+body.is-exporting .schedule-card {
+  width: auto !important;
+  min-width: 940px;
+  max-width: none !important;
+  overflow: visible !important;
+  box-shadow: none !important;
+}
+body.is-exporting .schedule-scroll {
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+body.is-exporting .schedule { width: 100% !important; min-width: 900px !important; }
+body.is-exporting .schedule-top { position: static !important; box-shadow: none !important; }
+body.is-exporting .schedule-head-actions,
+body.is-exporting .timetable-status { display: none !important; }
+body.is-exporting .schedule-card,
+body.is-exporting .schedule-card * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+.schedule,
+.schedule-body,
+.schedule-top,
+.schedule-times,
+.schedule-days,
+.schedule-days-head { box-sizing: border-box; }
 .schedule { width: 100%; min-width: 900px; }
 .schedule-top {
   position: sticky;
@@ -1446,7 +1477,10 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
 .schedule-times { display: flex; flex-direction: column; background: var(--bg-subtle); }
 .schedule-time {
   flex: 0 0 var(--slot-size);
+  box-sizing: border-box;
   height: var(--slot-size);
+  min-height: var(--slot-size);
+  max-height: var(--slot-size);
   padding: 3px 7px 0 2px;
   border-top: 1px dashed var(--grid-half);
   color: var(--text-muted);
@@ -1472,7 +1506,10 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
 }
 .schedule-day {
   position: relative;
+  box-sizing: border-box;
+  height: calc(var(--slot-size) * 28);
   min-height: calc(var(--slot-size) * 28);
+  max-height: calc(var(--slot-size) * 28);
   border-left: 1px solid var(--hairline);
   background: var(--bg-card);
 }
@@ -1488,10 +1525,13 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
 .schedule-day:first-child { border-left: none; }
 .class-block {
   position: absolute;
-  left: 3px;
-  right: 3px;
+  left: 4px;
+  right: 4px;
   z-index: 1;
-  min-height: 22px;
+  box-sizing: border-box;
+  min-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
   padding: 5px 7px 5px 9px;
   border: 1px solid var(--hairline);
   border-left: 3.5px solid var(--class-edge, rgba(15, 23, 42, .35));
@@ -2730,13 +2770,14 @@ const SITE_JS = `
       var bg = colorFor(info.code);
       var span = to - from;
       var compact = span < 60 ? " is-short" : span < 75 ? " is-tight" : "";
-      var topUnits = Math.round(((from - 420) / 30) * 1000) / 1000;
-      var spanUnits = Math.round((span / 30) * 1000) / 1000;
+      /* One pixel per minute: every class edge lands on its time line. */
+      var topPx = Math.round((from - 420) * 100) / 100;
+      var heightPx = Math.round((to - from) * 100) / 100;
       var editAttrs = editable
         ? ' data-assignment-id="' + esc(item.id) + '" role="button" tabindex="0" aria-label="Edit ' + esc(info.code) + ' ' + esc(info.section) + '"'
         : "";
-      return '<div class="class-block' + compact + '"' + editAttrs + ' style="top:calc(var(--slot-size) * ' + topUnits +
-        ");height:calc(var(--slot-size) * " + spanUnits + ");--class-bg:" + bg +
+      return '<div class="class-block' + compact + '"' + editAttrs + ' style="top:' + topPx +
+        "px;height:" + heightPx + "px;--class-bg:" + bg +
         ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
         '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
           '<span class="class-badges">' +
@@ -2761,7 +2802,7 @@ const SITE_JS = `
         times += '<div class="schedule-time' + (hour ? " is-hour" : "") + '">' +
           clockLabel(minute) + "</div>";
         lines += '<span class="schedule-line' + (hour ? " is-hour" : "") +
-          '" style="top:calc(var(--slot-size) * ' + ((minute - first) / 30) + ')"></span>';
+          '" style="top:' + (minute - first) + 'px"></span>';
       }
       var lineLayer = '<div class="schedule-lines" aria-hidden="true">' + lines + "</div>";
       var heads = DAYS.map(function (day) { return "<div>" + day + "</div>"; }).join("");
@@ -3260,32 +3301,57 @@ const SITE_JS = `
     }
 
     function exportTimetableImage() {
-      var grid = timetableBox ? timetableBox.querySelector(".schedule") : null;
-      if (!grid) return;
+      var card = timetableBox ? timetableBox.querySelector(".schedule-card") : null;
+      if (!card) return;
       if (!window.html2canvas) {
         timetableSay("Image export needs an internet connection to load html2canvas.");
         return;
       }
       timetableSay("Rendering a high-resolution image…");
       var background = (window.getComputedStyle(document.documentElement).getPropertyValue("--bg-card") || "#faf7f2").trim();
-      window.html2canvas(grid, {
-        scale: Math.max(2, window.devicePixelRatio || 1),
-        backgroundColor: background || "#faf7f2",
-        useCORS: true,
-        logging: false
-      }).then(function (canvas) {
-        var link = document.createElement("a");
-        var section = activeSection();
-        var slug = section ? section.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "timetable";
-        link.download = "timetable-" + (slug || "schedule") + ".png";
-        link.href = canvas.toDataURL("image/png");
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        timetableSay("Image saved as PNG.");
-      }).catch(function () {
-        timetableSay("Could not render the image. Try again or use Print / Save PDF.");
-      });
+      var scrollBox = card.querySelector(".schedule-scroll");
+      var savedTop = scrollBox ? scrollBox.scrollTop : 0;
+      var savedLeft = scrollBox ? scrollBox.scrollLeft : 0;
+
+      // html2canvas clips scroll boxes and paints backdrop-filter as blank.
+      // Expand the card for the snapshot, then put everything back.
+      document.body.classList.add("is-exporting");
+      if (scrollBox) { scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0; }
+
+      function restore() {
+        document.body.classList.remove("is-exporting");
+        if (scrollBox) { scrollBox.scrollTop = savedTop; scrollBox.scrollLeft = savedLeft; }
+      }
+      function nextFrame(callback) {
+        if (window.requestAnimationFrame) window.requestAnimationFrame(callback);
+        else window.setTimeout(callback, 16);
+      }
+      function capture() {
+        window.html2canvas(card, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: background || "#faf7f2",
+          logging: false,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: Math.max(card.scrollWidth, 940),
+          windowHeight: card.scrollHeight
+        }).then(function (canvas) {
+          var link = document.createElement("a");
+          var section = activeSection();
+          var slug = section ? section.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "timetable";
+          link.download = "timetable-" + (slug || "schedule") + ".png";
+          link.href = canvas.toDataURL("image/png");
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          timetableSay("Image saved as PNG.");
+        }).catch(function () {
+          timetableSay("Could not render the image. Try again or use Print / Save PDF.");
+        }).then(restore, restore);
+      }
+      // Two frames let the expanded layout settle before the snapshot.
+      nextFrame(function () { nextFrame(capture); });
     }
 
     if (timetableBox) {
@@ -6057,7 +6123,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
 <script>window.SCHEDULER_META = ${JSON.stringify(meta).replace(/</g, "\\u003c")};</script>
 ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "\\u003c")};</script>` : ""}
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script src="assets/site.js?v=${SITE_ASSET_VERSION}" defer></script>
 </head>
 <body>
