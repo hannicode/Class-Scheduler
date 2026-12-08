@@ -51,7 +51,6 @@
   var ICON_PRINT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6V2.5h7V6"/><path d="M4.5 11.5H3A1.5 1.5 0 0 1 1.5 10V7.5A1.5 1.5 0 0 1 3 6h10a1.5 1.5 0 0 1 1.5 1.5V10a1.5 1.5 0 0 1-1.5 1.5h-1.5"/><path d="M4.5 9h7v4.5h-7z"/></svg>';
   var ICON_EDIT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.4 13.6 5.2 6 12.8l-3.4.6.6-3.4z"/><path d="m9.4 3.8 2.8 2.8"/></svg>';
   var ICON_SHARE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12.2" cy="3.8" r="1.9"/><circle cx="3.8" cy="8" r="1.9"/><circle cx="12.2" cy="12.2" r="1.9"/><path d="m5.4 7 5-2.2"/><path d="m5.4 9 5 2.2"/></svg>';
-  var ICON_IMAGE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6"/><circle cx="5.5" cy="6.2" r="1.1"/><path d="m2.6 11.4 3.2-3 2.4 2.2 2-1.8 3.2 2.6"/></svg>';
   var ICON_TRASH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.4h10"/><path d="M6.2 4.4V2.8h3.6v1.6"/><path d="m4.6 4.4.5 8.8h5.8l.5-8.8"/><path d="M6.7 7v4"/><path d="M9.3 7v4"/></svg>';
 
   var STORAGE_KEY = "class-scheduler-data-v1";
@@ -69,6 +68,28 @@
     "rgba(255, 149, 0, 0.16)": "#FF9500",
     "rgba(175, 82, 222, 0.16)": "#AF52DE"
   };
+
+  // Modals fade out before [hidden] removes them, and reopening cancels the timer.
+  function showModalLayer(modal) {
+    if (!modal) return;
+    if (modal.__hideTimer) {
+      window.clearTimeout(modal.__hideTimer);
+      modal.__hideTimer = 0;
+    }
+    modal.classList.remove("is-closing");
+    modal.hidden = false;
+  }
+
+  function hideModalLayer(modal) {
+    if (!modal || modal.hidden) return;
+    modal.classList.add("is-closing");
+    if (modal.__hideTimer) window.clearTimeout(modal.__hideTimer);
+    modal.__hideTimer = window.setTimeout(function () {
+      modal.hidden = true;
+      modal.classList.remove("is-closing");
+      modal.__hideTimer = 0;
+    }, 180);
+  }
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -470,6 +491,16 @@
       return sectionsById[wanted] ? wanted : "timetable";
     }
 
+    function replayCards(section) {
+      if (!section) return;
+      Array.prototype.forEach.call(section.querySelectorAll(".class-block"), function (card) {
+        card.style.animation = "none";
+        // Force a reflow so the entrance animation restarts from the top.
+        void card.offsetWidth;
+        card.style.animation = "";
+      });
+    }
+
     function show(id) {
       var active = sectionsById[id] ? id : "timetable";
       sections.forEach(function (section) {
@@ -481,6 +512,7 @@
         if (on) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
       });
+      replayCards(sectionsById[active]);
     }
 
     function syncHash(id) {
@@ -878,7 +910,7 @@
       return from.time + " " + from.suffix + "–" + to.time + " " + to.suffix;
     }
 
-    function classBlock(item, dataset, editable) {
+    function classBlock(item, dataset, editable, index) {
       var info = infoFor(item, dataset);
       var start = toMinutes(item.start);
       var end = toMinutes(item.end);
@@ -897,7 +929,8 @@
       var editAttrs = editable
         ? ' data-assignment-id="' + esc(item.id) + '" role="button" tabindex="0" aria-label="Edit ' + esc(info.code) + ' ' + esc(info.section) + '"'
         : "";
-      return '<div class="class-block' + compact + '"' + editAttrs + ' style="top:' + topPx +
+      return '<div class="class-block' + compact + '"' + editAttrs + ' style="--enter-delay:' +
+        (Math.max(0, index || 0) * 25) + "ms;top:" + topPx +
         "px;height:" + heightPx + "px;--class-bg:" + bg +
         ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
         '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
@@ -927,11 +960,12 @@
       }
       var lineLayer = '<div class="schedule-lines" aria-hidden="true">' + lines + "</div>";
       var heads = DAYS.map(function (day) { return "<div>" + day + "</div>"; }).join("");
+      var enterIndex = 0;
       var columns = DAYS.map(function (day) {
         var blocks = list
           .filter(function (item) { return item.day === day; })
           .sort(function (a, b) { return toMinutes(a.start) - toMinutes(b.start); })
-          .map(function (item) { return classBlock(item, dataset, editable); })
+          .map(function (item) { return classBlock(item, dataset, editable, enterIndex++); })
           .join("");
         return '<div class="schedule-day">' + lineLayer + blocks + "</div>";
       }).join("");
@@ -1020,7 +1054,6 @@
     function scheduleActions() {
       return '<div class="schedule-head-actions">' +
         '<button type="button" class="btn btn-print" id="share-timetable">' + ICON_SHARE + "<span>Share link</span></button>" +
-        '<button type="button" class="btn btn-print" id="image-timetable">' + ICON_IMAGE + "<span>Save as image</span></button>" +
         '<button type="button" class="btn btn-print" id="print-timetable">' + ICON_PRINT + "<span>Print / Save PDF</span></button>" +
         "</div>";
     }
@@ -1181,14 +1214,14 @@
         }).join("");
       }
       quickEditRefresh();
-      qeModal.hidden = false;
+      showModalLayer(qeModal);
       document.body.classList.add("modal-open");
       if (qeDay) qeDay.focus();
     }
 
     function closeQuickEdit() {
       if (!qeModal) return;
-      qeModal.hidden = true;
+      hideModalLayer(qeModal);
       document.body.classList.remove("modal-open");
       qeEditing = null;
     }
@@ -1410,69 +1443,11 @@
         copyText(shareHref(payload), function () { timetableSay("Share link copied. Opening it shows a read-only timetable."); });
         return;
       }
-      if (target.closest("#image-timetable")) {
-        exportTimetableImage();
-        return;
-      }
       var block = target.closest(".class-block[data-assignment-id]");
       if (block && !sharedPayload) {
         var assignment = byId(state.assignments, block.getAttribute("data-assignment-id"));
         if (assignment) openQuickEdit(assignment);
       }
-    }
-
-    function exportTimetableImage() {
-      var card = timetableBox ? timetableBox.querySelector(".schedule-card") : null;
-      if (!card) return;
-      if (!window.html2canvas) {
-        timetableSay("Image export needs an internet connection to load html2canvas.");
-        return;
-      }
-      timetableSay("Rendering a high-resolution image…");
-      var background = (window.getComputedStyle(document.documentElement).getPropertyValue("--bg-card") || "#faf7f2").trim();
-      var scrollBox = card.querySelector(".schedule-scroll");
-      var savedTop = scrollBox ? scrollBox.scrollTop : 0;
-      var savedLeft = scrollBox ? scrollBox.scrollLeft : 0;
-
-      // html2canvas clips scroll boxes and paints backdrop-filter as blank.
-      // Expand the card for the snapshot, then put everything back.
-      document.body.classList.add("is-exporting");
-      if (scrollBox) { scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0; }
-
-      function restore() {
-        document.body.classList.remove("is-exporting");
-        if (scrollBox) { scrollBox.scrollTop = savedTop; scrollBox.scrollLeft = savedLeft; }
-      }
-      function nextFrame(callback) {
-        if (window.requestAnimationFrame) window.requestAnimationFrame(callback);
-        else window.setTimeout(callback, 16);
-      }
-      function capture() {
-        window.html2canvas(card, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: background || "#faf7f2",
-          logging: false,
-          scrollX: 0,
-          scrollY: 0,
-          windowWidth: Math.max(card.scrollWidth, 940),
-          windowHeight: card.scrollHeight
-        }).then(function (canvas) {
-          var link = document.createElement("a");
-          var section = activeSection();
-          var slug = section ? section.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "timetable";
-          link.download = "timetable-" + (slug || "schedule") + ".png";
-          link.href = canvas.toDataURL("image/png");
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          timetableSay("Image saved as PNG.");
-        }).catch(function () {
-          timetableSay("Could not render the image. Try again or use Print / Save PDF.");
-        }).then(restore, restore);
-      }
-      // Two frames let the expanded layout settle before the snapshot.
-      nextFrame(function () { nextFrame(capture); });
     }
 
     if (timetableBox) {
@@ -1974,7 +1949,7 @@
       Object.keys(forms).forEach(function (key) {
         forms[key].hidden = key !== name;
       });
-      modal.hidden = false;
+      showModalLayer(modal);
       document.body.classList.add("modal-open");
       var first = form.querySelector('input:not([type="hidden"]), select, button');
       if (first) {
@@ -1984,7 +1959,7 @@
 
     function closeModal() {
       if (!modal) return;
-      modal.hidden = true;
+      hideModalLayer(modal);
       document.body.classList.remove("modal-open");
     }
 

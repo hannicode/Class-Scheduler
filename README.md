@@ -296,8 +296,11 @@ ambient shadows, and no gradients anywhere. The tab bar is an Apple segmented
 control inside a frosted, sticky glass track; the Sections drawer and the sticky
 day header are frosted too. Class blocks look like Calendar events with 8px
 corners and capsule badges, while the stats are 14px squircle widgets using
-Apple's green, blue and amber status colours. Controls answer with a gentle
-spring transition and a scale-down press.
+Apple's green, blue and amber status colours. Motion uses Apple's
+`cubic-bezier(.22, 1, .36, 1)` spring: class cards fade and scale in with a
+25ms stagger, hover with a gentle lift, press in slightly, tabs fade-slide,
+modals spring up and fade out, and the Sections drawer glides open with its
+items easing in.
 
 The schedule sits in an elevated card. Its TIME and MON-SAT header stays in place
 while the grid scrolls, full hours use solid lines and half hours use dashed
@@ -315,13 +318,10 @@ scheduled for more than 24 teaching hours in a week.
 Click any class block on the grid to open a **quick edit** modal. Change its day,
 start or end time, room or professor, and the modal warns you in real time if the
 new slot overlaps another class or falls outside the professor's availability.
-Saving writes straight to this browser's localStorage. The same header carries
-**Share link** and **Save as image**: Share link packs the visible timetable into
-the URL, and opening that link shows a read-only copy with a **Save a copy to my
-browser** button. Save as image temporarily expands the scrollable grid and
-disables backdrop blur, then renders the whole card as a clean 2x PNG with
-html2canvas and restores the page; the action buttons are hidden from the
-snapshot so the download reads like an official schedule poster.
+Saving writes straight to this browser's localStorage. The schedule toolbar
+carries **Share link** and **Print / Save PDF**. Share link packs the visible
+timetable into the URL, and opening that link shows a read-only copy with a
+**Save a copy to my browser** button.
 
 Every other tab uses the same elevated cards and theme tokens. Manage Data is a
 sub-tabbed workspace with one card per data type, live counts, live search,
@@ -402,10 +402,10 @@ it is applied, a backup restores exactly what it captured, a version round-trips
 through its index, the reader site is static and complete, its page sections
 stay out of the timetable styles, its tabs route by hash, its layout fills the
 screen with compact shared cards, its dark mode and color themes are wired to
-storage, its warm light mode, quick edit, workload strip, share link and image
-export are present, its Apple HIG typography, segmented navigation, frosted
-surfaces and gradient-free Calendar blocks hold together, class blocks sit on
-exact 30px time lines and the image export expands the full card, the pre-flight
+storage, its warm light mode, quick edit, workload strip, share link and print
+are present, its Apple HIG typography, segmented navigation, frosted surfaces,
+spring motion and gradient-free Calendar blocks hold together, class blocks sit
+on exact 30px time lines with a 25ms stagger, the pre-flight
 checklist blocks only a missing draft, every page answers, and the network
 password protects editing while the published timetable stays public. It never
 writes to the repo, so it is safe to run at any time.
@@ -567,9 +567,8 @@ page. Each tab has its own address (`#timetable`, `#my-timetable`,
 `#all-classes`, `#professors`, `#rooms`, `#manage-data`, `#auto-generate`), so a
 shared or refreshed link opens the same view, with Timetable as the default.
 Readers can click a class to quick-edit it, read the workload strip, share the
-visible timetable as a read-only link, save the grid as a PNG, search the class
-list, tick classes to build a personal week, copy a shareable link, download a
-`.ics` calendar file
+visible timetable as a read-only link, search the class list, tick classes to
+build a personal week, copy a shareable link, download a `.ics` calendar file
 and print just their own timetable. Dark mode and four color themes are saved in
 the browser and shared by the timetable and availability pages. It has no login
 and no server, so it works on GitHub Pages, on a USB stick, or by double-clicking.

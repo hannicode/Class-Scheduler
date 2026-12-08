@@ -56,7 +56,7 @@ ${TIMETABLE_CSS}
   --apple-amber: #ff9500;
   --apple-purple: #af52de;
   --apple-red: #ff3b30;
-  --ease-spring: cubic-bezier(.25, .8, .25, 1);
+  --ease-spring: cubic-bezier(.22, 1, .36, 1);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, .04);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, .08);
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, .16);
@@ -334,7 +334,14 @@ h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; }
 .jump a.active .tab-count { background: rgba(255, 255, 255, .22); color: #fff; }
 .tab-count[hidden] { display: none; }
 body.tabs-ready .page-section { display: none; }
-body.tabs-ready .page-section.is-active { display: block; }
+body.tabs-ready .page-section.is-active {
+  display: block;
+  animation: tab-view-in .2s var(--ease-spring) both;
+}
+@keyframes tab-view-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 section.page-section { margin: 0 0 34px; }
 h2 {
   margin: 0 0 12px;
@@ -731,6 +738,7 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   background: rgba(15, 23, 42, .4);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
+  animation: modal-backdrop-in .22s ease both;
 }
 .manage-modal-dialog {
   position: relative;
@@ -745,11 +753,26 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--shadow-lg);
-  animation: manage-modal-in .24s var(--ease-spring);
+  animation: manage-modal-in .26s var(--ease-spring) both;
+}
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes manage-modal-in {
-  from { opacity: 0; transform: translateY(8px) scale(.985); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: scale(.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+.manage-modal.is-closing .manage-modal-backdrop {
+  opacity: 0;
+  animation: none;
+  transition: opacity .18s ease;
+}
+.manage-modal.is-closing .manage-modal-dialog {
+  opacity: 0;
+  transform: scale(.95);
+  animation: none;
+  transition: opacity .18s ease, transform .18s ease;
 }
 .manage-modal-close {
   position: absolute;
@@ -1070,7 +1093,7 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   overflow: hidden;
   z-index: 20;
   box-shadow: var(--shadow-sm);
-  transition: all .25s var(--ease-spring);
+  transition: width .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
 }
 .section-sidebar:hover,
 .section-sidebar:focus-within,
@@ -1128,14 +1151,17 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   flex-direction: column;
   padding: 12px;
   opacity: 0;
+  transform: translateX(-6px);
   pointer-events: none;
-  transition: opacity .18s ease .04s;
+  transition: opacity .22s var(--ease-spring), transform .22s var(--ease-spring);
 }
 .section-sidebar:hover .section-sidebar-inner,
 .section-sidebar:focus-within .section-sidebar-inner,
 .section-sidebar.is-open .section-sidebar-inner {
   opacity: 1;
+  transform: translateX(0);
   pointer-events: auto;
+  transition-delay: .06s;
 }
 .section-search-label {
   display: block;
@@ -1397,30 +1423,6 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
   border-radius: 12px;
   background: var(--bg-card);
 }
-/* html2canvas cannot clip a scroll box or paint backdrop-filter reliably. */
-body.is-exporting .schedule-card {
-  width: auto !important;
-  min-width: 940px;
-  max-width: none !important;
-  overflow: visible !important;
-  box-shadow: none !important;
-}
-body.is-exporting .schedule-scroll {
-  max-height: none !important;
-  min-height: 0 !important;
-  overflow: visible !important;
-}
-body.is-exporting .schedule { width: 100% !important; min-width: 900px !important; }
-body.is-exporting .schedule-top { position: static !important; box-shadow: none !important; }
-body.is-exporting .schedule-head-actions,
-body.is-exporting .timetable-status { display: none !important; }
-body.is-exporting .schedule-card,
-body.is-exporting .schedule-card * {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  transition: none !important;
-  animation: none !important;
-}
 .schedule,
 .schedule-body,
 .schedule-top,
@@ -1544,15 +1546,22 @@ body.is-exporting .schedule-card * {
   justify-content: center;
   gap: 3px;
   overflow: hidden;
-  transition: all .2s var(--ease-spring);
+  animation: class-card-in .32s var(--ease-spring) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+  transition: transform .2s var(--ease-spring), box-shadow .2s var(--ease-spring),
+    border-color .2s ease, background-color .2s ease;
+}
+@keyframes class-card-in {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .class-block:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .08);
   z-index: 3;
 }
 .class-block[data-assignment-id] { cursor: pointer; }
-.class-block[data-assignment-id]:active { transform: scale(.98); }
+.class-block[data-assignment-id]:active { transform: scale(.985); }
 .class-block[data-assignment-id]:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
@@ -1732,6 +1741,19 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .manage-modal { padding: 10px; }
   .manage-modal-dialog { padding: 20px 16px; max-height: 92vh; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .class-block,
+  body.tabs-ready .page-section.is-active,
+  .manage-modal-dialog,
+  .manage-modal-backdrop {
+    animation: none;
+  }
+  .section-sidebar,
+  .section-sidebar-inner,
+  .class-block {
+    transition-duration: .01ms;
+  }
+}
 @media print {
   html,
   html[data-theme="dark"] {
@@ -1789,6 +1811,9 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
     color: #1c1917 !important;
     border-left: 3.5px solid var(--class-edge) !important;
     box-shadow: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
   .class-block .class-line { color: #57534e !important; }
   .schedule-head-actions { display: none !important; }
@@ -1930,7 +1955,6 @@ const SITE_JS = `
   var ICON_PRINT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6V2.5h7V6"/><path d="M4.5 11.5H3A1.5 1.5 0 0 1 1.5 10V7.5A1.5 1.5 0 0 1 3 6h10a1.5 1.5 0 0 1 1.5 1.5V10a1.5 1.5 0 0 1-1.5 1.5h-1.5"/><path d="M4.5 9h7v4.5h-7z"/></svg>';
   var ICON_EDIT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.8 2.4 13.6 5.2 6 12.8l-3.4.6.6-3.4z"/><path d="m9.4 3.8 2.8 2.8"/></svg>';
   var ICON_SHARE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12.2" cy="3.8" r="1.9"/><circle cx="3.8" cy="8" r="1.9"/><circle cx="12.2" cy="12.2" r="1.9"/><path d="m5.4 7 5-2.2"/><path d="m5.4 9 5 2.2"/></svg>';
-  var ICON_IMAGE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6"/><circle cx="5.5" cy="6.2" r="1.1"/><path d="m2.6 11.4 3.2-3 2.4 2.2 2-1.8 3.2 2.6"/></svg>';
   var ICON_TRASH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.4h10"/><path d="M6.2 4.4V2.8h3.6v1.6"/><path d="m4.6 4.4.5 8.8h5.8l.5-8.8"/><path d="M6.7 7v4"/><path d="M9.3 7v4"/></svg>';
 
   var STORAGE_KEY = "class-scheduler-data-v1";
@@ -1948,6 +1972,28 @@ const SITE_JS = `
     "rgba(255, 149, 0, 0.16)": "#FF9500",
     "rgba(175, 82, 222, 0.16)": "#AF52DE"
   };
+
+  // Modals fade out before [hidden] removes them, and reopening cancels the timer.
+  function showModalLayer(modal) {
+    if (!modal) return;
+    if (modal.__hideTimer) {
+      window.clearTimeout(modal.__hideTimer);
+      modal.__hideTimer = 0;
+    }
+    modal.classList.remove("is-closing");
+    modal.hidden = false;
+  }
+
+  function hideModalLayer(modal) {
+    if (!modal || modal.hidden) return;
+    modal.classList.add("is-closing");
+    if (modal.__hideTimer) window.clearTimeout(modal.__hideTimer);
+    modal.__hideTimer = window.setTimeout(function () {
+      modal.hidden = true;
+      modal.classList.remove("is-closing");
+      modal.__hideTimer = 0;
+    }, 180);
+  }
 
   function esc(value) {
     return String(value == null ? "" : value)
@@ -2349,6 +2395,16 @@ const SITE_JS = `
       return sectionsById[wanted] ? wanted : "timetable";
     }
 
+    function replayCards(section) {
+      if (!section) return;
+      Array.prototype.forEach.call(section.querySelectorAll(".class-block"), function (card) {
+        card.style.animation = "none";
+        // Force a reflow so the entrance animation restarts from the top.
+        void card.offsetWidth;
+        card.style.animation = "";
+      });
+    }
+
     function show(id) {
       var active = sectionsById[id] ? id : "timetable";
       sections.forEach(function (section) {
@@ -2360,6 +2416,7 @@ const SITE_JS = `
         if (on) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
       });
+      replayCards(sectionsById[active]);
     }
 
     function syncHash(id) {
@@ -2757,7 +2814,7 @@ const SITE_JS = `
       return from.time + " " + from.suffix + "–" + to.time + " " + to.suffix;
     }
 
-    function classBlock(item, dataset, editable) {
+    function classBlock(item, dataset, editable, index) {
       var info = infoFor(item, dataset);
       var start = toMinutes(item.start);
       var end = toMinutes(item.end);
@@ -2776,7 +2833,8 @@ const SITE_JS = `
       var editAttrs = editable
         ? ' data-assignment-id="' + esc(item.id) + '" role="button" tabindex="0" aria-label="Edit ' + esc(info.code) + ' ' + esc(info.section) + '"'
         : "";
-      return '<div class="class-block' + compact + '"' + editAttrs + ' style="top:' + topPx +
+      return '<div class="class-block' + compact + '"' + editAttrs + ' style="--enter-delay:' +
+        (Math.max(0, index || 0) * 25) + "ms;top:" + topPx +
         "px;height:" + heightPx + "px;--class-bg:" + bg +
         ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
         '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
@@ -2806,11 +2864,12 @@ const SITE_JS = `
       }
       var lineLayer = '<div class="schedule-lines" aria-hidden="true">' + lines + "</div>";
       var heads = DAYS.map(function (day) { return "<div>" + day + "</div>"; }).join("");
+      var enterIndex = 0;
       var columns = DAYS.map(function (day) {
         var blocks = list
           .filter(function (item) { return item.day === day; })
           .sort(function (a, b) { return toMinutes(a.start) - toMinutes(b.start); })
-          .map(function (item) { return classBlock(item, dataset, editable); })
+          .map(function (item) { return classBlock(item, dataset, editable, enterIndex++); })
           .join("");
         return '<div class="schedule-day">' + lineLayer + blocks + "</div>";
       }).join("");
@@ -2899,7 +2958,6 @@ const SITE_JS = `
     function scheduleActions() {
       return '<div class="schedule-head-actions">' +
         '<button type="button" class="btn btn-print" id="share-timetable">' + ICON_SHARE + "<span>Share link</span></button>" +
-        '<button type="button" class="btn btn-print" id="image-timetable">' + ICON_IMAGE + "<span>Save as image</span></button>" +
         '<button type="button" class="btn btn-print" id="print-timetable">' + ICON_PRINT + "<span>Print / Save PDF</span></button>" +
         "</div>";
     }
@@ -3060,14 +3118,14 @@ const SITE_JS = `
         }).join("");
       }
       quickEditRefresh();
-      qeModal.hidden = false;
+      showModalLayer(qeModal);
       document.body.classList.add("modal-open");
       if (qeDay) qeDay.focus();
     }
 
     function closeQuickEdit() {
       if (!qeModal) return;
-      qeModal.hidden = true;
+      hideModalLayer(qeModal);
       document.body.classList.remove("modal-open");
       qeEditing = null;
     }
@@ -3289,69 +3347,11 @@ const SITE_JS = `
         copyText(shareHref(payload), function () { timetableSay("Share link copied. Opening it shows a read-only timetable."); });
         return;
       }
-      if (target.closest("#image-timetable")) {
-        exportTimetableImage();
-        return;
-      }
       var block = target.closest(".class-block[data-assignment-id]");
       if (block && !sharedPayload) {
         var assignment = byId(state.assignments, block.getAttribute("data-assignment-id"));
         if (assignment) openQuickEdit(assignment);
       }
-    }
-
-    function exportTimetableImage() {
-      var card = timetableBox ? timetableBox.querySelector(".schedule-card") : null;
-      if (!card) return;
-      if (!window.html2canvas) {
-        timetableSay("Image export needs an internet connection to load html2canvas.");
-        return;
-      }
-      timetableSay("Rendering a high-resolution image…");
-      var background = (window.getComputedStyle(document.documentElement).getPropertyValue("--bg-card") || "#faf7f2").trim();
-      var scrollBox = card.querySelector(".schedule-scroll");
-      var savedTop = scrollBox ? scrollBox.scrollTop : 0;
-      var savedLeft = scrollBox ? scrollBox.scrollLeft : 0;
-
-      // html2canvas clips scroll boxes and paints backdrop-filter as blank.
-      // Expand the card for the snapshot, then put everything back.
-      document.body.classList.add("is-exporting");
-      if (scrollBox) { scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0; }
-
-      function restore() {
-        document.body.classList.remove("is-exporting");
-        if (scrollBox) { scrollBox.scrollTop = savedTop; scrollBox.scrollLeft = savedLeft; }
-      }
-      function nextFrame(callback) {
-        if (window.requestAnimationFrame) window.requestAnimationFrame(callback);
-        else window.setTimeout(callback, 16);
-      }
-      function capture() {
-        window.html2canvas(card, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: background || "#faf7f2",
-          logging: false,
-          scrollX: 0,
-          scrollY: 0,
-          windowWidth: Math.max(card.scrollWidth, 940),
-          windowHeight: card.scrollHeight
-        }).then(function (canvas) {
-          var link = document.createElement("a");
-          var section = activeSection();
-          var slug = section ? section.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") : "timetable";
-          link.download = "timetable-" + (slug || "schedule") + ".png";
-          link.href = canvas.toDataURL("image/png");
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          timetableSay("Image saved as PNG.");
-        }).catch(function () {
-          timetableSay("Could not render the image. Try again or use Print / Save PDF.");
-        }).then(restore, restore);
-      }
-      // Two frames let the expanded layout settle before the snapshot.
-      nextFrame(function () { nextFrame(capture); });
     }
 
     if (timetableBox) {
@@ -3853,7 +3853,7 @@ const SITE_JS = `
       Object.keys(forms).forEach(function (key) {
         forms[key].hidden = key !== name;
       });
-      modal.hidden = false;
+      showModalLayer(modal);
       document.body.classList.add("modal-open");
       var first = form.querySelector('input:not([type="hidden"]), select, button');
       if (first) {
@@ -3863,7 +3863,7 @@ const SITE_JS = `
 
     function closeModal() {
       if (!modal) return;
-      modal.hidden = true;
+      hideModalLayer(modal);
       document.body.classList.remove("modal-open");
     }
 
@@ -6123,7 +6123,6 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
 <script>window.SCHEDULER_META = ${JSON.stringify(meta).replace(/</g, "\\u003c")};</script>
 ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "\\u003c")};</script>` : ""}
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script src="assets/site.js?v=${SITE_ASSET_VERSION}" defer></script>
 </head>
 <body>

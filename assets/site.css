@@ -64,7 +64,7 @@
   --apple-amber: #ff9500;
   --apple-purple: #af52de;
   --apple-red: #ff3b30;
-  --ease-spring: cubic-bezier(.25, .8, .25, 1);
+  --ease-spring: cubic-bezier(.22, 1, .36, 1);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, .04);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, .08);
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, .16);
@@ -342,7 +342,14 @@ h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; }
 .jump a.active .tab-count { background: rgba(255, 255, 255, .22); color: #fff; }
 .tab-count[hidden] { display: none; }
 body.tabs-ready .page-section { display: none; }
-body.tabs-ready .page-section.is-active { display: block; }
+body.tabs-ready .page-section.is-active {
+  display: block;
+  animation: tab-view-in .2s var(--ease-spring) both;
+}
+@keyframes tab-view-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 section.page-section { margin: 0 0 34px; }
 h2 {
   margin: 0 0 12px;
@@ -739,6 +746,7 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   background: rgba(15, 23, 42, .4);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
+  animation: modal-backdrop-in .22s ease both;
 }
 .manage-modal-dialog {
   position: relative;
@@ -753,11 +761,26 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--shadow-lg);
-  animation: manage-modal-in .24s var(--ease-spring);
+  animation: manage-modal-in .26s var(--ease-spring) both;
+}
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes manage-modal-in {
-  from { opacity: 0; transform: translateY(8px) scale(.985); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: scale(.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+.manage-modal.is-closing .manage-modal-backdrop {
+  opacity: 0;
+  animation: none;
+  transition: opacity .18s ease;
+}
+.manage-modal.is-closing .manage-modal-dialog {
+  opacity: 0;
+  transform: scale(.95);
+  animation: none;
+  transition: opacity .18s ease, transform .18s ease;
 }
 .manage-modal-close {
   position: absolute;
@@ -1078,7 +1101,7 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   overflow: hidden;
   z-index: 20;
   box-shadow: var(--shadow-sm);
-  transition: all .25s var(--ease-spring);
+  transition: width .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
 }
 .section-sidebar:hover,
 .section-sidebar:focus-within,
@@ -1136,14 +1159,17 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   flex-direction: column;
   padding: 12px;
   opacity: 0;
+  transform: translateX(-6px);
   pointer-events: none;
-  transition: opacity .18s ease .04s;
+  transition: opacity .22s var(--ease-spring), transform .22s var(--ease-spring);
 }
 .section-sidebar:hover .section-sidebar-inner,
 .section-sidebar:focus-within .section-sidebar-inner,
 .section-sidebar.is-open .section-sidebar-inner {
   opacity: 1;
+  transform: translateX(0);
   pointer-events: auto;
+  transition-delay: .06s;
 }
 .section-search-label {
   display: block;
@@ -1405,30 +1431,6 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
   border-radius: 12px;
   background: var(--bg-card);
 }
-/* html2canvas cannot clip a scroll box or paint backdrop-filter reliably. */
-body.is-exporting .schedule-card {
-  width: auto !important;
-  min-width: 940px;
-  max-width: none !important;
-  overflow: visible !important;
-  box-shadow: none !important;
-}
-body.is-exporting .schedule-scroll {
-  max-height: none !important;
-  min-height: 0 !important;
-  overflow: visible !important;
-}
-body.is-exporting .schedule { width: 100% !important; min-width: 900px !important; }
-body.is-exporting .schedule-top { position: static !important; box-shadow: none !important; }
-body.is-exporting .schedule-head-actions,
-body.is-exporting .timetable-status { display: none !important; }
-body.is-exporting .schedule-card,
-body.is-exporting .schedule-card * {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  transition: none !important;
-  animation: none !important;
-}
 .schedule,
 .schedule-body,
 .schedule-top,
@@ -1552,15 +1554,22 @@ body.is-exporting .schedule-card * {
   justify-content: center;
   gap: 3px;
   overflow: hidden;
-  transition: all .2s var(--ease-spring);
+  animation: class-card-in .32s var(--ease-spring) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+  transition: transform .2s var(--ease-spring), box-shadow .2s var(--ease-spring),
+    border-color .2s ease, background-color .2s ease;
+}
+@keyframes class-card-in {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 .class-block:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .08);
   z-index: 3;
 }
 .class-block[data-assignment-id] { cursor: pointer; }
-.class-block[data-assignment-id]:active { transform: scale(.98); }
+.class-block[data-assignment-id]:active { transform: scale(.985); }
 .class-block[data-assignment-id]:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
@@ -1740,6 +1749,19 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .manage-modal { padding: 10px; }
   .manage-modal-dialog { padding: 20px 16px; max-height: 92vh; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .class-block,
+  body.tabs-ready .page-section.is-active,
+  .manage-modal-dialog,
+  .manage-modal-backdrop {
+    animation: none;
+  }
+  .section-sidebar,
+  .section-sidebar-inner,
+  .class-block {
+    transition-duration: .01ms;
+  }
+}
 @media print {
   html,
   html[data-theme="dark"] {
@@ -1797,6 +1819,9 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
     color: #1c1917 !important;
     border-left: 3.5px solid var(--class-edge) !important;
     box-shadow: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
   .class-block .class-line { color: #57534e !important; }
   .schedule-head-actions { display: none !important; }

@@ -698,7 +698,8 @@ test("the timetable is a searchable split view grouped by year", () => {
   assert.ok(index.includes('placeholder="Search section, e.g. CCIS 2A..."'), "the section search hint is missing");
   assert.ok(!/<section[^>]*id="timetable"[^>]*>\s*<h2>Timetable<\/h2>/.test(index), "the timetable still has a plain heading");
 
-  assert.ok(css.includes("transition: all .25s var(--ease-spring)"), "the sidebar does not animate its width");
+  assert.ok(css.includes("transition: width .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease"),
+    "the sidebar does not glide open with the Apple spring");
   assert.ok(css.includes(".section-sidebar:focus-within"), "the sidebar does not stay open while focused");
   assert.ok(css.includes(".section-card.is-active"), "the active section has no highlight");
   assert.ok(css.includes(".section-card[hidden]"), "a filtered-out section would still show");
@@ -783,9 +784,8 @@ test("the layout fills the screen and shares one card system", () => {
   assert.ok(js.includes("buildSectionGrid(list)"), "the professor and room views do not share the timetable grid");
 });
 
-test("class blocks land on their exact time lines and export the full card", () => {
+test("class blocks land on their exact time lines with a gentle stagger", () => {
   const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
-  const index = site["index.html"];
   const css = site["assets/site.css"];
   const js = site["assets/site.js"];
 
@@ -797,27 +797,14 @@ test("class blocks land on their exact time lines and export the full card", () 
     "a half-hour row is not pinned to the slot height");
   assert.ok(/\.class-block \{[\s\S]*?margin-top: 0;[\s\S]*?margin-bottom: 0;/.test(css),
     "class blocks keep a vertical margin and drift off their lines");
-  assert.ok(/top:' \+ topPx \+\s*"\s*px;height:" \+ heightPx \+ "px;/.test(js) &&
+  assert.ok(/style="--enter-delay:' \+/.test(js) &&
+    /"ms;top:" \+ topPx \+\s*"px;height:" \+ heightPx \+ "px;--class-bg:"/.test(js) &&
     /var topPx = Math\.round\(\(from - 420\) \* 100\) \/ 100;/.test(js) &&
     /var heightPx = Math\.round\(\(to - from\) \* 100\) \/ 100;/.test(js),
     "the class block does not use 1px-per-minute geometry");
   assert.ok(/top:' \+ \(minute - first\) \+ 'px/.test(js),
     "the grid lines are not measured in the same pixels as the class blocks");
-
-  // Snapshot export expands the scroll box and strips effects html2canvas cannot paint.
-  assert.ok(js.includes('querySelector(".schedule-card")'), "image export does not capture the whole card");
-  assert.ok(js.includes('classList.add("is-exporting")') && js.includes('classList.remove("is-exporting")'),
-    "image export does not enter and leave its snapshot mode");
-  assert.ok(/body\.is-exporting \.schedule-scroll \{[\s\S]*?max-height: none !important;[\s\S]*?overflow: visible !important;/.test(css),
-    "the snapshot does not expand the scrollable timetable");
-  assert.ok(/body\.is-exporting \.schedule-head-actions,[\s\S]*?display: none !important;/.test(css),
-    "the action buttons are still printed in the snapshot");
-  assert.ok(/body\.is-exporting \.schedule-card,[\s\S]*?backdrop-filter: none !important;/.test(css),
-    "backdrop-filter is left on for html2canvas");
-  assert.ok(js.includes("scale: 2") && js.includes("useCORS: true"),
-    "the snapshot is not rendered at 2x with CORS");
-  assert.ok(index.includes("html2canvas/1.4.1/html2canvas.min.js"),
-    "html2canvas is not pinned to a working CDN build");
+  assert.ok(/\(Math\.max\(0, index \|\| 0\) \* 25\)/.test(js), "class cards do not stagger by 25ms");
 });
 
 test("the auto-generate wizard builds conflict-free drafts", () => {
@@ -897,12 +884,13 @@ test("the timetable supports dark mode and color themes", () => {
   assert.ok(css.includes('html[data-theme="dark"]'), "dark mode has no token overrides");
   assert.ok(css.includes("--accent-text: #93c5fd"), "dark mode has no high-contrast link color");
   assert.ok(css.includes('html[data-theme="dark"][data-palette="emerald"]'), "a palette has no dark-mode text color");
-  assert.ok(css.includes("transition: all .25s var(--ease-spring)"), "the theme changes cannot repaint instantly");
+  assert.ok(css.includes("--ease-spring: cubic-bezier(.22, 1, .36, 1)"),
+    "the Apple spring curve is missing");
   assert.ok(css.includes(".schedule-card {") && css.includes("border-top: 3px solid var(--accent-highlight)"),
     "the schedule has no elevated themed card");
   assert.ok(/\.schedule-top \{[\s\S]*?position: sticky/.test(css), "the day header is not sticky");
   assert.ok(/\.class-block \{[\s\S]*?border-left: 3\.5px/.test(css), "class blocks have no 3.5px color edge");
-  assert.ok(/\.class-block:hover \{[\s\S]*?translateY\(-1px\)/.test(css), "class blocks have no hover lift");
+  assert.ok(/\.class-block:hover \{[\s\S]*?translateY\(-2px\)/.test(css), "class blocks have no hover lift");
   assert.ok(css.includes("--grid-hour") && css.includes("--grid-half"), "the grid has no hour and half-hour tokens");
   assert.ok(/@media print \{[\s\S]*\.theme-tools[\s\S]*?display: none/.test(css), "printing still shows the theme tools");
   assert.ok(/@media print \{[\s\S]*\.section-sidebar[\s\S]*?display: none/.test(css), "printing still shows the sidebar");
@@ -915,7 +903,7 @@ test("the timetable supports dark mode and color themes", () => {
   }
 });
 
-test("the reader timetable offers warm light mode, quick edit, sharing and image export", () => {
+test("the reader timetable offers warm light mode, quick edit, sharing and print", () => {
   const site = buildSite({ data, generatedAt: new Date("2026-09-01T10:00:00Z") });
   const index = site["index.html"];
   const css = site["assets/site.css"];
@@ -968,14 +956,16 @@ test("the reader timetable offers warm light mode, quick edit, sharing and image
   assert.ok(css.includes(".schedule-stats") && css.includes(".schedule-status.is-warn"),
     "the workload strip has no style");
 
-  // Share link and high-resolution image export.
-  assert.ok(index.includes("lz-string") && index.includes("html2canvas"), "the CDN helpers are not loaded");
+  // Share link and print keep the timetable portable without an image pipeline.
+  assert.ok(index.includes("lz-string"), "the share helper is not loaded");
   for (const text of ["function buildSharePayload", "function encodeShareToken", "function readSharedPayload",
-    "function saveSharedCopy", "function exportTimetableImage", "Share link", "Save as image"]) {
-    assert.ok(js.includes(text), `sharing or image export is missing ${text}`);
+    "function saveSharedCopy", "Share link", "Print / Save PDF"]) {
+    assert.ok(js.includes(text), `sharing or print is missing ${text}`);
   }
   assert.ok(js.includes("share=") && js.includes("Save a copy to my browser"),
     "a shared link cannot be saved");
+  assert.ok(!/Save as image/.test(index) && !/html2canvas/i.test(index) && !/html2canvas/i.test(js),
+    "the image export still lingers");
   assert.ok(css.includes(".share-banner") && css.includes(".qe-warning"), "the new UI has no styles");
 });
 
@@ -1021,10 +1011,30 @@ test("the timetable follows the Apple HIG without gradients", () => {
     "class blocks are not tinted like Calendar events");
   assert.ok(/\.role-badge \{[\s\S]*?border-radius: 999px/.test(css), "the class badges are not capsules");
 
-  // Tactile spring transitions and press feedback.
-  assert.ok(css.includes("--ease-spring: cubic-bezier(.25, .8, .25, 1)"), "the spring curve is missing");
-  assert.ok(css.includes("transition: all .2s var(--ease-spring)"), "controls are not spring-animated");
-  assert.ok(css.includes("transform: scale(.98)"), "controls have no press feedback");
+  // Tactile spring transitions, staggered entrances and press feedback.
+  assert.ok(css.includes("--ease-spring: cubic-bezier(.22, 1, .36, 1)"), "the Apple spring curve is missing");
+  assert.ok(css.includes("transition: transform .2s var(--ease-spring)"), "controls are not spring-animated");
+  assert.ok(css.includes("transform: scale(.985)"), "class cards have no press feedback");
+  assert.ok(/@keyframes class-card-in \{[\s\S]*?translateY\(6px\) scale\(\.98\)/.test(css),
+    "class cards have no fade-and-scale entrance");
+  assert.ok(/\.class-block \{[\s\S]*?animation: class-card-in \.32s var\(--ease-spring\) backwards;/.test(css),
+    "class cards do not use the entrance animation");
+  assert.ok(/@keyframes tab-view-in \{[\s\S]*?opacity: 0;[\s\S]*?translateY\(5px\)/.test(css),
+    "tabs have no fade-slide transition");
+  assert.ok(/body\.tabs-ready \.page-section\.is-active \{[\s\S]*?animation: tab-view-in \.2s/.test(css),
+    "the active tab does not animate in");
+  assert.ok(/@keyframes manage-modal-in \{[\s\S]*?scale\(\.95\)/.test(css),
+    "modals do not spring up from 95 percent");
+  assert.ok(/\.manage-modal\.is-closing \.manage-modal-dialog \{[\s\S]*?opacity: 0;[\s\S]*?transition: opacity \.18s ease, transform \.18s ease/.test(css),
+    "modals do not fade out before closing");
+  assert.ok(js.includes("function showModalLayer") && js.includes("function hideModalLayer"),
+    "the modal close animation is not wired");
+  assert.ok(js.includes("function replayCards") && js.includes("void card.offsetWidth"),
+    "tab switches do not replay the class-card stagger");
+  assert.ok(css.includes("transition: width .3s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease"),
+    "the sections drawer does not glide with the Apple spring");
+  assert.ok(/\.section-sidebar-inner \{[\s\S]*?transform: translateX\(-6px\)/.test(css),
+    "the drawer items do not fade in from the side");
 });
 
 test("the setup forms use half-hour time dropdowns", () => {
