@@ -11,8 +11,9 @@ Everything runs on your own machine. There are **no dependencies** — no
 CSV files in the `data/` folder, so you can always open them in a text editor.
 The published reader site is a separate, self-contained page: visitors add their
 own timetable data through its **Manage Data** tab, and it is saved in their
-browser's `localStorage`. A fresh copy of this repository starts with both sides
-empty — no sample college, professors, courses or rooms.
+browser's `localStorage`. The admin side starts empty — no sample college,
+professors, courses or rooms in `data/` — while the published reader site seeds
+one conflict-free SPCF CCIS demo term the first time a browser opens it.
 
 ---
 
@@ -163,14 +164,19 @@ You can fill it in two ways:
   professors, subjects, rooms and classes through its sub-tabs and modals. This
   data is saved in `localStorage` in that browser only. It is never uploaded.
 
-If you publish a schedule, a browser that has never saved reader data will start
-from that published timetable. After that, its own saved copy wins. Use
-**Export JSON** to keep a backup, **Import JSON** to move a timetable to another
-browser, and **Reset all data** to start over.
+A browser that has never saved reader data starts from the built-in **SPCF CCIS
+sample**: three sections (BSCS 1A, BSIT 2A, BSCS 3A), four professors, four
+rooms, nine subjects and sixteen conflict-free meetings spread across the week.
+It fills the Timetable, My timetable, All classes, By professor and By room
+views, and every row is editable in **Manage Data**.
 
-The sample department used by the test suite now lives in
-`test-fixtures/sample/`, so you can still see a realistic term without shipping
-it to readers.
+If you publish a schedule, the published timetable seeds that first visit
+instead. After that, the browser's own saved copy wins, so returning visitors
+are never overwritten. Use **Load Sample Data** in **Manage Data** to restore the
+demo at any time (with a confirmation when data already exists), **Export JSON**
+to keep a backup, **Import JSON** to move a timetable to another browser, and
+**Reset all data** to start over. The larger sample department used by the test
+suite still lives in `test-fixtures/sample/`.
 
 ---
 
@@ -185,7 +191,7 @@ refreshed link reopens the same view. Timetable is the default.
 **Manage Data** is a tabbed workspace: **Sections**, **Professors**, **Subjects**,
 **Rooms** and **Class Schedules** each carry a live count, and only the selected
 sub-tab is shown. A compact toolbar in the corner keeps **Export JSON**, **Import
-JSON** and **Reset all data** out of the way.
+JSON**, **Load Sample Data** and **Reset all data** out of the way.
 
 Each sub-tab is one elevated card with a live search box, **Import CSV** and an
 **+ Add ...** button. Add and Edit open a centered modal with a blurred backdrop;

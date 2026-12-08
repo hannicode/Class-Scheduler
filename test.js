@@ -23,7 +23,7 @@ import { solve, checkLocks, candidatesFor } from "./solver.js";
 import { validateSection, validateRoom, validateGrid } from "./validate.js";
 import { objectsToCsv, csvToObjects } from "./csv.js";
 import { pagesUrl, buildPreflight } from "./publish.js";
-import { buildSite } from "./site.js";
+import { buildSite, SAMPLE_DATA } from "./site.js";
 import { parseAvailabilityCodes, applyAvailability } from "./availability.js";
 import { startServer } from "./server.js";
 
@@ -70,6 +70,66 @@ test("the sample fixture is complete", () => {
   assert.ok(data.rooms.length > 0, "no rooms");
   assert.ok(data.grid.days.length > 0, "the grid has no days");
   assert.ok(data.settings.school_name !== "", "settings.csv has no school name");
+});
+
+test("the built-in SPCF CCIS sample is complete and conflict-free", () => {
+  const toMinutes = (text) => {
+    const [hours, minutes] = String(text).split(":").map(Number);
+    return hours * 60 + minutes;
+  };
+  const sectionNames = SAMPLE_DATA.sections.map((item) => item.name);
+  assert.deepEqual(sectionNames, ["BSCS 1A", "BSIT 2A", "BSCS 3A"], "the sample sections changed");
+  for (const section of SAMPLE_DATA.sections) {
+    assert.equal(section.term, "2nd Semester", `${section.name} has the wrong term`);
+    assert.ok(["1st Year", "2nd Year", "3rd Year"].includes(section.year),
+      `${section.name} has an unexpected year level`);
+  }
+  assert.deepEqual(SAMPLE_DATA.professors.map((item) => item.name), [
+    "Prof. Michael Oliver Leano Jr.", "Engr. Camille Santos",
+    "Prof. Rafael Mendoza", "Dr. Clarissa Reyes",
+  ], "the sample professors changed");
+  assert.deepEqual(SAMPLE_DATA.rooms.map((item) => `${item.name}:${item.type}`), [
+    "CLAB 1:LAB", "CLAB 2:LAB", "RM 301:LECTURE", "RM 302:LECTURE",
+  ], "the sample rooms changed");
+  assert.equal(SAMPLE_DATA.subjects.length, 9, "the sample lost a subject");
+  assert.equal(SAMPLE_DATA.assignments.length, 16, "the sample lost a meeting");
+  assert.equal(SAMPLE_DATA.assignments.filter((item) => item.class_type === "LAB").length, 6,
+    "the sample lost a lab meeting");
+
+  const issues = [];
+  const sectionById = new Map(SAMPLE_DATA.sections.map((item) => [item.id, item]));
+  const professorById = new Map(SAMPLE_DATA.professors.map((item) => [item.id, item]));
+  const roomById = new Map(SAMPLE_DATA.rooms.map((item) => [item.id, item]));
+  const subjectById = new Map(SAMPLE_DATA.subjects.map((item) => [item.id, item]));
+  for (const item of SAMPLE_DATA.assignments) {
+    const section = sectionById.get(item.section_id);
+    const professor = professorById.get(item.professor_id);
+    const room = roomById.get(item.room_id);
+    const subject = subjectById.get(item.subject_id);
+    if (!section || !professor || !room || !subject) {
+      issues.push(`${item.id} has a dangling reference`);
+      continue;
+    }
+    if (!professor.days.includes(item.day)) issues.push(`${professor.name} is not available ${item.day}`);
+    if (toMinutes(item.start) < toMinutes(professor.start) ||
+      toMinutes(item.end) > toMinutes(professor.end)) {
+      issues.push(`${professor.name} is booked outside availability`);
+    }
+    if (item.class_type === "LAB" && room.type !== "LAB") issues.push(`${item.id} uses the wrong room type`);
+    if (item.class_type === "LEC" && room.type !== "LECTURE") issues.push(`${item.id} uses the wrong room type`);
+  }
+  for (let i = 0; i < SAMPLE_DATA.assignments.length; i += 1) {
+    for (let j = i + 1; j < SAMPLE_DATA.assignments.length; j += 1) {
+      const a = SAMPLE_DATA.assignments[i];
+      const b = SAMPLE_DATA.assignments[j];
+      if (a.day !== b.day) continue;
+      if (!(toMinutes(a.start) < toMinutes(b.end) && toMinutes(b.start) < toMinutes(a.end))) continue;
+      if (a.section_id === b.section_id) issues.push(`${a.id} clashes with ${b.id} in the section`);
+      if (a.professor_id === b.professor_id) issues.push(`${a.id} clashes with ${b.id} for the professor`);
+      if (a.room_id === b.room_id) issues.push(`${a.id} clashes with ${b.id} in the room`);
+    }
+  }
+  assert.deepEqual(issues, [], `the sample has clashes:\n  ${issues.join("\n  ")}`);
 });
 
 test("the real data folder starts empty", () => {
@@ -580,7 +640,7 @@ test("the Pages address is derived from a GitHub remote", () => {
   assert.equal(pagesUrl("https://gitlab.com/a/b.git"), "", "a non-GitHub remote got a Pages URL");
 });
 
-test("the reader site starts empty and includes the setup tab", () => {
+test("the reader site ships the setup tab and built-in sample data", () => {
   const site = buildSite({
     data,
     generatedAt: new Date("2026-09-01T10:00:00Z"),
@@ -615,7 +675,16 @@ test("the reader site starts empty and includes the setup tab", () => {
   assert.ok(index.includes("FACULTY TBD"), "the class form cannot leave the professor TBD");
   assert.ok(index.includes('id="export-data"'), "there is no JSON export");
   assert.ok(index.includes('id="import-data"'), "there is no JSON import");
+  assert.ok(index.includes('id="load-sample-data"'), "there is no sample-data button");
+  assert.ok(index.includes("Load Sample Data"), "the sample-data button has no label");
   assert.ok(index.includes('id="reset-data"'), "there is no reset button");
+  assert.ok(js.includes("var SAMPLE_DATA ="), "the built-in sample is not in the shared script");
+  assert.ok(js.includes("return normalizeData(SAMPLE_DATA)"), "a first visit does not seed the sample");
+  assert.ok(js.includes("function restoreSampleData"), "the sample button has no handler");
+  for (const text of ["BSCS 1A", "BSIT 2A", "BSCS 3A", "Prof. Michael Oliver Leano Jr.",
+    "Engr. Camille Santos", "Prof. Rafael Mendoza", "Dr. Clarissa Reyes"]) {
+    assert.ok(js.includes(text), `the built-in sample is missing ${text}`);
+  }
   assert.ok(!/window\.SCHEDULE\s*=/.test(index), "the reader site still embeds static class data");
   assert.ok(!index.includes("MATH201"), "sample course data leaked into the page");
   assert.ok(!index.includes("CS202"), "sample course data leaked into the page");

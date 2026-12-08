@@ -167,6 +167,10 @@
     return { version: 2, professors: [], sections: [], subjects: [], rooms: [], assignments: [] };
   }
 
+  // The demo is embedded in the shared script so first-time visitors get a
+  // complete timetable without a published schedule.
+  var SAMPLE_DATA = {"version":2,"professors":[{"id":"p-leano","name":"Prof. Michael Oliver Leano Jr.","days":["Mon","Tue","Wed","Thu","Fri"],"start":"08:00","end":"18:00"},{"id":"p-santos","name":"Engr. Camille Santos","days":["Mon","Tue","Wed","Thu","Fri","Sat"],"start":"07:30","end":"17:00"},{"id":"p-mendoza","name":"Prof. Rafael Mendoza","days":["Tue","Wed","Thu","Fri","Sat"],"start":"09:00","end":"19:00"},{"id":"p-reyes","name":"Dr. Clarissa Reyes","days":["Mon","Tue","Wed","Thu","Fri"],"start":"10:00","end":"18:00"}],"sections":[{"id":"sec-bscs-1a","name":"BSCS 1A","program":"BSCS","year":"1st Year","term":"2nd Semester"},{"id":"sec-bsit-2a","name":"BSIT 2A","program":"BSIT","year":"2nd Year","term":"2nd Semester"},{"id":"sec-bscs-3a","name":"BSCS 3A","program":"BSCS","year":"3rd Year","term":"2nd Semester"}],"subjects":[{"id":"s-cc102","code":"CC102","name":"Computer Programming 2","professor_id":"p-leano"},{"id":"s-cc102l","code":"CC102L","name":"Computer Programming 2 Lab","professor_id":"p-leano"},{"id":"s-math102","code":"MATH102","name":"Discrete Structures 1","professor_id":"p-reyes"},{"id":"s-ge104","code":"GE104","name":"Mathematics in the Modern World","professor_id":"p-santos"},{"id":"s-algo1","code":"ALGO1","name":"Design & Analysis of Algorithms","professor_id":"p-leano"},{"id":"s-net101","code":"NET101","name":"Networking 1","professor_id":"p-santos"},{"id":"s-web201","code":"WEB201","name":"Web Systems & Technologies","professor_id":"p-mendoza"},{"id":"s-se101","code":"SE101","name":"Software Engineering 1","professor_id":"p-mendoza"},{"id":"s-ai301","code":"AI301","name":"Intelligent Systems","professor_id":"p-reyes"}],"rooms":[{"id":"r-clab1","name":"CLAB 1","capacity":40,"type":"LAB"},{"id":"r-clab2","name":"CLAB 2","capacity":35,"type":"LAB"},{"id":"r-rm301","name":"RM 301","capacity":50,"type":"LECTURE"},{"id":"r-rm302","name":"RM 302","capacity":45,"type":"LECTURE"}],"assignments":[{"id":"a-cc102-mon","section_id":"sec-bscs-1a","subject_id":"s-cc102","class_type":"LEC","category":"MAJOR","professor_id":"p-leano","room_id":"r-rm301","day":"Mon","start":"08:00","end":"09:30"},{"id":"a-cc102-wed","section_id":"sec-bscs-1a","subject_id":"s-cc102","class_type":"LEC","category":"MAJOR","professor_id":"p-leano","room_id":"r-rm301","day":"Wed","start":"08:00","end":"09:30"},{"id":"a-cc102l-fri","section_id":"sec-bscs-1a","subject_id":"s-cc102l","class_type":"LAB","category":"MAJOR","professor_id":"p-leano","room_id":"r-clab1","day":"Fri","start":"08:00","end":"11:00"},{"id":"a-math102-tue","section_id":"sec-bscs-1a","subject_id":"s-math102","class_type":"LEC","category":"MAJOR","professor_id":"p-reyes","room_id":"r-rm302","day":"Tue","start":"10:00","end":"11:30"},{"id":"a-math102-thu","section_id":"sec-bscs-1a","subject_id":"s-math102","class_type":"LEC","category":"MAJOR","professor_id":"p-reyes","room_id":"r-rm302","day":"Thu","start":"10:00","end":"11:30"},{"id":"a-ge104-mon","section_id":"sec-bscs-1a","subject_id":"s-ge104","class_type":"LEC","category":"MINOR","professor_id":"p-santos","room_id":"r-rm301","day":"Mon","start":"13:00","end":"14:30"},{"id":"a-ge104-wed","section_id":"sec-bscs-1a","subject_id":"s-ge104","class_type":"LEC","category":"MINOR","professor_id":"p-santos","room_id":"r-rm301","day":"Wed","start":"13:00","end":"14:30"},{"id":"a-algo1-mon","section_id":"sec-bsit-2a","subject_id":"s-algo1","class_type":"LEC","category":"MAJOR","professor_id":"p-leano","room_id":"r-rm302","day":"Mon","start":"10:00","end":"11:30"},{"id":"a-algo1-wed","section_id":"sec-bsit-2a","subject_id":"s-algo1","class_type":"LEC","category":"MAJOR","professor_id":"p-leano","room_id":"r-rm302","day":"Wed","start":"10:00","end":"11:30"},{"id":"a-net101-tue","section_id":"sec-bsit-2a","subject_id":"s-net101","class_type":"LAB","category":"MAJOR","professor_id":"p-santos","room_id":"r-clab2","day":"Tue","start":"13:00","end":"14:30"},{"id":"a-net101-thu","section_id":"sec-bsit-2a","subject_id":"s-net101","class_type":"LAB","category":"MAJOR","professor_id":"p-santos","room_id":"r-clab2","day":"Thu","start":"13:00","end":"14:30"},{"id":"a-web201-sat","section_id":"sec-bsit-2a","subject_id":"s-web201","class_type":"LAB","category":"MAJOR","professor_id":"p-mendoza","room_id":"r-clab1","day":"Sat","start":"09:00","end":"12:00"},{"id":"a-se101-tue","section_id":"sec-bscs-3a","subject_id":"s-se101","class_type":"LEC","category":"MAJOR","professor_id":"p-mendoza","room_id":"r-rm301","day":"Tue","start":"15:00","end":"16:30"},{"id":"a-se101-thu","section_id":"sec-bscs-3a","subject_id":"s-se101","class_type":"LEC","category":"MAJOR","professor_id":"p-mendoza","room_id":"r-rm301","day":"Thu","start":"15:00","end":"16:30"},{"id":"a-ai301-wed","section_id":"sec-bscs-3a","subject_id":"s-ai301","class_type":"LAB","category":"MAJOR","professor_id":"p-reyes","room_id":"r-clab2","day":"Wed","start":"14:30","end":"16:00"},{"id":"a-ai301-fri","section_id":"sec-bscs-3a","subject_id":"s-ai301","class_type":"LAB","category":"MAJOR","professor_id":"p-reyes","room_id":"r-clab2","day":"Fri","start":"14:30","end":"16:00"}]};
+
   function cleanDays(value) {
     var source = Array.isArray(value) ? value : [];
     var days = [];
@@ -311,7 +315,7 @@
       }
     }
     if (window.SCHEDULER_SEED) return normalizeData(window.SCHEDULER_SEED);
-    return blankData();
+    return normalizeData(SAMPLE_DATA);
   }
 
   function saveData(data) {
@@ -2094,6 +2098,21 @@
       if (message) setStatus(message, "good");
     }
 
+    function restoreSampleData() {
+      var sample = normalizeData(SAMPLE_DATA);
+      state.professors = sample.professors;
+      state.sections = sample.sections;
+      state.subjects = sample.subjects;
+      state.rooms = sample.rooms;
+      state.assignments = sample.assignments;
+      resetSection();
+      resetProfessor();
+      resetSubject();
+      resetRoom();
+      resetAssignment();
+      changed("Sample data loaded.");
+    }
+
     function openForm(name) {
       var form = forms[name];
       if (!form || !modal) return;
@@ -2936,6 +2955,16 @@
           reader.readAsText(file);
         }
         importInput.value = "";
+      });
+    }
+
+    var sampleButton = document.getElementById("load-sample-data");
+    if (sampleButton) {
+      sampleButton.addEventListener("click", function () {
+        var hasData = state.professors.length || state.sections.length || state.subjects.length ||
+          state.rooms.length || state.assignments.length;
+        if (hasData && !window.confirm("Replace everything saved in this browser with the SPCF CCIS sample data?")) return;
+        restoreSampleData();
       });
     }
 

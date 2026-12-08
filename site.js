@@ -23,6 +23,73 @@ const TERM_LABELS = ["1st Semester", "2nd Semester", "Summer"];
 const DEFAULT_SCHOOL_NAME = "Systems Plus College Foundation";
 const DEFAULT_HEADER_TERM = "Class Schedule • A.Y. 2026–2027 • 2nd Semester";
 
+function sampleClass(id, section, subject, type, category, professor, room, day, start, end) {
+  return {
+    id,
+    section_id: section,
+    subject_id: subject,
+    class_type: type,
+    category,
+    professor_id: professor,
+    room_id: room,
+    day,
+    start,
+    end,
+  };
+}
+
+// The built-in SPCF CCIS demo. Every meeting is split into one row per day, so
+// the grid, professor view and room view all read from the same assignments.
+export const SAMPLE_DATA = {
+  version: 2,
+  professors: [
+    { id: "p-leano", name: "Prof. Michael Oliver Leano Jr.", days: ["Mon", "Tue", "Wed", "Thu", "Fri"], start: "08:00", end: "18:00" },
+    { id: "p-santos", name: "Engr. Camille Santos", days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], start: "07:30", end: "17:00" },
+    { id: "p-mendoza", name: "Prof. Rafael Mendoza", days: ["Tue", "Wed", "Thu", "Fri", "Sat"], start: "09:00", end: "19:00" },
+    { id: "p-reyes", name: "Dr. Clarissa Reyes", days: ["Mon", "Tue", "Wed", "Thu", "Fri"], start: "10:00", end: "18:00" },
+  ],
+  sections: [
+    { id: "sec-bscs-1a", name: "BSCS 1A", program: "BSCS", year: "1st Year", term: "2nd Semester" },
+    { id: "sec-bsit-2a", name: "BSIT 2A", program: "BSIT", year: "2nd Year", term: "2nd Semester" },
+    { id: "sec-bscs-3a", name: "BSCS 3A", program: "BSCS", year: "3rd Year", term: "2nd Semester" },
+  ],
+  subjects: [
+    { id: "s-cc102", code: "CC102", name: "Computer Programming 2", professor_id: "p-leano" },
+    { id: "s-cc102l", code: "CC102L", name: "Computer Programming 2 Lab", professor_id: "p-leano" },
+    { id: "s-math102", code: "MATH102", name: "Discrete Structures 1", professor_id: "p-reyes" },
+    { id: "s-ge104", code: "GE104", name: "Mathematics in the Modern World", professor_id: "p-santos" },
+    { id: "s-algo1", code: "ALGO1", name: "Design & Analysis of Algorithms", professor_id: "p-leano" },
+    { id: "s-net101", code: "NET101", name: "Networking 1", professor_id: "p-santos" },
+    { id: "s-web201", code: "WEB201", name: "Web Systems & Technologies", professor_id: "p-mendoza" },
+    { id: "s-se101", code: "SE101", name: "Software Engineering 1", professor_id: "p-mendoza" },
+    { id: "s-ai301", code: "AI301", name: "Intelligent Systems", professor_id: "p-reyes" },
+  ],
+  rooms: [
+    { id: "r-clab1", name: "CLAB 1", capacity: 40, type: "LAB" },
+    { id: "r-clab2", name: "CLAB 2", capacity: 35, type: "LAB" },
+    { id: "r-rm301", name: "RM 301", capacity: 50, type: "LECTURE" },
+    { id: "r-rm302", name: "RM 302", capacity: 45, type: "LECTURE" },
+  ],
+  assignments: [
+    sampleClass("a-cc102-mon", "sec-bscs-1a", "s-cc102", "LEC", "MAJOR", "p-leano", "r-rm301", "Mon", "08:00", "09:30"),
+    sampleClass("a-cc102-wed", "sec-bscs-1a", "s-cc102", "LEC", "MAJOR", "p-leano", "r-rm301", "Wed", "08:00", "09:30"),
+    sampleClass("a-cc102l-fri", "sec-bscs-1a", "s-cc102l", "LAB", "MAJOR", "p-leano", "r-clab1", "Fri", "08:00", "11:00"),
+    sampleClass("a-math102-tue", "sec-bscs-1a", "s-math102", "LEC", "MAJOR", "p-reyes", "r-rm302", "Tue", "10:00", "11:30"),
+    sampleClass("a-math102-thu", "sec-bscs-1a", "s-math102", "LEC", "MAJOR", "p-reyes", "r-rm302", "Thu", "10:00", "11:30"),
+    sampleClass("a-ge104-mon", "sec-bscs-1a", "s-ge104", "LEC", "MINOR", "p-santos", "r-rm301", "Mon", "13:00", "14:30"),
+    sampleClass("a-ge104-wed", "sec-bscs-1a", "s-ge104", "LEC", "MINOR", "p-santos", "r-rm301", "Wed", "13:00", "14:30"),
+    sampleClass("a-algo1-mon", "sec-bsit-2a", "s-algo1", "LEC", "MAJOR", "p-leano", "r-rm302", "Mon", "10:00", "11:30"),
+    sampleClass("a-algo1-wed", "sec-bsit-2a", "s-algo1", "LEC", "MAJOR", "p-leano", "r-rm302", "Wed", "10:00", "11:30"),
+    sampleClass("a-net101-tue", "sec-bsit-2a", "s-net101", "LAB", "MAJOR", "p-santos", "r-clab2", "Tue", "13:00", "14:30"),
+    sampleClass("a-net101-thu", "sec-bsit-2a", "s-net101", "LAB", "MAJOR", "p-santos", "r-clab2", "Thu", "13:00", "14:30"),
+    sampleClass("a-web201-sat", "sec-bsit-2a", "s-web201", "LAB", "MAJOR", "p-mendoza", "r-clab1", "Sat", "09:00", "12:00"),
+    sampleClass("a-se101-tue", "sec-bscs-3a", "s-se101", "LEC", "MAJOR", "p-mendoza", "r-rm301", "Tue", "15:00", "16:30"),
+    sampleClass("a-se101-thu", "sec-bscs-3a", "s-se101", "LEC", "MAJOR", "p-mendoza", "r-rm301", "Thu", "15:00", "16:30"),
+    sampleClass("a-ai301-wed", "sec-bscs-3a", "s-ai301", "LAB", "MAJOR", "p-reyes", "r-clab2", "Wed", "14:30", "16:00"),
+    sampleClass("a-ai301-fri", "sec-bscs-3a", "s-ai301", "LAB", "MAJOR", "p-reyes", "r-clab2", "Fri", "14:30", "16:00"),
+  ],
+};
+
 const SITE_CSS = `
 ${TIMETABLE_CSS}
 :root {
@@ -2095,6 +2162,10 @@ const SITE_JS = `
     return { version: 2, professors: [], sections: [], subjects: [], rooms: [], assignments: [] };
   }
 
+  // The demo is embedded in the shared script so first-time visitors get a
+  // complete timetable without a published schedule.
+  var SAMPLE_DATA = ${JSON.stringify(SAMPLE_DATA)};
+
   function cleanDays(value) {
     var source = Array.isArray(value) ? value : [];
     var days = [];
@@ -2239,7 +2310,7 @@ const SITE_JS = `
       }
     }
     if (window.SCHEDULER_SEED) return normalizeData(window.SCHEDULER_SEED);
-    return blankData();
+    return normalizeData(SAMPLE_DATA);
   }
 
   function saveData(data) {
@@ -4022,6 +4093,21 @@ const SITE_JS = `
       if (message) setStatus(message, "good");
     }
 
+    function restoreSampleData() {
+      var sample = normalizeData(SAMPLE_DATA);
+      state.professors = sample.professors;
+      state.sections = sample.sections;
+      state.subjects = sample.subjects;
+      state.rooms = sample.rooms;
+      state.assignments = sample.assignments;
+      resetSection();
+      resetProfessor();
+      resetSubject();
+      resetRoom();
+      resetAssignment();
+      changed("Sample data loaded.");
+    }
+
     function openForm(name) {
       var form = forms[name];
       if (!form || !modal) return;
@@ -4864,6 +4950,16 @@ const SITE_JS = `
           reader.readAsText(file);
         }
         importInput.value = "";
+      });
+    }
+
+    var sampleButton = document.getElementById("load-sample-data");
+    if (sampleButton) {
+      sampleButton.addEventListener("click", function () {
+        var hasData = state.professors.length || state.sections.length || state.subjects.length ||
+          state.rooms.length || state.assignments.length;
+        if (hasData && !window.confirm("Replace everything saved in this browser with the SPCF CCIS sample data?")) return;
+        restoreSampleData();
       });
     }
 
@@ -5887,6 +5983,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
             <button type="button" class="btn" id="export-data">Export JSON</button>
             <label class="btn" for="import-data">Import JSON</label>
             <input id="import-data" type="file" accept="application/json,.json" hidden>
+            <button type="button" class="btn" id="load-sample-data">Load Sample Data</button>
             <button type="button" class="btn btn-danger" id="reset-data">Reset all data</button>
           </div>
         </div>
