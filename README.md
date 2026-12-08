@@ -275,19 +275,21 @@ The main panel shows the selected section's full schedule, with its program,
 year level and term underneath the heading. The layout is full-bleed with a
 20px page gutter; the six day columns share the space evenly while the two
 80px TIME gutters stay compact. The grid runs Monday to Saturday and 7:00 AM to 9:00 PM
-in 24px-28px half-hour rows, so the whole school day is visible without much
+in 30px half-hour rows, so the whole school day is visible without much
 scrolling. Each class block shows the subject code, LEC/LAB and MAJOR/MINOR
 badges, room, time range and professor.
 
-The header carries a dark mode toggle and a color-theme menu. The four themes are
-**SPCF Blue & Gold** (navy with gold highlights), **Classic Indigo**, **Emerald
-Green** and **Crimson**. Both choices are saved in this browser, and the page
-applies them before the stylesheet loads so there is no flash of the wrong
-theme. Light mode uses a warm beige/sand palette — oatmeal page, cream cards,
-sand headers and espresso ink — with translucent green, blue, amber and purple
-Calendar-style class cards, dark text and a 3.5px colour edge. Dark mode repaints
-the whole site in slate, with translucent class blocks that keep their subject
-colors readable.
+The header carries a dark mode toggle and a color-theme menu. The institution
+name and the term subtitle are click-to-edit inline labels; custom text is saved
+in this browser, and an older `Fall 2026`-style title is migrated to the
+current default automatically. The four themes are **SPCF Blue & Gold** (navy
+with gold highlights), **Classic Indigo**, **Emerald Green** and **Crimson**.
+Both choices are saved in this browser, and the page applies them before the
+stylesheet loads so there is no flash of the wrong theme. Light mode uses a warm
+beige/sand palette — oatmeal page, cream cards, sand headers and espresso ink —
+with translucent green, blue, amber and purple Calendar-style class cards, dark
+text and a 3.5px colour edge. Dark mode repaints the whole site in slate, with
+translucent class blocks that keep their subject colors readable.
 
 Visually the reader follows Apple's Human Interface Guidelines: an SF-style
 system font stack, tight letter-spacing on large headings, tabular numerals for
@@ -311,9 +313,11 @@ sidebar, tabs and theme controls; the translucent class fills and colour edges
 are kept in PDF exports with `print-color-adjust: exact`.
 
 A compact strip above the grid shows the number of **Classes**, the **Weekly
-hours** and a **Conflicts** badge. The badge is green when nothing overlaps and
-turns amber if a room or professor is double-booked, or if a professor is
-scheduled for more than 24 teaching hours in a week.
+hours**, **Total units**, the **Busiest day** and a **Conflicts** badge. Units
+follow the contact-hour rule: one lecture hour is one unit, and three lab hours
+are one unit. The badge is green when nothing overlaps and turns amber if a room
+or professor is double-booked, or if a professor is scheduled for more than 24
+teaching hours in a week.
 
 Click any class block on the grid to open a **quick edit** modal. Change its day,
 start or end time, room or professor, and the modal warns you in real time if the
@@ -479,7 +483,7 @@ One row: what the published timetable says about itself.
 | Column | Example | Meaning |
 | --- | --- | --- |
 | `school_name` | `Systems Plus College Foundation` | Shown in the heading |
-| `term_label` | `Fall 2026` | Shown next to the school name |
+| `term_label` | `Fall 2026` | Term used for stored sections and calendar exports; the reader header has its own editable subtitle |
 | `term_start` | `2026-09-07` | Term dates, for reference |
 | `term_end` | `2026-12-18` | Term dates, for reference |
 

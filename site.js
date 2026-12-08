@@ -20,6 +20,8 @@ import { escapeHtml, TIMETABLE_CSS } from "./pages.js";
 
 const YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
 const TERM_LABELS = ["1st Semester", "2nd Semester", "Summer"];
+const DEFAULT_SCHOOL_NAME = "Systems Plus College Foundation";
+const DEFAULT_HEADER_TERM = "Class Schedule • A.Y. 2026–2027 • 2nd Semester";
 
 const SITE_CSS = `
 ${TIMETABLE_CSS}
@@ -272,6 +274,23 @@ body { width: 100%; max-width: none; margin: 0; }
 }
 h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; }
 .updated { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+/* The school name and term subtitle are inline labels: click to edit. */
+.editable-label {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 6px;
+  outline: none;
+  cursor: text;
+  transition: background-color .2s var(--ease-spring), box-shadow .2s var(--ease-spring),
+    color .2s var(--ease-spring);
+}
+.editable-label:hover { background: var(--bg-hover); box-shadow: 0 0 0 4px var(--bg-hover); }
+.editable-label:focus {
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--accent-primary);
+}
+.editable-label:empty::before { content: attr(data-default); color: var(--text-muted); }
 /* Apple segmented control: frosted, recessed track with an elevated pill. */
 .jump {
   position: sticky;
@@ -1323,6 +1342,7 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   flex-direction: column;
   justify-content: center;
   gap: 3px;
+  flex: 1 1 130px;
   min-width: 112px;
   padding: 10px 15px;
   border: 1px solid var(--hairline);
@@ -1346,6 +1366,7 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
+.schedule-stat.is-day strong { font-size: 17px; letter-spacing: 0; white-space: nowrap; }
 .schedule-status {
   display: inline-flex;
   align-items: center;
@@ -1534,7 +1555,7 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
   min-height: 0;
   margin-top: 0;
   margin-bottom: 0;
-  padding: 5px 7px 5px 9px;
+  padding: 5px 8px;
   border: 1px solid var(--hairline);
   border-left: 3.5px solid var(--class-edge, rgba(15, 23, 42, .35));
   border-radius: 8px;
@@ -1546,6 +1567,7 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
   justify-content: center;
   gap: 3px;
   overflow: hidden;
+  line-height: 1.25;
   animation: class-card-in .32s var(--ease-spring) backwards;
   animation-delay: var(--enter-delay, 0ms);
   transition: transform .2s var(--ease-spring), box-shadow .2s var(--ease-spring),
@@ -1725,6 +1747,7 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .schedule-head-actions .btn-print { flex: 1 1 auto; justify-content: center; }
   .schedule-stats { gap: 8px; }
   .schedule-stat { flex: 1 1 96px; min-width: 0; }
+  .schedule-stat.is-day strong { font-size: 13px; }
   .schedule-status { margin-left: 0; }
   .btn-print { padding: 6px 10px; font-size: 12px; }
   .theme-toggle, .palette-toggle { min-height: 36px; }
@@ -1750,6 +1773,7 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   }
   .section-sidebar,
   .section-sidebar-inner,
+  .editable-label,
   .class-block {
     transition-duration: .01ms;
   }
@@ -1958,6 +1982,15 @@ const SITE_JS = `
   var ICON_TRASH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.4h10"/><path d="M6.2 4.4V2.8h3.6v1.6"/><path d="m4.6 4.4.5 8.8h5.8l.5-8.8"/><path d="M6.7 7v4"/><path d="M9.3 7v4"/></svg>';
 
   var STORAGE_KEY = "class-scheduler-data-v1";
+  var HEADER_SCHOOL_KEY = "class-scheduler-school-label-v1";
+  var HEADER_TERM_KEY = "class-scheduler-term-label-v1";
+  var HEADER_SCHOOL_DEFAULT = "${DEFAULT_SCHOOL_NAME}";
+  var HEADER_TERM_DEFAULT = "${DEFAULT_HEADER_TERM}";
+  var HEADER_LEGACY_KEYS = [
+    "class-scheduler-header-title-v1",
+    "class-scheduler-subtitle-v1",
+    "class-scheduler-title-v1"
+  ];
   var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   // Apple Calendar event tints: green, blue, amber and purple.
   var PALETTE = [
@@ -2369,6 +2402,106 @@ const SITE_JS = `
 
     paintTheme();
     paintPalette();
+  }
+
+  // The school name and term subtitle are editable in place. Custom labels are
+  // saved per browser; the old term title is migrated once.
+  function initHeaderLabels() {
+    var schoolEl = document.getElementById("site-school");
+    var termEl = document.getElementById("site-term");
+    if (!schoolEl && !termEl) return;
+
+    var legacyTitle = /^fall\\s+2026\\s+timetable$/i;
+
+    function cleanLabel(value, fallback) {
+      var text = String(value == null ? "" : value).replace(/\\s+/g, " ").trim();
+      return text || fallback;
+    }
+
+    function migrateLegacyTitles() {
+      var keys = HEADER_LEGACY_KEYS.slice();
+      try {
+        for (var i = 0; i < window.localStorage.length; i += 1) {
+          var key = window.localStorage.key(i);
+          if (key && key.indexOf("class-scheduler-") === 0 && key !== STORAGE_KEY) keys.push(key);
+        }
+      } catch (error) { /* private mode */ }
+      keys.forEach(function (key) {
+        if (legacyTitle.test(String(readSetting(key)).trim())) {
+          saveSetting(key, HEADER_TERM_DEFAULT);
+        }
+      });
+    }
+
+    migrateLegacyTitles();
+
+    var schoolFallback = schoolEl
+      ? cleanLabel(schoolEl.getAttribute("data-default"), schoolEl.textContent || HEADER_SCHOOL_DEFAULT)
+      : "";
+    var termFallback = termEl
+      ? cleanLabel(termEl.getAttribute("data-default"), HEADER_TERM_DEFAULT)
+      : HEADER_TERM_DEFAULT;
+
+    function labelText(el, fallback) {
+      return el ? cleanLabel(el.textContent, fallback) : fallback;
+    }
+
+    function paintDocumentTitle() {
+      var school = labelText(schoolEl, schoolFallback);
+      var term = labelText(termEl, termFallback);
+      document.title = term + (school ? " · " + school : "");
+    }
+
+    function wire(el, key, fallback, migrateTitle) {
+      if (!el) return;
+      var stored = readSetting(key);
+      if (migrateTitle && legacyTitle.test(String(stored).trim())) {
+        stored = HEADER_TERM_DEFAULT;
+        saveSetting(key, stored);
+      }
+      var value = cleanLabel(stored, fallback);
+      el.textContent = value;
+      el.setAttribute("contenteditable", "true");
+      el.setAttribute("spellcheck", "false");
+      el.setAttribute("role", "textbox");
+      el.setAttribute("aria-multiline", "false");
+      el.setAttribute("data-default", fallback);
+      el.__committed = value;
+
+      el.addEventListener("focus", function () {
+        el.__committed = cleanLabel(el.textContent, fallback);
+      });
+
+      el.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          el.blur();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          el.textContent = el.__committed || fallback;
+          el.blur();
+        }
+      });
+
+      el.addEventListener("paste", function (event) {
+        event.preventDefault();
+        var text = (event.clipboardData || window.clipboardData).getData("text") || "";
+        text = text.replace(/\\s+/g, " ").trim();
+        if (text && document.execCommand) document.execCommand("insertText", false, text);
+      });
+
+      el.addEventListener("blur", function () {
+        var clean = cleanLabel(el.textContent, fallback);
+        if (el.textContent !== clean) el.textContent = clean;
+        el.__committed = clean;
+        saveSetting(key, clean);
+        paintDocumentTitle();
+      });
+    }
+
+    wire(schoolEl, HEADER_SCHOOL_KEY, schoolFallback, false);
+    wire(termEl, HEADER_TERM_KEY, termFallback, true);
+    paintDocumentTitle();
   }
 
   function initTabs() {
@@ -2889,6 +3022,42 @@ const SITE_JS = `
       return (rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)) + " h";
     }
 
+    function formatUnits(units) {
+      var rounded = Math.round(units * 10) / 10;
+      return rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1);
+    }
+
+    // A lecture hour is one unit; a lab hour is a third of a unit, the usual
+    // contact-hour rule. Classes without a type count as lectures.
+    function unitsFor(item) {
+      var start = toMinutes(item.start);
+      var end = toMinutes(item.end);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+      var minutes = end - start;
+      return String(item.class_type || "").toUpperCase() === "LAB" ? minutes / 180 : minutes / 60;
+    }
+
+    function busiestDay(list) {
+      var totals = {};
+      list.forEach(function (item) {
+        var start = toMinutes(item.start);
+        var end = toMinutes(item.end);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+        totals[item.day] = (totals[item.day] || 0) + (end - start);
+      });
+      var best = "";
+      var bestMinutes = 0;
+      DAYS.forEach(function (day) {
+        var minutes = totals[day] || 0;
+        if (minutes > bestMinutes) {
+          best = day;
+          bestMinutes = minutes;
+        }
+      });
+      if (!best) return "—";
+      return best + " (" + (bestMinutes / 60).toFixed(1) + " h)";
+    }
+
     function datasetIssues(dataset) {
       dataset = dataset || state;
       var list = dataset.assignments || [];
@@ -2939,10 +3108,14 @@ const SITE_JS = `
 
     function scheduleStatsHtml(list, dataset) {
       var total = 0;
+      var units = 0;
       list.forEach(function (item) {
         var start = toMinutes(item.start);
         var end = toMinutes(item.end);
-        if (Number.isFinite(start) && Number.isFinite(end) && end > start) total += end - start;
+        if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
+          total += end - start;
+          units += unitsFor(item);
+        }
       });
       var issues = datasetIssues(dataset);
       var status = issues.length === 0
@@ -2952,6 +3125,8 @@ const SITE_JS = `
       return '<div class="schedule-stats">' +
         '<div class="schedule-stat"><span class="schedule-stat-label">Classes</span><strong>' + list.length + "</strong></div>" +
         '<div class="schedule-stat"><span class="schedule-stat-label">Weekly hours</span><strong>' + formatHours(total / 60) + "</strong></div>" +
+        '<div class="schedule-stat"><span class="schedule-stat-label">Total units</span><strong>' + formatUnits(units) + "</strong></div>" +
+        '<div class="schedule-stat is-day"><span class="schedule-stat-label">Busiest day</span><strong>' + esc(busiestDay(list)) + "</strong></div>" +
         status + "</div>";
     }
 
@@ -5370,6 +5545,7 @@ const SITE_JS = `
 
   var sharedPayload = readSharedPayload(window.location.hash);
   initTheme();
+  initHeaderLabels();
   initTabs();
   var state = loadData();
   saveData(state);
@@ -5624,9 +5800,9 @@ function buildSeed(data, placements) {
 /** Build every file the reader site needs, as { path: text }. */
 export function buildSite({ data, placements = [], generatedAt = new Date() }) {
   const seed = buildSeed(data, placements);
-  const school = data.settings.school_name || "";
-  const term = data.settings.term_label || "Class timetable";
-  const heading = school ? `${term} timetable` : "Class timetable";
+  const school = data.settings.school_name || DEFAULT_SCHOOL_NAME;
+  const term = data.settings.term_label || "";
+  const heading = DEFAULT_HEADER_TERM;
   const updated = generatedAt.toLocaleString([], { dateStyle: "long", timeStyle: "short" });
   const meta = {
     school,
@@ -6129,8 +6305,8 @@ ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "
 <div class="wrap">
   <header class="site-head">
     <div class="site-head-main">
-      ${school ? `<p class="eyebrow">${escapeHtml(school)}</p>` : ""}
-      <h1>${escapeHtml(heading)}</h1>
+      <p class="eyebrow editable-label" id="site-school" data-default="${escapeHtml(school)}" contenteditable="true" spellcheck="false" role="textbox" aria-label="Edit institution name" title="Click to edit institution name">${escapeHtml(school)}</p>
+      <h1 class="editable-label" id="site-term" data-default="${escapeHtml(heading)}" contenteditable="true" spellcheck="false" role="textbox" aria-label="Edit term subtitle" title="Click to edit term subtitle">${escapeHtml(heading)}</h1>
       <p class="updated">Updated ${escapeHtml(updated)} · <span id="site-summary">No classes yet</span></p>
     </div>
     <div class="theme-tools" aria-label="Appearance settings">

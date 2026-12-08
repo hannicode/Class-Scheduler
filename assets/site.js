@@ -54,6 +54,15 @@
   var ICON_TRASH = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.4h10"/><path d="M6.2 4.4V2.8h3.6v1.6"/><path d="m4.6 4.4.5 8.8h5.8l.5-8.8"/><path d="M6.7 7v4"/><path d="M9.3 7v4"/></svg>';
 
   var STORAGE_KEY = "class-scheduler-data-v1";
+  var HEADER_SCHOOL_KEY = "class-scheduler-school-label-v1";
+  var HEADER_TERM_KEY = "class-scheduler-term-label-v1";
+  var HEADER_SCHOOL_DEFAULT = "Systems Plus College Foundation";
+  var HEADER_TERM_DEFAULT = "Class Schedule • A.Y. 2026–2027 • 2nd Semester";
+  var HEADER_LEGACY_KEYS = [
+    "class-scheduler-header-title-v1",
+    "class-scheduler-subtitle-v1",
+    "class-scheduler-title-v1"
+  ];
   var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   // Apple Calendar event tints: green, blue, amber and purple.
   var PALETTE = [
@@ -465,6 +474,106 @@
 
     paintTheme();
     paintPalette();
+  }
+
+  // The school name and term subtitle are editable in place. Custom labels are
+  // saved per browser; the old term title is migrated once.
+  function initHeaderLabels() {
+    var schoolEl = document.getElementById("site-school");
+    var termEl = document.getElementById("site-term");
+    if (!schoolEl && !termEl) return;
+
+    var legacyTitle = /^fall\s+2026\s+timetable$/i;
+
+    function cleanLabel(value, fallback) {
+      var text = String(value == null ? "" : value).replace(/\s+/g, " ").trim();
+      return text || fallback;
+    }
+
+    function migrateLegacyTitles() {
+      var keys = HEADER_LEGACY_KEYS.slice();
+      try {
+        for (var i = 0; i < window.localStorage.length; i += 1) {
+          var key = window.localStorage.key(i);
+          if (key && key.indexOf("class-scheduler-") === 0 && key !== STORAGE_KEY) keys.push(key);
+        }
+      } catch (error) { /* private mode */ }
+      keys.forEach(function (key) {
+        if (legacyTitle.test(String(readSetting(key)).trim())) {
+          saveSetting(key, HEADER_TERM_DEFAULT);
+        }
+      });
+    }
+
+    migrateLegacyTitles();
+
+    var schoolFallback = schoolEl
+      ? cleanLabel(schoolEl.getAttribute("data-default"), schoolEl.textContent || HEADER_SCHOOL_DEFAULT)
+      : "";
+    var termFallback = termEl
+      ? cleanLabel(termEl.getAttribute("data-default"), HEADER_TERM_DEFAULT)
+      : HEADER_TERM_DEFAULT;
+
+    function labelText(el, fallback) {
+      return el ? cleanLabel(el.textContent, fallback) : fallback;
+    }
+
+    function paintDocumentTitle() {
+      var school = labelText(schoolEl, schoolFallback);
+      var term = labelText(termEl, termFallback);
+      document.title = term + (school ? " · " + school : "");
+    }
+
+    function wire(el, key, fallback, migrateTitle) {
+      if (!el) return;
+      var stored = readSetting(key);
+      if (migrateTitle && legacyTitle.test(String(stored).trim())) {
+        stored = HEADER_TERM_DEFAULT;
+        saveSetting(key, stored);
+      }
+      var value = cleanLabel(stored, fallback);
+      el.textContent = value;
+      el.setAttribute("contenteditable", "true");
+      el.setAttribute("spellcheck", "false");
+      el.setAttribute("role", "textbox");
+      el.setAttribute("aria-multiline", "false");
+      el.setAttribute("data-default", fallback);
+      el.__committed = value;
+
+      el.addEventListener("focus", function () {
+        el.__committed = cleanLabel(el.textContent, fallback);
+      });
+
+      el.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          el.blur();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          el.textContent = el.__committed || fallback;
+          el.blur();
+        }
+      });
+
+      el.addEventListener("paste", function (event) {
+        event.preventDefault();
+        var text = (event.clipboardData || window.clipboardData).getData("text") || "";
+        text = text.replace(/\s+/g, " ").trim();
+        if (text && document.execCommand) document.execCommand("insertText", false, text);
+      });
+
+      el.addEventListener("blur", function () {
+        var clean = cleanLabel(el.textContent, fallback);
+        if (el.textContent !== clean) el.textContent = clean;
+        el.__committed = clean;
+        saveSetting(key, clean);
+        paintDocumentTitle();
+      });
+    }
+
+    wire(schoolEl, HEADER_SCHOOL_KEY, schoolFallback, false);
+    wire(termEl, HEADER_TERM_KEY, termFallback, true);
+    paintDocumentTitle();
   }
 
   function initTabs() {
@@ -985,6 +1094,42 @@
       return (rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)) + " h";
     }
 
+    function formatUnits(units) {
+      var rounded = Math.round(units * 10) / 10;
+      return rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1);
+    }
+
+    // A lecture hour is one unit; a lab hour is a third of a unit, the usual
+    // contact-hour rule. Classes without a type count as lectures.
+    function unitsFor(item) {
+      var start = toMinutes(item.start);
+      var end = toMinutes(item.end);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+      var minutes = end - start;
+      return String(item.class_type || "").toUpperCase() === "LAB" ? minutes / 180 : minutes / 60;
+    }
+
+    function busiestDay(list) {
+      var totals = {};
+      list.forEach(function (item) {
+        var start = toMinutes(item.start);
+        var end = toMinutes(item.end);
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+        totals[item.day] = (totals[item.day] || 0) + (end - start);
+      });
+      var best = "";
+      var bestMinutes = 0;
+      DAYS.forEach(function (day) {
+        var minutes = totals[day] || 0;
+        if (minutes > bestMinutes) {
+          best = day;
+          bestMinutes = minutes;
+        }
+      });
+      if (!best) return "—";
+      return best + " (" + (bestMinutes / 60).toFixed(1) + " h)";
+    }
+
     function datasetIssues(dataset) {
       dataset = dataset || state;
       var list = dataset.assignments || [];
@@ -1035,10 +1180,14 @@
 
     function scheduleStatsHtml(list, dataset) {
       var total = 0;
+      var units = 0;
       list.forEach(function (item) {
         var start = toMinutes(item.start);
         var end = toMinutes(item.end);
-        if (Number.isFinite(start) && Number.isFinite(end) && end > start) total += end - start;
+        if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
+          total += end - start;
+          units += unitsFor(item);
+        }
       });
       var issues = datasetIssues(dataset);
       var status = issues.length === 0
@@ -1048,6 +1197,8 @@
       return '<div class="schedule-stats">' +
         '<div class="schedule-stat"><span class="schedule-stat-label">Classes</span><strong>' + list.length + "</strong></div>" +
         '<div class="schedule-stat"><span class="schedule-stat-label">Weekly hours</span><strong>' + formatHours(total / 60) + "</strong></div>" +
+        '<div class="schedule-stat"><span class="schedule-stat-label">Total units</span><strong>' + formatUnits(units) + "</strong></div>" +
+        '<div class="schedule-stat is-day"><span class="schedule-stat-label">Busiest day</span><strong>' + esc(busiestDay(list)) + "</strong></div>" +
         status + "</div>";
     }
 
@@ -3466,6 +3617,7 @@
 
   var sharedPayload = readSharedPayload(window.location.hash);
   initTheme();
+  initHeaderLabels();
   initTabs();
   var state = loadData();
   saveData(state);

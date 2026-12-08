@@ -280,6 +280,23 @@ body { width: 100%; max-width: none; margin: 0; }
 }
 h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -.02em; }
 .updated { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+/* The school name and term subtitle are inline labels: click to edit. */
+.editable-label {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 6px;
+  outline: none;
+  cursor: text;
+  transition: background-color .2s var(--ease-spring), box-shadow .2s var(--ease-spring),
+    color .2s var(--ease-spring);
+}
+.editable-label:hover { background: var(--bg-hover); box-shadow: 0 0 0 4px var(--bg-hover); }
+.editable-label:focus {
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--accent-primary);
+}
+.editable-label:empty::before { content: attr(data-default); color: var(--text-muted); }
 /* Apple segmented control: frosted, recessed track with an elevated pill. */
 .jump {
   position: sticky;
@@ -1331,6 +1348,7 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   flex-direction: column;
   justify-content: center;
   gap: 3px;
+  flex: 1 1 130px;
   min-width: 112px;
   padding: 10px 15px;
   border: 1px solid var(--hairline);
@@ -1354,6 +1372,7 @@ html[data-theme="dark"] .ag-banner.is-warn { color: #fcd34d; }
   letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
+.schedule-stat.is-day strong { font-size: 17px; letter-spacing: 0; white-space: nowrap; }
 .schedule-status {
   display: inline-flex;
   align-items: center;
@@ -1542,7 +1561,7 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
   min-height: 0;
   margin-top: 0;
   margin-bottom: 0;
-  padding: 5px 7px 5px 9px;
+  padding: 5px 8px;
   border: 1px solid var(--hairline);
   border-left: 3.5px solid var(--class-edge, rgba(15, 23, 42, .35));
   border-radius: 8px;
@@ -1554,6 +1573,7 @@ html[data-theme="dark"] .qe-warning.is-bad { color: #fca5a5; }
   justify-content: center;
   gap: 3px;
   overflow: hidden;
+  line-height: 1.25;
   animation: class-card-in .32s var(--ease-spring) backwards;
   animation-delay: var(--enter-delay, 0ms);
   transition: transform .2s var(--ease-spring), box-shadow .2s var(--ease-spring),
@@ -1733,6 +1753,7 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .schedule-head-actions .btn-print { flex: 1 1 auto; justify-content: center; }
   .schedule-stats { gap: 8px; }
   .schedule-stat { flex: 1 1 96px; min-width: 0; }
+  .schedule-stat.is-day strong { font-size: 13px; }
   .schedule-status { margin-left: 0; }
   .btn-print { padding: 6px 10px; font-size: 12px; }
   .theme-toggle, .palette-toggle { min-height: 36px; }
@@ -1758,6 +1779,7 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   }
   .section-sidebar,
   .section-sidebar-inner,
+  .editable-label,
   .class-block {
     transition-duration: .01ms;
   }

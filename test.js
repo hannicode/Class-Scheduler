@@ -950,11 +950,28 @@ test("the reader timetable offers warm light mode, quick edit, sharing and print
 
   // Summary and workload strip.
   for (const text of ["function scheduleStatsHtml", "function datasetIssues", "Weekly hours",
+    "Total units", "Busiest day", "function unitsFor", "function busiestDay",
     "✓ 0 Conflicts", "over 24 h/week"]) {
     assert.ok(js.includes(text), `the workload strip is missing ${text}`);
   }
   assert.ok(css.includes(".schedule-stats") && css.includes(".schedule-status.is-warn"),
     "the workload strip has no style");
+  assert.ok(/\.schedule-stat \{[^}]*flex: 1 1 130px/.test(css),
+    "the stat widgets do not balance across the row");
+
+  // The school name and term subtitle are editable in place, with no stale title.
+  assert.ok(index.includes('id="site-school"') && index.includes('id="site-term"'),
+    "the header labels are not editable");
+  assert.ok(index.includes('contenteditable="true"'), "the header labels are not click-to-edit");
+  assert.ok(index.includes("Class Schedule • A.Y. 2026–2027 • 2nd Semester"),
+    "the default term subtitle is missing");
+  assert.ok(!/fall\s+2026\s+timetable/i.test(index) && !/fall\s+2026\s+timetable/i.test(js),
+    "the old term title still lingers");
+  for (const text of ["initHeaderLabels", "class-scheduler-school-label-v1",
+    "class-scheduler-term-label-v1", "legacyTitle"]) {
+    assert.ok(js.includes(text), `the editable header is missing ${text}`);
+  }
+  assert.ok(css.includes(".editable-label"), "the editable header has no style");
 
   // Share link and print keep the timetable portable without an image pipeline.
   assert.ok(index.includes("lz-string"), "the share helper is not loaded");
@@ -1004,6 +1021,10 @@ test("the timetable follows the Apple HIG without gradients", () => {
   // Calendar event blocks and macOS widget stats.
   assert.ok(/\.class-block \{[\s\S]*?border-left: 3\.5px solid/.test(css), "class blocks lack the 3.5px edge");
   assert.ok(/\.class-block \{[\s\S]*?border-radius: 8px/.test(css), "class blocks are not 8px rounded");
+  assert.ok(/\.class-block \{[^}]*padding: 5px 8px;/.test(css),
+    "class cards do not use the compact inner padding");
+  assert.ok(/\.class-block \{[^}]*line-height: 1\.25;/.test(css),
+    "class cards do not use the compact line height");
   assert.ok(/\.schedule-stat \{[\s\S]*?border-radius: 14px/.test(css), "the stat widgets are not squircles");
   assert.ok(css.includes("--apple-green: #34c759") && css.includes("--apple-amber: #ff9500"),
     "Apple system status colours are missing");
