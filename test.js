@@ -23,7 +23,7 @@ import { solve, checkLocks, candidatesFor } from "./solver.js";
 import { validateSection, validateRoom, validateGrid } from "./validate.js";
 import { objectsToCsv, csvToObjects } from "./csv.js";
 import { pagesUrl, buildPreflight } from "./publish.js";
-import { buildSite, SAMPLE_DATA } from "./site.js";
+import { buildSite, generateDemoData } from "./site.js";
 import { parseAvailabilityCodes, applyAvailability } from "./availability.js";
 import { startServer } from "./server.js";
 
@@ -72,64 +72,152 @@ test("the sample fixture is complete", () => {
   assert.ok(data.settings.school_name !== "", "settings.csv has no school name");
 });
 
-test("the built-in SPCF CCIS sample is complete and conflict-free", () => {
+test("the random demo generator builds complete, conflict-free terms", () => {
   const toMinutes = (text) => {
     const [hours, minutes] = String(text).split(":").map(Number);
     return hours * 60 + minutes;
   };
-  const sectionNames = SAMPLE_DATA.sections.map((item) => item.name);
-  assert.deepEqual(sectionNames, ["BSCS 1A", "BSIT 2A", "BSCS 3A"], "the sample sections changed");
-  for (const section of SAMPLE_DATA.sections) {
-    assert.equal(section.term, "2nd Semester", `${section.name} has the wrong term`);
-    assert.ok(["1st Year", "2nd Year", "3rd Year"].includes(section.year),
-      `${section.name} has an unexpected year level`);
-  }
-  assert.deepEqual(SAMPLE_DATA.professors.map((item) => item.name), [
-    "Prof. Michael Oliver Leano Jr.", "Engr. Camille Santos",
-    "Prof. Rafael Mendoza", "Dr. Clarissa Reyes",
-  ], "the sample professors changed");
-  assert.deepEqual(SAMPLE_DATA.rooms.map((item) => `${item.name}:${item.type}`), [
-    "CLAB 1:LAB", "CLAB 2:LAB", "RM 301:LECTURE", "RM 302:LECTURE",
-  ], "the sample rooms changed");
-  assert.equal(SAMPLE_DATA.subjects.length, 9, "the sample lost a subject");
-  assert.equal(SAMPLE_DATA.assignments.length, 16, "the sample lost a meeting");
-  assert.equal(SAMPLE_DATA.assignments.filter((item) => item.class_type === "LAB").length, 6,
-    "the sample lost a lab meeting");
+  const seeded = (seed) => {
+    let value = (seed + 0x6d2b79f5) >>> 0;
+    return () => {
+      value = (value + 0x6d2b79f5) >>> 0;
+      let t = value;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const requiredCodes = ["CC101", "CC102", "ALGO1", "WEB201", "NET101", "DB201", "SE101",
+    "AI301", "OS301", "IAS301", "GE101", "GE104", "PE102", "NSTP2"];
 
-  const issues = [];
-  const sectionById = new Map(SAMPLE_DATA.sections.map((item) => [item.id, item]));
-  const professorById = new Map(SAMPLE_DATA.professors.map((item) => [item.id, item]));
-  const roomById = new Map(SAMPLE_DATA.rooms.map((item) => [item.id, item]));
-  const subjectById = new Map(SAMPLE_DATA.subjects.map((item) => [item.id, item]));
-  for (const item of SAMPLE_DATA.assignments) {
-    const section = sectionById.get(item.section_id);
-    const professor = professorById.get(item.professor_id);
-    const room = roomById.get(item.room_id);
-    const subject = subjectById.get(item.subject_id);
-    if (!section || !professor || !room || !subject) {
-      issues.push(`${item.id} has a dangling reference`);
-      continue;
-    }
-    if (!professor.days.includes(item.day)) issues.push(`${professor.name} is not available ${item.day}`);
-    if (toMinutes(item.start) < toMinutes(professor.start) ||
-      toMinutes(item.end) > toMinutes(professor.end)) {
-      issues.push(`${professor.name} is booked outside availability`);
-    }
-    if (item.class_type === "LAB" && room.type !== "LAB") issues.push(`${item.id} uses the wrong room type`);
-    if (item.class_type === "LEC" && room.type !== "LECTURE") issues.push(`${item.id} uses the wrong room type`);
+  const first = generateDemoData(seeded(7));
+  assert.equal(first.sections.length >= 6 && first.sections.length <= 8, true,
+    `expected 6-8 sections, got ${first.sections.length}`);
+  assert.equal(first.professors.length >= 8 && first.professors.length <= 12, true,
+    `expected 8-12 professors, got ${first.professors.length}`);
+  assert.equal(first.rooms.length >= 6 && first.rooms.length <= 10, true,
+    `expected 6-10 rooms, got ${first.rooms.length}`);
+  assert.deepEqual([...new Set(first.sections.map((item) => item.year))].sort(), [
+    "1st Year", "2nd Year", "3rd Year", "4th Year",
+  ], "the demo should cover all four year levels");
+  assert.equal(new Set(first.sections.map((item) => item.name)).size, first.sections.length,
+    "section names should be unique");
+  assert.ok(first.professors.every((item) => /^(Prof\.|Engr\.|Dr\.) /.test(item.name)),
+    "every professor should keep a title prefix");
+  assert.ok(first.professors.every((item) => item.days.length >= 4 && item.days.length <= 6),
+    "professors should be available 4-6 days");
+  assert.ok(first.professors.every((item) => toMinutes(item.start) < toMinutes(item.end)),
+    "professor availability should have a valid window");
+  assert.ok(first.rooms.filter((item) => item.type === "LAB").length >= 2,
+    "the demo needs at least two computer labs");
+  assert.ok(first.rooms.filter((item) => item.type === "LECTURE").length >= 2,
+    "the demo needs at least two lecture rooms");
+  assert.equal(first.subjects.length >= 15, true, "the subject pool should have 15+ courses");
+  assert.equal(new Set(first.subjects.map((item) => item.code)).size, first.subjects.length,
+    "subject codes should be unique");
+  for (const code of requiredCodes) {
+    assert.ok(first.subjects.some((item) => item.code === code), `the subject pool lost ${code}`);
   }
-  for (let i = 0; i < SAMPLE_DATA.assignments.length; i += 1) {
-    for (let j = i + 1; j < SAMPLE_DATA.assignments.length; j += 1) {
-      const a = SAMPLE_DATA.assignments[i];
-      const b = SAMPLE_DATA.assignments[j];
-      if (a.day !== b.day) continue;
-      if (!(toMinutes(a.start) < toMinutes(b.end) && toMinutes(b.start) < toMinutes(a.end))) continue;
-      if (a.section_id === b.section_id) issues.push(`${a.id} clashes with ${b.id} in the section`);
-      if (a.professor_id === b.professor_id) issues.push(`${a.id} clashes with ${b.id} for the professor`);
-      if (a.room_id === b.room_id) issues.push(`${a.id} clashes with ${b.id} in the room`);
+
+  for (let seed = 1; seed <= 30; seed += 1) {
+    const demo = generateDemoData(seeded(seed));
+    assert.ok(demo.assignments.length > 0, `seed ${seed} generated an empty term`);
+    assert.ok(demo.sections.length >= 6 && demo.sections.length <= 8,
+      `seed ${seed}: sections ${demo.sections.length}`);
+    assert.ok(demo.professors.length >= 8 && demo.professors.length <= 12,
+      `seed ${seed}: professors ${demo.professors.length}`);
+    assert.ok(demo.rooms.length >= 6 && demo.rooms.length <= 10,
+      `seed ${seed}: rooms ${demo.rooms.length}`);
+
+    const sectionById = new Map(demo.sections.map((item) => [item.id, item]));
+    const professorById = new Map(demo.professors.map((item) => [item.id, item]));
+    const roomById = new Map(demo.rooms.map((item) => [item.id, item]));
+    const subjectById = new Map(demo.subjects.map((item) => [item.id, item]));
+    const subjectCodes = new Set(demo.subjects.map((item) => item.code));
+    for (const code of requiredCodes) {
+      assert.ok(subjectCodes.has(code), `seed ${seed}: missing ${code}`);
+    }
+    for (const subject of demo.subjects) {
+      assert.ok(professorById.has(subject.professor_id), `seed ${seed}: subject without a professor`);
+    }
+
+    const bySection = new Map();
+    const byOffering = new Map();
+    const pairedSections = new Set();
+    const durations = new Set();
+    for (const item of demo.assignments) {
+      const section = sectionById.get(item.section_id);
+      const professor = professorById.get(item.professor_id);
+      const room = roomById.get(item.room_id);
+      const subject = subjectById.get(item.subject_id);
+      assert.ok(section && professor && room && subject, `seed ${seed}: dangling reference`);
+      if (!section || !professor || !room || !subject) continue;
+      assert.ok(professor.days.includes(item.day),
+        `seed ${seed}: ${professor.name} is not available ${item.day}`);
+      assert.ok(toMinutes(item.start) >= toMinutes(professor.start) &&
+        toMinutes(item.end) <= toMinutes(professor.end),
+        `seed ${seed}: ${professor.name} is booked outside availability`);
+      if (item.class_type === "LAB") {
+        assert.equal(room.type, "LAB", `seed ${seed}: a lab is using a lecture room`);
+      } else {
+        assert.equal(room.type, "LECTURE", `seed ${seed}: a lecture is using a lab`);
+      }
+      durations.add(toMinutes(item.end) - toMinutes(item.start));
+      if (!bySection.has(item.section_id)) bySection.set(item.section_id, new Set());
+      bySection.get(item.section_id).add(item.subject_id);
+      const offering = `${item.section_id}:${item.subject_id}`;
+      if (!byOffering.has(offering)) byOffering.set(offering, []);
+      byOffering.get(offering).push(item);
+    }
+    for (const [offering, meetings] of byOffering) {
+      if (meetings.length === 2) {
+        pairedSections.add(meetings[0].section_id);
+        assert.equal(toMinutes(meetings[0].end) - toMinutes(meetings[0].start), 90,
+          `seed ${seed}: ${offering} paired session is not 1.5 hours`);
+        assert.equal(meetings[0].start, meetings[1].start,
+          `seed ${seed}: ${offering} paired session starts differ`);
+        assert.equal(meetings[0].end, meetings[1].end,
+          `seed ${seed}: ${offering} paired session ends differ`);
+        const pairDays = [meetings[0].day, meetings[1].day];
+        const validPair = (pairDays.includes("Mon") && pairDays.includes("Wed")) ||
+          (pairDays.includes("Tue") && pairDays.includes("Thu")) ||
+          (pairDays.includes("Fri") && pairDays.includes("Sat"));
+        assert.ok(validPair, `seed ${seed}: ${offering} paired session uses ${pairDays.join("/")}`);
+      } else {
+        assert.equal(meetings.length, 1, `seed ${seed}: ${offering} has ${meetings.length} meetings`);
+        assert.equal(toMinutes(meetings[0].end) - toMinutes(meetings[0].start), 180,
+          `seed ${seed}: ${offering} single session is not 3 hours`);
+      }
+    }
+    for (const [sectionId, subjects] of bySection) {
+      assert.ok(subjects.size >= 4 && subjects.size <= 6,
+        `seed ${seed}: ${sectionId} has ${subjects.size} subjects`);
+      const types = [...subjects].map((id) => demo.assignments.find((item) => item.subject_id === id).class_type);
+      assert.ok(types.includes("LAB"), `seed ${seed}: ${sectionId} has no lab`);
+      assert.ok(types.includes("LEC"), `seed ${seed}: ${sectionId} has no lecture`);
+      assert.ok(pairedSections.has(sectionId), `seed ${seed}: ${sectionId} has no paired session`);
+    }
+    assert.ok(bySection.size === demo.sections.length, `seed ${seed}: a section has no classes`);
+    assert.ok(durations.has(180) && durations.has(90),
+      `seed ${seed}: the term should mix 3-hour blocks and 1.5-hour sessions`);
+
+    for (let i = 0; i < demo.assignments.length; i += 1) {
+      for (let j = i + 1; j < demo.assignments.length; j += 1) {
+        const a = demo.assignments[i];
+        const b = demo.assignments[j];
+        if (a.day !== b.day) continue;
+        if (!(toMinutes(a.start) < toMinutes(b.end) && toMinutes(b.start) < toMinutes(a.end))) continue;
+        assert.ok(a.section_id !== b.section_id, `seed ${seed}: section clash ${a.id}/${b.id}`);
+        assert.ok(a.professor_id !== b.professor_id, `seed ${seed}: professor clash ${a.id}/${b.id}`);
+        assert.ok(a.room_id !== b.room_id, `seed ${seed}: room clash ${a.id}/${b.id}`);
+      }
     }
   }
-  assert.deepEqual(issues, [], `the sample has clashes:\n  ${issues.join("\n  ")}`);
+
+  const second = generateDemoData(seeded(99));
+  assert.ok(JSON.stringify(first.sections) !== JSON.stringify(second.sections) ||
+    JSON.stringify(first.assignments) !== JSON.stringify(second.assignments),
+    "two runs should not produce the same demo");
 });
 
 test("the real data folder starts empty", () => {
@@ -640,7 +728,7 @@ test("the Pages address is derived from a GitHub remote", () => {
   assert.equal(pagesUrl("https://gitlab.com/a/b.git"), "", "a non-GitHub remote got a Pages URL");
 });
 
-test("the reader site ships the setup tab and built-in sample data", () => {
+test("the reader site ships the setup tab and random demo generator", () => {
   const site = buildSite({
     data,
     generatedAt: new Date("2026-09-01T10:00:00Z"),
@@ -675,15 +763,15 @@ test("the reader site ships the setup tab and built-in sample data", () => {
   assert.ok(index.includes("FACULTY TBD"), "the class form cannot leave the professor TBD");
   assert.ok(index.includes('id="export-data"'), "there is no JSON export");
   assert.ok(index.includes('id="import-data"'), "there is no JSON import");
-  assert.ok(index.includes('id="load-sample-data"'), "there is no sample-data button");
-  assert.ok(index.includes("Load Sample Data"), "the sample-data button has no label");
+  assert.ok(index.includes('id="generate-demo-data"'), "there is no demo generator button");
+  assert.ok(index.includes("Generate Random Demo Data"), "the demo button has no label");
   assert.ok(index.includes('id="reset-data"'), "there is no reset button");
-  assert.ok(js.includes("var SAMPLE_DATA ="), "the built-in sample is not in the shared script");
-  assert.ok(js.includes("return normalizeData(SAMPLE_DATA)"), "a first visit does not seed the sample");
-  assert.ok(js.includes("function restoreSampleData"), "the sample button has no handler");
-  for (const text of ["BSCS 1A", "BSIT 2A", "BSCS 3A", "Prof. Michael Oliver Leano Jr.",
-    "Engr. Camille Santos", "Prof. Rafael Mendoza", "Dr. Clarissa Reyes"]) {
-    assert.ok(js.includes(text), `the built-in sample is missing ${text}`);
+  assert.ok(js.includes("var generateDemoData = function"), "the demo generator is not in the shared script");
+  assert.ok(js.includes("return normalizeData(generateDemoData())"), "a first visit does not generate a demo");
+  assert.ok(js.includes("function restoreDemoData"), "the demo button has no handler");
+  for (const text of ["CC101", "ALGO1", "WEB201", "NET101", "DB201", "AI301", "IAS301",
+    "GE101", "GE104", "PE102", "NSTP2", "CLAB 1", "RM 401", "Michael", "Camille", "Rafael", "Clarissa"]) {
+    assert.ok(js.includes(text), `the demo generator is missing ${text}`);
   }
   assert.ok(!/window\.SCHEDULE\s*=/.test(index), "the reader site still embeds static class data");
   assert.ok(!index.includes("MATH201"), "sample course data leaked into the page");
