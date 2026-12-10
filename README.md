@@ -132,6 +132,8 @@ every remaining slot clashing with something else).
 | `availability.js` | Parses the codes professors send and saves them |
 | `upload.js` | Reading a file out of a form |
 | `test.js` | The checks behind `npm test` |
+| `browser-test.mjs` | The boot harness behind `npm run test:browser` |
+| `build-site.mjs` | Rebuilds the published reader site behind `npm run build:site` |
 | `test-fixtures/sample/` | The realistic sample department used only by the tests |
 | `web/app.css` | Styling for the app shell |
 | `data/` | Your data — this is the source of truth |
@@ -146,6 +148,13 @@ every remaining slot clashing with something else).
 
 The app writes each CSV safely: a temporary file is written first, the previous
 version is kept as `.bak`, and only then does it replace the original.
+
+`npm test` runs the Node checks. `npm run test:browser` boots the published
+reader page in headless Chrome and exercises the first visit, reload, demo
+generation, sharing, availability and the mobile grid. Set `CHROME_PATH` if
+Chrome is not in a standard location. `npm run build:site` rebuilds
+`index.html`, `schedule.html`, `availability.html` and `assets/` from `data/`
+and the saved schedule.
 
 ---
 

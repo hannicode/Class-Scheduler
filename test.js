@@ -835,6 +835,36 @@ test("the reader site ships the setup tab and random demo generator", () => {
   assert.ok(js.includes("normalizeDocument(JSON.parse(raw)).professors"), "the availability page ignores browser professors");
 });
 
+test("the committed reader site matches its source", () => {
+  const saved = readSavedSchedule(ROOT);
+  assert.ok(saved, "schedule.csv is missing, so there is nothing to publish");
+  const site = buildSite({
+    data,
+    placements: saved.placements,
+    generatedAt: new Date("2026-09-01T10:00:00Z"),
+  });
+
+  for (const name of ["assets/site.css", "assets/site.js"]) {
+    const committed = fs.readFileSync(path.join(ROOT, name), "utf8");
+    assert.equal(committed, site[name], `${name} is stale; run npm run build:site`);
+  }
+
+  const index = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const schedule = fs.readFileSync(path.join(ROOT, "schedule.html"), "utf8");
+  assert.equal(schedule, index, "schedule.html drifted from index.html; run npm run build:site");
+
+  const built = site["index.html"];
+  const version = /assets\/site\.js\?v=([0-9a-f]{10})/.exec(built)?.[1];
+  assert.ok(version, "a fresh build has no asset version");
+  assert.ok(index.includes(`assets/site.js?v=${version}`),
+    "index.html points at a stale script; run npm run build:site");
+  assert.ok(index.includes(`assets/site.css?v=${version}`),
+    "index.html points at a stale stylesheet; run npm run build:site");
+
+  const seed = (html) => /window\.SCHEDULER_SEED = (.*?);<\/script>/.exec(html)?.[1] ?? "";
+  assert.equal(seed(index), seed(built), "the embedded seed drifted from schedule.csv; run npm run build:site");
+});
+
 test("the reader document prefers saved data, then the seed, then a demo", () => {
   const memory = (text) => ({
     text: text,
