@@ -784,6 +784,8 @@ test("the reader site ships the setup tab and random demo generator", () => {
   assert.ok(js.includes("availability"), "the site does not check availability");
   assert.equal(site["schedule.html"], index, "the old link is not the same page");
   assert.ok(site["assets/site.css"].includes(".timetable"), "the site CSS is missing the grid");
+  assert.ok(site["assets/site.css"].includes(".list-card.is-scroll-start"), "wide tables have no scroll-edge cue");
+  assert.ok(js.includes("function syncScrollHints"), "the table scroll cue is never initialised");
   assert.ok(js.includes("BEGIN:VCALENDAR"), "the site script cannot make a calendar");
   assert.ok(site["availability.html"].includes("Tell us when you can teach"), "the availability page is missing");
   assert.ok(site["availability.html"].includes("window.PROFESSORS"), "the availability page has no professor list");
@@ -1161,6 +1163,9 @@ test("the timetable follows the Apple HIG without gradients", () => {
   assert.ok(css.includes("--shadow-sm: 0 2px 10px rgba(0, 0, 0, .04)"),
     "the ambient shadow is missing");
   assert.ok(!/gradient/i.test(css) && !/gradient/i.test(js), "a gradient is still present");
+  assert.ok(css.includes("@media (hover: hover)"), "hover styles are not gated to hover-capable pointers");
+  assert.ok(/\.manage-modal-dialog \{[\s\S]*?overscroll-behavior: contain/.test(css),
+    "the dialog scroll chain can leak to the page behind it");
   assert.ok(/\.schedule-lines \{/.test(css) && /\.schedule-line\.is-hour/.test(css),
     "the grid lines are not drawn with borders");
 

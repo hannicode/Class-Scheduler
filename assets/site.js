@@ -733,6 +733,32 @@
     return /(?:^#|&)share=/.test(String(hash || ""));
   }
 
+  /* Tables that overflow horizontally get a fixed edge shadow as a cue. */
+  var scrollHintFrame = 0;
+  function queueScrollHints() {
+    if (!window.requestAnimationFrame) {
+      syncScrollHints();
+      return;
+    }
+    if (scrollHintFrame) return;
+    scrollHintFrame = window.requestAnimationFrame(function () {
+      scrollHintFrame = 0;
+      syncScrollHints();
+    });
+  }
+
+  function syncScrollHints() {
+    Array.prototype.forEach.call(document.querySelectorAll(".scroll-x, .manage-list, .schedule-scroll"), function (node) {
+      var host = node.closest(".list-card, .manage-scroll, .schedule-scroll-wrap") || node;
+      var max = node.scrollWidth - node.clientWidth;
+      var scrollable = max > 2;
+      var offset = Math.abs(node.scrollLeft);
+      host.classList.toggle("is-scroll-start", scrollable && offset <= 2);
+      host.classList.toggle("is-scroll-end", scrollable && offset >= max - 2);
+      host.classList.toggle("is-scroll-middle", scrollable && offset > 2 && offset < max - 2);
+    });
+  }
+
   function initTheme() {
     var root = document.documentElement;
     var toggle = document.getElementById("theme-toggle");
@@ -965,6 +991,7 @@
         else link.removeAttribute("aria-current");
       });
       replayCards(sectionsById[active]);
+      syncScrollHints();
     }
 
     function syncHash(id) {
@@ -1421,7 +1448,7 @@
           .join("");
         return '<div class="schedule-day">' + lineLayer + blocks + "</div>";
       }).join("");
-      return '<div class="schedule-scroll"><div class="schedule">' +
+      return '<div class="schedule-scroll-wrap"><div class="schedule-scroll"><div class="schedule">' +
         '<div class="schedule-top"><div class="schedule-top-gutter">Time</div>' +
         '<div class="schedule-days-head">' + heads + "</div>" +
         '<div class="schedule-top-gutter">Time</div></div>' +
@@ -1429,7 +1456,7 @@
         '<div class="schedule-times">' + times + "</div>" +
         '<div class="schedule-days">' + columns + "</div>" +
         '<div class="schedule-times">' + times + "</div>" +
-        "</div></div></div>";
+        "</div></div></div></div>";
     }
 
     function formatHours(hours) {
@@ -1595,6 +1622,7 @@
       timetableBox.innerHTML = '<div class="schedule-card">' + header +
         '<p id="timetable-status" class="timetable-status muted" role="status"></p>' +
         scheduleStatsHtml(list, state) + note + buildSectionGrid(list, state, true) + "</div>";
+      syncScrollHints();
     }
 
     function fillTimeOptions(select, selected) {
@@ -1780,6 +1808,7 @@
         : assignmentTable(state.assignments, { picker: true });
       classesView.innerHTML = '<div class="schedule-card list-card">' + body + "</div>";
       filterRows();
+      syncScrollHints();
     }
 
     function availabilityLabel(item) {
@@ -1855,6 +1884,7 @@
         ? '<p class="muted group-empty">No classes for this selection yet.</p>'
         : "";
       container.innerHTML = '<div class="schedule-card">' + selector + note + buildSectionGrid(list) + "</div>";
+      syncScrollHints();
     }
 
     function renderPersonal() {
@@ -1869,6 +1899,7 @@
         gridBox.innerHTML = list.length > 0 ? buildSectionGrid(list) : "";
       }
       writeUrl();
+      syncScrollHints();
     }
 
     function render() {
@@ -1957,8 +1988,10 @@
     }
     if (rail && sidebar) {
       rail.addEventListener("click", function () {
-        sidebar.classList.toggle("is-open");
-        if (sidebar.classList.contains("is-open") && sectionSearch) sectionSearch.focus();
+        var open = sidebar.classList.toggle("is-open");
+        rail.setAttribute("aria-expanded", open ? "true" : "false");
+        rail.setAttribute("aria-label", open ? "Close sections" : "Open sections");
+        if (open && sectionSearch) sectionSearch.focus();
       });
     }
     if (clearButton) {
@@ -2428,6 +2461,7 @@
     function refresh() {
       renderOptions();
       renderLists();
+      syncScrollHints();
     }
 
     function changed(message) {
@@ -3994,6 +4028,9 @@
   initAutoGenerate(state, reader, manager);
   reader.render();
   manager.refresh();
+  document.addEventListener("scroll", queueScrollHints, true);
+  window.addEventListener("resize", queueScrollHints);
+  syncScrollHints();
   var professors = window.PROFESSORS;
   if (professors) initAvailability(professors);
 })();
