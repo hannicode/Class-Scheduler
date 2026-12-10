@@ -127,6 +127,7 @@ every remaining slot clashing with something else).
 | `import.js` | Parsing, merging and diffing an imported CSV |
 | `backup.js` | The one-file backup and its restore |
 | `site.js` | Builds the static reader site (`index.html`, CSS, JS) |
+| `reader/` | Reader source, concatenated into `assets/site.js`; never shipped as modules |
 | `publish.js` | Pre-flight checks, git commands and the Pages address |
 | `availability.js` | Parses the codes professors send and saves them |
 | `upload.js` | Reading a file out of a form |

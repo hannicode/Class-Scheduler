@@ -169,7 +169,16 @@
 
   // The generator is embedded in the shared script so first-time visitors get a
   // complete timetable without a published schedule.
-  var generateDemoData = function generateDemoData(random) {
+  // The demonstration term: the randomized reader document a browser gets when
+// it has no saved reader document and no seed.
+//
+// This is reader source. site.js concatenates it into the published classic
+// script, so it must not import anything (docs/adr/0001-classic-script-reader.md).
+//
+// Builds a fresh, conflict-free SPCF-style demo term. The same function runs in
+// Node (for tests) and in the browser, where first visits and the Manage Data
+// button call it to replace the demo with a brand-new semester.
+function generateDemoTerm(random) {
   var rand = typeof random === "function" ? random : Math.random;
   var DAY_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
@@ -301,15 +310,15 @@
       var name = pick(PREFIXES) + " " + pick(FIRST_NAMES) + " " + pick(LAST_NAMES);
       if (used[name]) continue;
       used[name] = true;
-      var window = pick(WINDOWS);
+      var hours = pick(WINDOWS);
       var days = shuffled(DAY_ORDER).slice(0, randomInt(4, 6));
       days.sort(function (a, b) { return DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b); });
       list.push({
         id: "p-demo-" + (list.length + 1),
         name: name,
         days: days,
-        start: window[0],
-        end: window[1]
+        start: hours[0],
+        end: hours[1]
       });
     }
     return list;
@@ -508,7 +517,7 @@
     };
   }
   return { version: 2, professors: [], sections: [], subjects: [], rooms: [], assignments: [] };
-};
+}
 
   function cleanDays(value) {
     var source = Array.isArray(value) ? value : [];
@@ -654,7 +663,7 @@
       }
     }
     if (window.SCHEDULER_SEED) return normalizeData(window.SCHEDULER_SEED);
-    return normalizeData(generateDemoData());
+    return normalizeData(generateDemoTerm());
   }
 
   function saveData(data) {
@@ -2472,7 +2481,7 @@
     }
 
     function restoreDemoData() {
-      var demo = normalizeData(generateDemoData());
+      var demo = normalizeData(generateDemoTerm());
       state.professors = demo.professors;
       state.sections = demo.sections;
       state.subjects = demo.subjects;

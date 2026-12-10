@@ -15,6 +15,7 @@
 // temporary workspace and delete it afterwards.
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,7 +24,8 @@ import { solve, checkLocks, candidatesFor } from "./solver.js";
 import { validateSection, validateRoom, validateGrid } from "./validate.js";
 import { objectsToCsv, csvToObjects } from "./csv.js";
 import { pagesUrl, buildPreflight } from "./publish.js";
-import { buildSite, generateDemoData } from "./site.js";
+import { buildSite } from "./site.js";
+import { generateDemoTerm } from "./reader/demo.js";
 import { parseAvailabilityCodes, applyAvailability } from "./availability.js";
 import { startServer } from "./server.js";
 
@@ -90,7 +92,7 @@ test("the random demo generator builds complete, conflict-free terms", () => {
   const requiredCodes = ["CC101", "CC102", "ALGO1", "WEB201", "NET101", "DB201", "SE101",
     "AI301", "OS301", "IAS301", "GE101", "GE104", "PE102", "NSTP2"];
 
-  const first = generateDemoData(seeded(7));
+  const first = generateDemoTerm(seeded(7));
   assert.equal(first.sections.length >= 6 && first.sections.length <= 8, true,
     `expected 6-8 sections, got ${first.sections.length}`);
   assert.equal(first.professors.length >= 8 && first.professors.length <= 12, true,
@@ -120,7 +122,7 @@ test("the random demo generator builds complete, conflict-free terms", () => {
   }
 
   for (let seed = 1; seed <= 30; seed += 1) {
-    const demo = generateDemoData(seeded(seed));
+    const demo = generateDemoTerm(seeded(seed));
     assert.ok(demo.assignments.length > 0, `seed ${seed} generated an empty term`);
     assert.ok(demo.sections.length >= 6 && demo.sections.length <= 8,
       `seed ${seed}: sections ${demo.sections.length}`);
@@ -214,7 +216,7 @@ test("the random demo generator builds complete, conflict-free terms", () => {
     }
   }
 
-  const second = generateDemoData(seeded(99));
+  const second = generateDemoTerm(seeded(99));
   assert.ok(JSON.stringify(first.sections) !== JSON.stringify(second.sections) ||
     JSON.stringify(first.assignments) !== JSON.stringify(second.assignments),
     "two runs should not produce the same demo");
@@ -728,6 +730,21 @@ test("the Pages address is derived from a GitHub remote", () => {
   assert.equal(pagesUrl("https://gitlab.com/a/b.git"), "", "a non-GitHub remote got a Pages URL");
 });
 
+test("the reader source stays free of the browser environment", () => {
+  const dir = path.join(ROOT, "reader");
+  const files = fs.readdirSync(dir).filter((name) => name.endsWith(".js"));
+  assert.ok(files.includes("demo.js"), "the demonstration term module is missing");
+  for (const name of files) {
+    const source = fs.readFileSync(path.join(dir, name), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+    for (const global of ["document", "window", "localStorage"]) {
+      assert.ok(!new RegExp(`\\b${global}\\b`).test(source),
+        `reader/${name} reaches for ${global}; only the boot adapter may`);
+    }
+  }
+});
+
 test("the reader site ships the setup tab and random demo generator", () => {
   const site = buildSite({
     data,
@@ -766,8 +783,9 @@ test("the reader site ships the setup tab and random demo generator", () => {
   assert.ok(index.includes('id="generate-demo-data"'), "there is no demo generator button");
   assert.ok(index.includes("Generate Random Demo Data"), "the demo button has no label");
   assert.ok(index.includes('id="reset-data"'), "there is no reset button");
-  assert.ok(js.includes("var generateDemoData = function"), "the demo generator is not in the shared script");
-  assert.ok(js.includes("return normalizeData(generateDemoData())"), "a first visit does not generate a demo");
+  assert.ok(js.includes("function generateDemoTerm(random)"), "the demo generator is not in the shared script");
+  assert.ok(!/^[ \t]*(?:import|export)[ \t]/m.test(js), "the reader bundle leaked module syntax");
+  assert.ok(js.includes("return normalizeData(generateDemoTerm())"), "a first visit does not generate a demo");
   assert.ok(js.includes("function restoreDemoData"), "the demo button has no handler");
   for (const text of ["CC101", "ALGO1", "WEB201", "NET101", "DB201", "AI301", "IAS301",
     "GE101", "GE104", "PE102", "NSTP2", "CLAB 1", "RM 401", "Michael", "Camille", "Rafael", "Clarissa"]) {
