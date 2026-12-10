@@ -25,6 +25,7 @@ import { validateSection, validateRoom, validateGrid } from "./validate.js";
 import { objectsToCsv, csvToObjects } from "./csv.js";
 import { pagesUrl, buildPreflight } from "./publish.js";
 import { buildSite } from "./site.js";
+import { normalizeDocument, loadDocument, saveDocument, documentFromPublished } from "./reader/core.js";
 import { encodeShareToken, decodeShareToken, readShareFromHash, isShareHash } from "./reader/core.js";
 import { generateDemoTerm } from "./reader/demo.js";
 import { parseAvailabilityCodes, applyAvailability } from "./availability.js";
@@ -808,7 +809,7 @@ test("the reader site ships the setup tab and random demo generator", () => {
   assert.ok(index.includes('id="reset-data"'), "there is no reset button");
   assert.ok(js.includes("function generateDemoTerm(random)"), "the demo generator is not in the shared script");
   assert.ok(!/^[ \t]*(?:import|export)[ \t]/m.test(js), "the reader bundle leaked module syntax");
-  assert.ok(js.includes("return normalizeData(generateDemoTerm())"), "a first visit does not generate a demo");
+  assert.ok(js.includes("demo: generateDemoTerm"), "a first visit does not generate a demo");
   assert.ok(js.includes("function restoreDemoData"), "the demo button has no handler");
   for (const text of ["CC101", "ALGO1", "WEB201", "NET101", "DB201", "AI301", "IAS301",
     "GE101", "GE104", "PE102", "NSTP2", "CLAB 1", "RM 401", "Michael", "Camille", "Rafael", "Clarissa"]) {
@@ -831,7 +832,71 @@ test("the reader site ships the setup tab and random demo generator", () => {
   assert.ok(site["availability.html"].includes("Tell us when you can teach"), "the availability page is missing");
   assert.ok(site["availability.html"].includes("window.PROFESSORS"), "the availability page has no professor list");
   assert.ok(site["availability.html"].includes('id="availability-empty"'), "the availability page has no empty state");
-  assert.ok(js.includes("normalizeData(JSON.parse(raw)).professors"), "the availability page ignores browser professors");
+  assert.ok(js.includes("normalizeDocument(JSON.parse(raw)).professors"), "the availability page ignores browser professors");
+});
+
+test("the reader document prefers saved data, then the seed, then a demo", () => {
+  const memory = (text) => ({
+    text: text,
+    get() { return this.text; },
+    set(value) { this.text = value; return true; },
+  });
+  const saved = memory(JSON.stringify({ professors: [{ id: "p-saved", name: "Saved Professor" }] }));
+  assert.equal(loadDocument({
+    storage: saved,
+    seed: { professors: [{ id: "p-seed", name: "Seed Professor" }] },
+    demo: () => ({ professors: [{ id: "p-demo", name: "Demo Professor" }] }),
+  }).professors[0].name, "Saved Professor", "saved data did not win");
+
+  assert.equal(loadDocument({
+    storage: memory(null),
+    seed: { professors: [{ id: "p-seed", name: "Seed Professor" }] },
+    demo: () => ({ professors: [{ id: "p-demo", name: "Demo Professor" }] }),
+  }).professors[0].name, "Seed Professor", "the seed did not beat the demo");
+
+  assert.equal(loadDocument({
+    storage: memory(null),
+    demo: () => ({ professors: [{ id: "p-demo", name: "Demo Professor" }] }),
+  }).professors[0].name, "Demo Professor", "the demo term was not generated");
+
+  assert.equal(loadDocument({
+    storage: memory("not json"),
+    seed: { professors: [{ id: "p-seed", name: "Seed Professor" }] },
+  }).professors.length, 0, "a corrupt save did not fall back to an empty document");
+
+  const document = {
+    version: 2,
+    professors: [{ id: "p1", name: "Ada", days: ["Mon"], start: "08:00", end: "17:00" }],
+    sections: [],
+    subjects: [],
+    rooms: [],
+    assignments: [],
+  };
+  const store = memory(null);
+  assert.equal(saveDocument(store, document), true, "a document was not saved");
+  assert.deepEqual(JSON.parse(store.text), document, "the saved document changed shape");
+  assert.equal(saveDocument(null, document), false, "a missing storage adapter reported success");
+});
+
+test("a published schedule becomes a reader document at the seam", () => {
+  const placement = {
+    section_id: "SEED-1",
+    course_id: "CS101",
+    course_name: "Introduction to Computing",
+    instructor: "Dr. Ada Reyes",
+    room_id: "R101",
+    room_name: "Room 101",
+    day: "Mon",
+    start: 540,
+    end: 630,
+  };
+  const document = documentFromPublished(data, [placement]);
+  assert.ok(document, "a published placement produced no document");
+  assert.equal(document.sections[0].name, "SEED-1", "the section name was lost");
+  assert.equal(document.professors[0].name, "Dr. Ada Reyes", "the professor was lost");
+  assert.equal(document.assignments[0].start, "09:00", "the class start did not become a readable time");
+  assert.equal(document.assignments[0].end, "10:30", "the class end did not become a readable time");
+  assert.equal(documentFromPublished(data, []), null, "an empty schedule still produced a document");
 });
 
 test("a published schedule seeds only a browser with no saved data", () => {

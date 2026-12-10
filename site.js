@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { DAYS, formatHhmm } from "./data.js";
 import { escapeHtml, TIMETABLE_CSS } from "./pages.js";
+import { documentFromPublished } from "./reader/core.js";
 
 const YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
 const TERM_LABELS = ["1st Semester", "2nd Semester", "Summer"];
@@ -2170,7 +2171,14 @@ const SITE_JS = `
     "class-scheduler-subtitle-v1",
     "class-scheduler-title-v1"
   ];
-  var DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var storage = {
+    get: function () {
+      try { return window.localStorage.getItem(STORAGE_KEY); } catch (error) { return null; }
+    },
+    set: function (text) {
+      try { window.localStorage.setItem(STORAGE_KEY, text); return true; } catch (error) { return false; }
+    }
+  };
   // Apple Calendar event tints: green, blue, amber and purple.
   var PALETTE = [
     "rgba(52, 199, 89, 0.16)",
@@ -2216,15 +2224,6 @@ const SITE_JS = `
       .replace(/'/g, "&#39;");
   }
 
-  function toMinutes(text) {
-    var match = /^(\\d{1,2}):(\\d{2})$/.exec(String(text || "").trim());
-    if (!match) return NaN;
-    var hours = Number(match[1]);
-    var minutes = Number(match[2]);
-    if (hours > 23 || minutes > 59) return NaN;
-    return hours * 60 + minutes;
-  }
-
   function byId(list, id) {
     for (var i = 0; i < list.length; i += 1) {
       if (list[i].id === id) return list[i];
@@ -2252,14 +2251,7 @@ const SITE_JS = `
     select.value = text;
   }
 
-  function uid(prefix) {
-    return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
-  }
-
-  var YEARS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
   var TERMS = ["1st Semester", "2nd Semester", "Summer"];
-  var CLASS_TYPES = ["LEC", "LAB"];
-  var CATEGORIES = ["MAJOR", "MINOR"];
   var ACTIVE_SECTION_KEY = "class-scheduler-section-v1";
   var THEME_KEY = "class-scheduler-theme-v1";
   var PALETTE_KEY = "class-scheduler-palette-v1";
@@ -2270,169 +2262,9 @@ const SITE_JS = `
     crimson: { label: "Crimson" }
   };
 
-  function blankData() {
-    return { version: 2, professors: [], sections: [], subjects: [], rooms: [], assignments: [] };
-  }
-
   // The generator is embedded in the shared script so first-time visitors get a
   // complete timetable without a published schedule.
   ${READER_SOURCE}
-
-  function cleanDays(value) {
-    var source = Array.isArray(value) ? value : [];
-    var days = [];
-    DAYS.forEach(function (day) {
-      if (source.indexOf(day) >= 0) days.push(day);
-    });
-    return days;
-  }
-
-  function normalizeData(raw) {
-    var out = blankData();
-    if (!raw || typeof raw !== "object") return out;
-
-    (Array.isArray(raw.professors) ? raw.professors : []).forEach(function (item) {
-      if (!item || typeof item !== "object") return;
-      var name = String(item.name || "").trim();
-      if (!name) return;
-      out.professors.push({
-        id: String(item.id || uid("p")),
-        name: name,
-        days: cleanDays(item.days || item.available_days),
-        start: String(item.start || item.available_start || ""),
-        end: String(item.end || item.available_end || "")
-      });
-    });
-
-    (Array.isArray(raw.sections) ? raw.sections : []).forEach(function (item) {
-      if (!item || typeof item !== "object") return;
-      var name = String(item.name || item.section_name || "").trim();
-      if (!name) return;
-      var year = String(item.year || "");
-      var term = String(item.term || item.term_label || "").trim();
-      out.sections.push({
-        id: String(item.id || uid("sec")),
-        name: name,
-        program: String(item.program || "").trim(),
-        year: YEARS.indexOf(year) >= 0 ? year : "1st Year",
-        term: term
-      });
-    });
-
-    var legacySectionId = "";
-    var rawAssignments = Array.isArray(raw.assignments) ? raw.assignments : [];
-    if (out.sections.length === 0 && rawAssignments.length > 0) {
-      legacySectionId = "sec-unassigned";
-      out.sections.push({
-        id: legacySectionId,
-        name: "Unassigned",
-        program: "",
-        year: "1st Year",
-        term: ""
-      });
-    }
-
-    (Array.isArray(raw.subjects) ? raw.subjects : []).forEach(function (item) {
-      if (!item || typeof item !== "object") return;
-      var code = String(item.code || item.subject_id || "").trim();
-      var name = String(item.name || item.course_name || "").trim();
-      if (!code || !name) return;
-      out.subjects.push({
-        id: String(item.id || uid("s")),
-        code: code,
-        name: name,
-        professor_id: String(item.professor_id || "")
-      });
-    });
-
-    (Array.isArray(raw.rooms) ? raw.rooms : []).forEach(function (item) {
-      if (!item || typeof item !== "object") return;
-      var name = String(item.name || item.room_name || "").trim();
-      if (!name) return;
-      var capacity = Number(item.capacity);
-      var roomType = String(item.type || item.room_type || "").toUpperCase();
-      out.rooms.push({
-        id: String(item.id || uid("r")),
-        name: name,
-        capacity: Number.isFinite(capacity) && capacity > 0 ? Math.floor(capacity) : null,
-        type: roomType === "LAB" ? "LAB" : "LECTURE"
-      });
-    });
-
-    function keepProfessor(id) {
-      return out.professors.some(function (item) { return item.id === id; }) ? id : "";
-    }
-    function keepSection(id) {
-      return out.sections.some(function (item) { return item.id === id; }) ? id : "";
-    }
-    function keepSubject(id) {
-      return out.subjects.some(function (item) { return item.id === id; }) ? id : "";
-    }
-    function keepRoom(id) {
-      return out.rooms.some(function (item) { return item.id === id; }) ? id : "";
-    }
-
-    out.subjects.forEach(function (item) {
-      item.professor_id = keepProfessor(item.professor_id);
-    });
-
-    rawAssignments.forEach(function (item) {
-      if (!item || typeof item !== "object") return;
-      var sectionId = keepSection(String(item.section_id || "")) || legacySectionId;
-      var subjectId = keepSubject(String(item.subject_id || ""));
-      var professorId = keepProfessor(String(item.professor_id || ""));
-      var roomId = keepRoom(String(item.room_id || ""));
-      var day = String(item.day || "");
-      var start = String(item.start || "");
-      var end = String(item.end || "");
-      var classType = String(item.class_type || "").toUpperCase();
-      var category = String(item.category || "").toUpperCase();
-      if (!sectionId || !subjectId || !roomId) return;
-      if (DAYS.indexOf(day) < 0) return;
-      if (!(toMinutes(start) < toMinutes(end))) return;
-      out.assignments.push({
-        id: String(item.id || uid("a")),
-        section_id: sectionId,
-        subject_id: subjectId,
-        class_type: CLASS_TYPES.indexOf(classType) >= 0 ? classType : "LEC",
-        category: CATEGORIES.indexOf(category) >= 0 ? category : "MAJOR",
-        professor_id: professorId,
-        room_id: roomId,
-        day: day,
-        start: start,
-        end: end
-      });
-    });
-
-    return out;
-  }
-
-  function loadData() {
-    var raw = null;
-    try {
-      raw = window.localStorage.getItem(STORAGE_KEY);
-    } catch (error) {
-      raw = null;
-    }
-    if (raw !== null) {
-      try {
-        return normalizeData(JSON.parse(raw));
-      } catch (error) {
-        return blankData();
-      }
-    }
-    if (window.SCHEDULER_SEED) return normalizeData(window.SCHEDULER_SEED);
-    return normalizeData(generateDemoTerm());
-  }
-
-  function saveData(data) {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
 
   function colorFor(code) {
     var text = String(code || "");
@@ -2986,7 +2818,7 @@ const SITE_JS = `
         if (byId(state.assignments, copy.id)) copy.id = uid("share");
         state.assignments.push(copy);
       });
-      saveData(state);
+      saveDocument(storage, state);
       sharedPayload = null;
       sharedDataset = null;
       activeSectionId = payload.section.id;
@@ -3498,7 +3330,7 @@ const SITE_JS = `
         qeEditing.end = values.end;
         qeEditing.room_id = values.room_id;
         qeEditing.professor_id = values.professor_id;
-        saveData(state);
+        saveDocument(storage, state);
         closeQuickEdit();
         render();
       });
@@ -4195,14 +4027,14 @@ const SITE_JS = `
     }
 
     function changed(message) {
-      saveData(state);
+      saveDocument(storage, state);
       reader.render();
       refresh();
       if (message) setStatus(message, "good");
     }
 
     function restoreDemoData() {
-      var demo = normalizeData(generateDemoTerm());
+      var demo = normalizeDocument(generateDemoTerm());
       state.professors = demo.professors;
       state.sections = demo.sections;
       state.subjects = demo.subjects;
@@ -5036,7 +4868,7 @@ const SITE_JS = `
             return;
           }
           if (!window.confirm("Replace all current data with this file?")) return;
-          var imported = normalizeData(raw);
+          var imported = normalizeDocument(raw);
           state.professors = imported.professors;
           state.sections = imported.sections;
           state.subjects = imported.subjects;
@@ -5564,7 +5396,7 @@ const SITE_JS = `
         });
       }
       draft.assignments.forEach(function (item) { state.assignments.push(item); });
-      saveData(state);
+      saveDocument(storage, state);
       reader.render();
       if (manager && manager.refresh) manager.refresh();
       var target = draftSectionId && ids.indexOf(draftSectionId) >= 0 ? draftSectionId : ids[0];
@@ -5659,7 +5491,7 @@ const SITE_JS = `
     }
     if (raw !== null) {
       try {
-        professors = normalizeData(JSON.parse(raw)).professors;
+        professors = normalizeDocument(JSON.parse(raw)).professors;
       } catch (error) {
         professors = [];
       }
@@ -5751,8 +5583,8 @@ const SITE_JS = `
   initTheme();
   initHeaderLabels();
   initTabs();
-  var state = loadData();
-  saveData(state);
+  var state = loadDocument({ storage: storage, seed: window.SCHEDULER_SEED, demo: generateDemoTerm });
+  saveDocument(storage, state);
   var reader = initReader(state, sharedPayload);
   var manager = initManageData(state, reader);
   initAutoGenerate(state, reader, manager);
@@ -5881,14 +5713,6 @@ function availabilityPage(data, generatedAt) {
 // The timetable page
 // ---------------------------------------------------------------------------
 
-function seedId(prefix, value) {
-  const slug = String(value ?? "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${prefix}-${slug || "item"}`;
-}
-
 /** Build 30-minute <option> tags from 07:00 AM to 09:00 PM. */
 function timeOptions(selected) {
   const options = [];
@@ -5905,109 +5729,9 @@ function timeOptions(selected) {
   return options.join("");
 }
 
-/**
- * Turn a published schedule into the localStorage shape the reader uses.
- * Returns null when there is nothing published, so a fresh install stays empty.
- */
-function buildSeed(data, placements) {
-  const rows = (Array.isArray(placements) ? placements : []).filter(
-    (row) =>
-      row &&
-      row.section_id &&
-      row.course_id &&
-      row.room_id &&
-      DAYS.includes(row.day) &&
-      Number.isFinite(Number(row.start)) &&
-      Number.isFinite(Number(row.end)) &&
-      Number(row.start) < Number(row.end)
-  );
-  if (rows.length === 0) return null;
-
-  const professors = new Map();
-  const sections = new Map();
-  const subjects = new Map();
-  const rooms = new Map();
-  const assignments = [];
-
-  for (const row of rows) {
-    const instructor = String(row.instructor ?? "").trim();
-    const professorId = instructor ? seedId("p", instructor) : "";
-    if (professorId && !professors.has(professorId)) {
-      const record = data.professors.get(instructor);
-      const days = record && record.availability_days.length > 0 ? record.availability_days : DAYS.slice();
-      const from = record ? Number(record.availability_start) : 0;
-      const to = record ? Number(record.availability_end) : 0;
-      professors.set(professorId, {
-        id: professorId,
-        name: instructor,
-        days,
-        start: from > 0 && to > from ? formatHhmm(from) : "",
-        end: from > 0 && to > from ? formatHhmm(to) : "",
-      });
-    }
-
-    const subjectId = seedId("s", row.course_id);
-    if (!subjects.has(subjectId)) {
-      const record = data.subjects.get(row.course_id);
-      subjects.set(subjectId, {
-        id: subjectId,
-        code: String(row.course_id),
-        name: String(row.course_name || record?.course_name || "").trim(),
-        professor_id: professorId,
-      });
-    }
-
-    const roomId = seedId("r", row.room_id);
-    if (!rooms.has(roomId)) {
-      const record = data.rooms.find((room) => room.id === row.room_id);
-      rooms.set(roomId, {
-        id: roomId,
-        name: String(row.room_name || record?.name || row.room_id).trim(),
-        capacity: record && record.capacity > 0 ? record.capacity : null,
-      });
-    }
-
-    const sectionName = String(row.section_id).trim();
-    const sectionId = seedId("sec", sectionName);
-    if (!sections.has(sectionId)) {
-      const parts = /^([A-Za-z]{2,6})[\s-]*([1-4])(?![0-9])/.exec(sectionName);
-      const yearIndex = parts ? Number(parts[2]) - 1 : 0;
-      sections.set(sectionId, {
-        id: sectionId,
-        name: sectionName,
-        program: parts ? parts[1].toUpperCase() : "",
-        year: YEAR_LEVELS[yearIndex] || YEAR_LEVELS[0],
-        term: String(data.settings.term_label || "").trim(),
-      });
-    }
-
-    assignments.push({
-      id: seedId("a", [row.section_id, row.course_id, row.day, row.start].join("-")),
-      section_id: sectionId,
-      subject_id: subjectId,
-      class_type: "LEC",
-      category: "MAJOR",
-      professor_id: professorId,
-      room_id: roomId,
-      day: row.day,
-      start: formatHhmm(Number(row.start)),
-      end: formatHhmm(Number(row.end)),
-    });
-  }
-
-  return {
-    version: 2,
-    professors: [...professors.values()],
-    sections: [...sections.values()],
-    subjects: [...subjects.values()],
-    rooms: [...rooms.values()],
-    assignments,
-  };
-}
-
 /** Build every file the reader site needs, as { path: text }. */
 export function buildSite({ data, placements = [], generatedAt = new Date() }) {
-  const seed = buildSeed(data, placements);
+  const seed = documentFromPublished(data, placements);
   const school = data.settings.school_name || DEFAULT_SCHOOL_NAME;
   const term = data.settings.term_label || "";
   const heading = DEFAULT_HEADER_TERM;
