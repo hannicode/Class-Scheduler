@@ -28,7 +28,7 @@ const DEFAULT_HEADER_TERM = "Class Schedule • A.Y. 2026–2027 • 2nd Semeste
 // classic script, because the published page must keep working from file://
 // (docs/adr/0001-classic-script-reader.md). Only the concatenation happens
 // here; the code itself is imported directly by the tests.
-const READER_FILES = ["demo.js"];
+const READER_FILES = ["core.js", "demo.js"];
 const READER_SOURCE = READER_FILES.map((name) => {
   const file = new URL(`./reader/${name}`, import.meta.url);
   const text = fs.readFileSync(file, "utf8");
@@ -2463,44 +2463,6 @@ const SITE_JS = `
     try { window.localStorage.setItem(key, value); } catch (error) { /* private mode */ }
   }
 
-  // Share links pack the visible timetable into the URL hash. LZString is used
-  // when the CDN copy loaded, with a plain Base64 fallback that works offline.
-  function encodeShareToken(payload) {
-    var json = JSON.stringify(payload);
-    if (window.LZString && window.LZString.compressToEncodedURIComponent) {
-      try { return "lz:" + window.LZString.compressToEncodedURIComponent(json); } catch (error) { /* fall through */ }
-    }
-    return "b64:" + btoa(unescape(encodeURIComponent(json)));
-  }
-
-  function decodeShareToken(token) {
-    token = String(token || "");
-    try {
-      if (token.indexOf("lz:") === 0) {
-        if (!window.LZString || !window.LZString.decompressFromEncodedURIComponent) return null;
-        return JSON.parse(window.LZString.decompressFromEncodedURIComponent(token.slice(3)));
-      }
-      if (token.indexOf("b64:") === 0) return JSON.parse(decodeURIComponent(escape(atob(token.slice(4)))));
-      return JSON.parse(decodeURIComponent(escape(atob(token))));
-    } catch (error) {
-      return null;
-    }
-  }
-
-  function readSharedPayload(hash) {
-    var match = /(?:^#|&)share=([^&]+)/.exec(String(hash || ""));
-    if (!match) return null;
-    var token = match[1];
-    try { token = decodeURIComponent(token); } catch (error) { /* keep raw */ }
-    var payload = decodeShareToken(token);
-    if (!payload || !payload.section || !Array.isArray(payload.assignments)) return null;
-    return payload;
-  }
-
-  function isShareHash(hash) {
-    return /(?:^#|&)share=/.test(String(hash || ""));
-  }
-
   /* Tables that overflow horizontally get a fixed edge shadow as a cue. */
   var scrollHintFrame = 0;
   function queueScrollHints() {
@@ -2996,7 +2958,7 @@ const SITE_JS = `
     function shareHref(payload) {
       var url = new URL(window.location.href);
       url.search = "";
-      url.hash = "share=" + encodeURIComponent(encodeShareToken(payload));
+      url.hash = "share=" + encodeURIComponent(encodeShareToken(payload, window.LZString));
       return url.href;
     }
 
@@ -5785,7 +5747,7 @@ const SITE_JS = `
     });
   }
 
-  var sharedPayload = readSharedPayload(window.location.hash);
+  var sharedPayload = readShareFromHash(window.location.hash, window.LZString);
   initTheme();
   initHeaderLabels();
   initTabs();

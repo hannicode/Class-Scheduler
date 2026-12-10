@@ -25,6 +25,7 @@ import { validateSection, validateRoom, validateGrid } from "./validate.js";
 import { objectsToCsv, csvToObjects } from "./csv.js";
 import { pagesUrl, buildPreflight } from "./publish.js";
 import { buildSite } from "./site.js";
+import { encodeShareToken, decodeShareToken, readShareFromHash, isShareHash } from "./reader/core.js";
 import { generateDemoTerm } from "./reader/demo.js";
 import { parseAvailabilityCodes, applyAvailability } from "./availability.js";
 import { startServer } from "./server.js";
@@ -220,6 +221,28 @@ test("the random demo generator builds complete, conflict-free terms", () => {
   assert.ok(JSON.stringify(first.sections) !== JSON.stringify(second.sections) ||
     JSON.stringify(first.assignments) !== JSON.stringify(second.assignments),
     "two runs should not produce the same demo");
+});
+
+test("a share payload round-trips through the URL hash", () => {
+  const payload = {
+    section: { id: "s1", name: "BSCS 1-A", year: "1st Year", program: "BSCS" },
+    subjects: [{ code: "CC101", name: "Intro to Computing" }],
+    professors: [],
+    rooms: [],
+    assignments: [{ id: "a1", subject_id: "CC101", day: "Mon", start: "08:00", end: "09:30" }],
+  };
+  const token = encodeShareToken(payload);
+  assert.ok(token.startsWith("b64:"), "the offline share token is not plain Base64");
+  assert.deepEqual(decodeShareToken(token), payload, "the share payload did not survive decoding");
+
+  const hash = "#share=" + encodeURIComponent(token);
+  assert.deepEqual(readShareFromHash(hash), payload, "the share hash was not read back");
+  assert.equal(isShareHash(hash), true, "a share hash was not recognised");
+  assert.equal(isShareHash("#tab=timetable"), false, "a tab hash was mistaken for a share link");
+  assert.equal(readShareFromHash("#tab=timetable"), null, "a tab hash produced a payload");
+  assert.equal(readShareFromHash("#share=b64:not-json"), null, "a corrupt token produced a payload");
+  assert.equal(readShareFromHash("#share=" + encodeURIComponent(encodeShareToken({ assignments: [] }))), null,
+    "a payload without a section was accepted");
 });
 
 test("the real data folder starts empty", () => {
@@ -1152,7 +1175,7 @@ test("the reader timetable offers warm light mode, quick edit, sharing and print
 
   // Share link and print keep the timetable portable without an image pipeline.
   assert.ok(index.includes("lz-string"), "the share helper is not loaded");
-  for (const text of ["function buildSharePayload", "function encodeShareToken", "function readSharedPayload",
+  for (const text of ["function buildSharePayload", "function encodeShareToken", "function readShareFromHash",
     "function saveSharedCopy", "Share link", "Print / Save PDF"]) {
     assert.ok(js.includes(text), `sharing or print is missing ${text}`);
   }
