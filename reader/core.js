@@ -25,6 +25,65 @@ function clock(minutes) {
   return (hours < 10 ? "0" : "") + hours + ":" + (mins < 10 ? "0" : "") + mins;
 }
 
+function pad(value) {
+  return (value < 10 ? "0" : "") + value;
+}
+
+export function hhmm(minutes) {
+  return pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
+}
+
+export function timeLabel(minutes) {
+  var hours = Math.floor(minutes / 60);
+  var mins = minutes % 60;
+  var suffix = hours >= 12 ? "PM" : "AM";
+  var hour = hours % 12;
+  if (hour === 0) hour = 12;
+  return pad(hour) + ":" + pad(mins) + " " + suffix;
+}
+
+// A lecture hour is one unit; a lab hour is a third of a unit, the usual
+// contact-hour rule. Classes without a type count as lectures.
+function unitsFor(item) {
+  var start = toMinutes(item.start);
+  var end = toMinutes(item.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+  var minutes = end - start;
+  return String(item.class_type || "").toUpperCase() === "LAB" ? minutes / 180 : minutes / 60;
+}
+
+export function documentStats(assignments) {
+  var list = Array.isArray(assignments) ? assignments : [];
+  var totalMinutes = 0;
+  var units = 0;
+  var totals = {};
+  list.forEach(function (item) {
+    var start = toMinutes(item.start);
+    var end = toMinutes(item.end);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+    var minutes = end - start;
+    totalMinutes += minutes;
+    units += unitsFor(item);
+    totals[item.day] = (totals[item.day] || 0) + minutes;
+  });
+  var busiestDay = "";
+  var busiestMinutes = 0;
+  DAYS.forEach(function (day) {
+    var minutes = totals[day] || 0;
+    if (minutes > busiestMinutes) {
+      busiestDay = day;
+      busiestMinutes = minutes;
+    }
+  });
+  return {
+    classes: list.length,
+    totalMinutes: totalMinutes,
+    units: units,
+    busiestDay: busiestDay,
+    busiestMinutes: busiestMinutes,
+  };
+}
+
 function uid(prefix) {
   return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
 }

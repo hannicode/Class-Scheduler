@@ -25,7 +25,7 @@ import { validateSection, validateRoom, validateGrid } from "./validate.js";
 import { objectsToCsv, csvToObjects } from "./csv.js";
 import { pagesUrl, buildPreflight } from "./publish.js";
 import { buildSite } from "./site.js";
-import { normalizeDocument, loadDocument, saveDocument, documentFromPublished } from "./reader/core.js";
+import { normalizeDocument, loadDocument, saveDocument, documentFromPublished, documentStats, hhmm, timeLabel } from "./reader/core.js";
 import { encodeShareToken, decodeShareToken, readShareFromHash, isShareHash } from "./reader/core.js";
 import { generateDemoTerm } from "./reader/demo.js";
 import { parseAvailabilityCodes, applyAvailability } from "./availability.js";
@@ -899,6 +899,26 @@ test("a published schedule becomes a reader document at the seam", () => {
   assert.equal(documentFromPublished(data, []), null, "an empty schedule still produced a document");
 });
 
+test("the reader computes workload from the document", () => {
+  const assignments = [
+    { day: "Mon", start: "08:00", end: "10:00", class_type: "LEC" },
+    { day: "Mon", start: "10:00", end: "11:00", class_type: "LAB" },
+    { day: "Tue", start: "09:00", end: "10:00", class_type: "LEC" },
+    { day: "Wed", start: "11:00", end: "10:00", class_type: "LEC" },
+  ];
+  const stats = documentStats(assignments);
+  assert.equal(stats.classes, 4, "the class count is wrong");
+  assert.equal(stats.totalMinutes, 240, "the weekly minutes are wrong");
+  assert.ok(Math.abs(stats.units - (10 / 3)) < 0.0001, `the units are wrong: ${stats.units}`);
+  assert.equal(stats.busiestDay, "Mon", "the busiest day is wrong");
+  assert.equal(stats.busiestMinutes, 180, "the busiest day's minutes are wrong");
+  assert.equal(documentStats([]).busiestDay, "", "an empty document reported a busiest day");
+
+  assert.equal(hhmm(510), "08:30", "hhmm lost its time format");
+  assert.equal(timeLabel(510), "08:30 AM", "the time label lost its suffix");
+  assert.equal(timeLabel(13 * 60 + 5), "01:05 PM", "the time label did not wrap the hour");
+});
+
 test("a published schedule seeds only a browser with no saved data", () => {
   const placement = {
     section_id: "SEED-1",
@@ -1215,7 +1235,7 @@ test("the reader timetable offers warm light mode, quick edit, sharing and print
 
   // Summary and workload strip.
   for (const text of ["function scheduleStatsHtml", "function datasetIssues", "Weekly hours",
-    "Total units", "Busiest day", "function unitsFor", "function busiestDay",
+    "Total units", "Busiest day", "function documentStats",
     "✓ 0 Conflicts", "over 24 h/week"]) {
     assert.ok(js.includes(text), `the workload strip is missing ${text}`);
   }

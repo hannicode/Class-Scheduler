@@ -9,23 +9,6 @@
     return node;
   }
 
-  function pad(value) {
-    return (value < 10 ? "0" : "") + value;
-  }
-
-  function hhmm(minutes) {
-    return pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
-  }
-
-  function timeLabel(minutes) {
-    var hours = Math.floor(minutes / 60);
-    var mins = minutes % 60;
-    var suffix = hours >= 12 ? "PM" : "AM";
-    var hour = hours % 12;
-    if (hour === 0) hour = 12;
-    return pad(hour) + ":" + pad(mins) + " " + suffix;
-  }
-
   function icsText(value) {
     return String(value == null ? "" : value)
       .replace(/\\/g, "\\\\")
@@ -181,6 +164,65 @@ function clock(minutes) {
   var hours = Math.floor(minutes / 60);
   var mins = minutes % 60;
   return (hours < 10 ? "0" : "") + hours + ":" + (mins < 10 ? "0" : "") + mins;
+}
+
+function pad(value) {
+  return (value < 10 ? "0" : "") + value;
+}
+
+function hhmm(minutes) {
+  return pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
+}
+
+function timeLabel(minutes) {
+  var hours = Math.floor(minutes / 60);
+  var mins = minutes % 60;
+  var suffix = hours >= 12 ? "PM" : "AM";
+  var hour = hours % 12;
+  if (hour === 0) hour = 12;
+  return pad(hour) + ":" + pad(mins) + " " + suffix;
+}
+
+// A lecture hour is one unit; a lab hour is a third of a unit, the usual
+// contact-hour rule. Classes without a type count as lectures.
+function unitsFor(item) {
+  var start = toMinutes(item.start);
+  var end = toMinutes(item.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+  var minutes = end - start;
+  return String(item.class_type || "").toUpperCase() === "LAB" ? minutes / 180 : minutes / 60;
+}
+
+function documentStats(assignments) {
+  var list = Array.isArray(assignments) ? assignments : [];
+  var totalMinutes = 0;
+  var units = 0;
+  var totals = {};
+  list.forEach(function (item) {
+    var start = toMinutes(item.start);
+    var end = toMinutes(item.end);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
+    var minutes = end - start;
+    totalMinutes += minutes;
+    units += unitsFor(item);
+    totals[item.day] = (totals[item.day] || 0) + minutes;
+  });
+  var busiestDay = "";
+  var busiestMinutes = 0;
+  DAYS.forEach(function (day) {
+    var minutes = totals[day] || 0;
+    if (minutes > busiestMinutes) {
+      busiestDay = day;
+      busiestMinutes = minutes;
+    }
+  });
+  return {
+    classes: list.length,
+    totalMinutes: totalMinutes,
+    units: units,
+    busiestDay: busiestDay,
+    busiestMinutes: busiestMinutes,
+  };
 }
 
 function uid(prefix) {
@@ -1611,37 +1653,6 @@ function generateDemoTerm(random) {
       return rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1);
     }
 
-    // A lecture hour is one unit; a lab hour is a third of a unit, the usual
-    // contact-hour rule. Classes without a type count as lectures.
-    function unitsFor(item) {
-      var start = toMinutes(item.start);
-      var end = toMinutes(item.end);
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
-      var minutes = end - start;
-      return String(item.class_type || "").toUpperCase() === "LAB" ? minutes / 180 : minutes / 60;
-    }
-
-    function busiestDay(list) {
-      var totals = {};
-      list.forEach(function (item) {
-        var start = toMinutes(item.start);
-        var end = toMinutes(item.end);
-        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
-        totals[item.day] = (totals[item.day] || 0) + (end - start);
-      });
-      var best = "";
-      var bestMinutes = 0;
-      DAYS.forEach(function (day) {
-        var minutes = totals[day] || 0;
-        if (minutes > bestMinutes) {
-          best = day;
-          bestMinutes = minutes;
-        }
-      });
-      if (!best) return "—";
-      return best + " (" + (bestMinutes / 60).toFixed(1) + " h)";
-    }
-
     function datasetIssues(dataset) {
       dataset = dataset || state;
       var list = dataset.assignments || [];
@@ -1691,26 +1702,20 @@ function generateDemoTerm(random) {
     }
 
     function scheduleStatsHtml(list, dataset) {
-      var total = 0;
-      var units = 0;
-      list.forEach(function (item) {
-        var start = toMinutes(item.start);
-        var end = toMinutes(item.end);
-        if (Number.isFinite(start) && Number.isFinite(end) && end > start) {
-          total += end - start;
-          units += unitsFor(item);
-        }
-      });
+      var stats = documentStats(list);
+      var busiest = stats.busiestDay
+        ? stats.busiestDay + " (" + (stats.busiestMinutes / 60).toFixed(1) + " h)"
+        : "—";
       var issues = datasetIssues(dataset);
       var status = issues.length === 0
         ? '<span class="schedule-status is-ok">✓ 0 Conflicts</span>'
         : '<span class="schedule-status is-warn" title="' + esc(issues.join(" · ")) + '">⚠ ' +
           esc(issues[0]) + (issues.length > 1 ? " +" + (issues.length - 1) + " more" : "") + "</span>";
       return '<div class="schedule-stats">' +
-        '<div class="schedule-stat"><span class="schedule-stat-label">Classes</span><strong>' + list.length + "</strong></div>" +
-        '<div class="schedule-stat"><span class="schedule-stat-label">Weekly hours</span><strong>' + formatHours(total / 60) + "</strong></div>" +
-        '<div class="schedule-stat"><span class="schedule-stat-label">Total units</span><strong>' + formatUnits(units) + "</strong></div>" +
-        '<div class="schedule-stat is-day"><span class="schedule-stat-label">Busiest day</span><strong>' + esc(busiestDay(list)) + "</strong></div>" +
+        '<div class="schedule-stat"><span class="schedule-stat-label">Classes</span><strong>' + stats.classes + "</strong></div>" +
+        '<div class="schedule-stat"><span class="schedule-stat-label">Weekly hours</span><strong>' + formatHours(stats.totalMinutes / 60) + "</strong></div>" +
+        '<div class="schedule-stat"><span class="schedule-stat-label">Total units</span><strong>' + formatUnits(stats.units) + "</strong></div>" +
+        '<div class="schedule-stat is-day"><span class="schedule-stat-label">Busiest day</span><strong>' + esc(busiest) + "</strong></div>" +
         status + "</div>";
     }
 
