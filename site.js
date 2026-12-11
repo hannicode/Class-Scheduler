@@ -2935,7 +2935,6 @@ const SITE_JS = `
     }
 
     function classBlock(item, dataset, editable, index, block) {
-      if (!block) return "";
       var info = infoFor(item, dataset);
       var label = info.code + " · " + info.name + " · " + info.classType + " / " + info.category +
         " · " + info.room + " · " + clockLabel(block.rawStart) + "-" + clockLabel(block.rawEnd) + " · " + info.professor;
@@ -2967,7 +2966,7 @@ const SITE_JS = `
         start: 7 * 60,
         end: 21 * 60,
         slot_minutes: 30,
-        items: list || [],
+        items: list,
         clamp: [7 * 60, 21 * 60],
         pixel_origin: 7 * 60
       });

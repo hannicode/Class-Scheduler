@@ -6,13 +6,6 @@
 // script, so it imports nothing and holds no browser state
 // (docs/adr/0001-classic-script-reader.md).
 //
-// The interface is one plain call:
-//
-//   buildTimetableModel({
-//     days, start, end, slot_minutes,
-//     items, bands, clamp, pixel_origin
-//   })
-//
 // Every block carries the geometry both adapters need: CSS grid rows
 // (`gridFrom` / `gridTo`) for the admin table and one-pixel-per-minute offsets
 // (`topPx` / `heightPx`) for the reader. Formatting stays in the adapters.
@@ -27,20 +20,14 @@ function minuteValue(value) {
   return hours * 60 + minutes;
 }
 
-function numberValue(value, fallback) {
-  var number = Number(value);
-  return Number.isFinite(number) ? number : fallback;
-}
-
 export function buildTimetableModel(options) {
   var opts = options || {};
-  var days = Array.isArray(opts.days) ? opts.days.slice() : [];
-  var start = numberValue(opts.start, 7 * 60);
-  var end = numberValue(opts.end, 21 * 60);
-  var slotMinutes = numberValue(opts.slot_minutes, 30);
-  if (!(slotMinutes > 0)) slotMinutes = 30;
-  var origin = numberValue(opts.pixel_origin, start);
-  var clamp = Array.isArray(opts.clamp) && opts.clamp.length === 2 ? opts.clamp : null;
+  var days = Array.isArray(opts.days) ? opts.days : [];
+  var start = opts.start;
+  var end = opts.end;
+  var slotMinutes = opts.slot_minutes;
+  var origin = opts.pixel_origin === undefined ? start : opts.pixel_origin;
+  var clamp = opts.clamp || null;
   var items = Array.isArray(opts.items) ? opts.items : [];
   var bandItems = Array.isArray(opts.bands) ? opts.bands : [];
 
@@ -78,8 +65,8 @@ export function buildTimetableModel(options) {
       start: from,
       end: to,
       span: to - from,
-      topPx: Math.round((from - origin) * 100) / 100,
-      heightPx: Math.round((to - from) * 100) / 100,
+      topPx: from - origin,
+      heightPx: to - from,
       gridFrom: 2 + Math.round((from - start) / slotMinutes),
       gridTo: 2 + Math.round((to - start) / slotMinutes)
     };

@@ -1200,7 +1200,7 @@ test("class blocks land on their exact time lines with a gentle stagger", () => 
     "the class block does not use the model's 1px-per-minute geometry");
   assert.ok(/top:' \+ tick\.topPx \+ 'px/.test(js),
     "the grid lines are not measured in the same pixels as the class blocks");
-  assert.ok(/(Math\.max\(0, index \|\| 0\) \* 25)/.test(js), "class cards do not stagger by 25ms");
+  assert.ok(/\(Math\.max\(0, index \|\| 0\) \* 25\)/.test(js), "class cards do not stagger by 25ms");
 });
 
 test("the auto-generate wizard builds conflict-free drafts", () => {
