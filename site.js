@@ -7,7 +7,7 @@
 //
 // If the registrar has published a schedule, it is embedded once as a starting
 // point for a browser that has no saved data yet. Otherwise a brand-new install
-// generates a realistic, conflict-free SPCF demo term on its first visit.
+// generates a realistic, conflict-free demo term on its first visit.
 //
 // Two pages are built:
 //   index.html / schedule.html  the timetable, search and personal builder
@@ -22,7 +22,7 @@ import { documentFromPublished } from "./reader/core.js";
 
 const YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
 const TERM_LABELS = ["1st Semester", "2nd Semester", "Summer"];
-const DEFAULT_SCHOOL_NAME = "Systems Plus College Foundation";
+const DEFAULT_SCHOOL_NAME = "Academic Class Scheduler";
 const DEFAULT_HEADER_TERM = "Class Schedule • A.Y. 2026–2027 • 2nd Semester";
 
 // The reader's source is written as ES modules and concatenated into one
@@ -289,7 +289,7 @@ body { width: 100%; max-width: none; margin: 0; }
 }
 .palette-option.is-selected { background: var(--accent-soft); color: var(--accent-text); }
 .palette-option .palette-dot { box-shadow: 0 0 0 2px var(--bg-card); }
-.palette-option[data-palette="spcf"] .palette-dot { background: #1d4ed8; box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px #eab308; }
+.palette-option[data-palette="royal"] .palette-dot { background: #1d4ed8; box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px #eab308; }
 .palette-option[data-palette="indigo"] .palette-dot { background: #4338ca; }
 .palette-option[data-palette="emerald"] .palette-dot { background: #047857; }
 .palette-option[data-palette="crimson"] .palette-dot { background: #be123c; }
@@ -2258,7 +2258,7 @@ const SITE_JS = `
   var THEME_KEY = "class-scheduler-theme-v1";
   var PALETTE_KEY = "class-scheduler-palette-v1";
   var PALETTES = {
-    spcf: { label: "SPCF Blue & Gold" },
+    royal: { label: "Royal Blue & Gold" },
     indigo: { label: "Classic Indigo" },
     emerald: { label: "Emerald Green" },
     crimson: { label: "Crimson" }
@@ -2331,8 +2331,9 @@ const SITE_JS = `
     var paletteLabel = document.getElementById("palette-label");
     var menu = document.getElementById("palette-menu");
     var options = Array.prototype.slice.call(document.querySelectorAll(".palette-option"));
-    var palette = root.getAttribute("data-palette") || readSetting(PALETTE_KEY) || "spcf";
-    if (!PALETTES[palette]) palette = "spcf";
+    var palette = root.getAttribute("data-palette") || readSetting(PALETTE_KEY) || "royal";
+    if (palette === "spcf") palette = "royal";
+    if (!PALETTES[palette]) palette = "royal";
     root.setAttribute("data-palette", palette);
 
     function paintTheme() {
@@ -2346,7 +2347,7 @@ const SITE_JS = `
     }
 
     function paintPalette() {
-      var info = PALETTES[palette] || PALETTES.spcf;
+      var info = PALETTES[palette] || PALETTES.royal;
       if (paletteLabel) paletteLabel.textContent = info.label;
       options.forEach(function (button) {
         var selected = button.getAttribute("data-palette") === palette;
@@ -5590,7 +5591,7 @@ function availabilityPage(data, generatedAt) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tell us when you can teach${school ? ` · ${escapeHtml(school)}` : ""}</title>
-<script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="spcf"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
+<script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(p==="spcf")p="royal";if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="royal"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
 <link rel="stylesheet" href="assets/site.css?v=${SITE_ASSET_VERSION}">
 <script>window.PROFESSORS = ${JSON.stringify(payload).replace(/</g, "\\u003c")};</script>
 <script src="assets/site.js?v=${SITE_ASSET_VERSION}" defer></script>
@@ -6187,7 +6188,7 @@ export function buildSite({ data, placements = [], generatedAt = new Date() }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(heading)}${school ? ` · ${escapeHtml(school)}` : ""}</title>
-<script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="spcf"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
+<script>(function(){try{var r=document.documentElement;var t=localStorage.getItem("class-scheduler-theme-v1");var p=localStorage.getItem("class-scheduler-palette-v1");if(p==="spcf")p="royal";if(t==="dark"||t==="light")r.setAttribute("data-theme",t);if(p==="royal"||p==="indigo"||p==="emerald"||p==="crimson")r.setAttribute("data-palette",p);}catch(e){}})();</script>
 <link rel="stylesheet" href="assets/site.css?v=${SITE_ASSET_VERSION}">
 <script>window.SCHEDULER_META = ${JSON.stringify(meta).replace(/</g, "\\u003c")};</script>
 ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "\\u003c")};</script>` : ""}
@@ -6209,11 +6210,11 @@ ${seed ? `<script>window.SCHEDULER_SEED = ${JSON.stringify(seed).replace(/</g, "
       <div class="palette-picker">
         <button type="button" class="palette-toggle" id="palette-toggle" aria-haspopup="listbox" aria-expanded="false" title="Choose a color theme">
           <span class="palette-dot" aria-hidden="true"></span>
-          <span id="palette-label">SPCF Blue &amp; Gold</span>
+          <span id="palette-label">Royal Blue &amp; Gold</span>
           <span class="palette-caret" aria-hidden="true">▾</span>
         </button>
         <div class="palette-menu" id="palette-menu" role="listbox" aria-label="Color theme" hidden>
-          <button type="button" class="palette-option is-selected" data-palette="spcf" role="option" aria-selected="true"><span class="palette-dot"></span><span>SPCF Blue &amp; Gold</span><span class="option-check">✓</span></button>
+          <button type="button" class="palette-option is-selected" data-palette="royal" role="option" aria-selected="true"><span class="palette-dot"></span><span>Royal Blue &amp; Gold</span><span class="option-check">✓</span></button>
           <button type="button" class="palette-option" data-palette="indigo" role="option" aria-selected="false"><span class="palette-dot"></span><span>Classic Indigo</span><span class="option-check">✓</span></button>
           <button type="button" class="palette-option" data-palette="emerald" role="option" aria-selected="false"><span class="palette-dot"></span><span>Emerald Green</span><span class="option-check">✓</span></button>
           <button type="button" class="palette-option" data-palette="crimson" role="option" aria-selected="false"><span class="palette-dot"></span><span>Crimson</span><span class="option-check">✓</span></button>

@@ -272,7 +272,7 @@ body { width: 100%; max-width: none; margin: 0; }
 }
 .palette-option.is-selected { background: var(--accent-soft); color: var(--accent-text); }
 .palette-option .palette-dot { box-shadow: 0 0 0 2px var(--bg-card); }
-.palette-option[data-palette="spcf"] .palette-dot { background: #1d4ed8; box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px #eab308; }
+.palette-option[data-palette="royal"] .palette-dot { background: #1d4ed8; box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px #eab308; }
 .palette-option[data-palette="indigo"] .palette-dot { background: #4338ca; }
 .palette-option[data-palette="emerald"] .palette-dot { background: #047857; }
 .palette-option[data-palette="crimson"] .palette-dot { background: #be123c; }

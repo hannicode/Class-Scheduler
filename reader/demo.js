@@ -4,14 +4,14 @@
 // This is reader source. site.js concatenates it into the published classic
 // script, so it must not import anything (docs/adr/0001-classic-script-reader.md).
 //
-// Builds a fresh, conflict-free SPCF-style demo term. The same function runs in
+// Builds a fresh, conflict-free demo term. The same function runs in
 // Node (for tests) and in the browser, where first visits and the Manage Data
 // button call it to replace the demo with a brand-new semester.
 export function generateDemoTerm(random) {
   var rand = typeof random === "function" ? random : Math.random;
   var DAY_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
-  var PROGRAMS = ["BSCS", "BSIT", "BSIS", "BSEMC", "BSCpE"];
+  var PROGRAMS = ["CS", "IT", "IS", "ENG", "BA"];
   var PREFIXES = ["Prof.", "Engr.", "Dr."];
   var FIRST_NAMES = ["Michael", "Camille", "Rafael", "Clarissa", "Jericho", "Patricia",
     "Angelo", "Bea", "Mark", "Katrina", "Gabriel", "Sofia"];
@@ -48,6 +48,11 @@ export function generateDemoTerm(random) {
     { code: "GE101", name: "Purposive Communication", type: "LEC", category: "MINOR" },
     { code: "GE104", name: "Mathematics in the Modern World", type: "LEC", category: "MINOR" },
     { code: "GE102", name: "Readings in Philippine History", type: "LEC", category: "MINOR" },
+    { code: "ENG101", name: "Academic Writing", type: "LEC", category: "MINOR" },
+    { code: "ENG102", name: "Oral Communication", type: "LEC", category: "MINOR" },
+    { code: "BA101", name: "Principles of Management", type: "LEC", category: "MAJOR" },
+    { code: "BA102", name: "Financial Accounting", type: "LEC", category: "MAJOR" },
+    { code: "IS201", name: "Systems Analysis and Design", type: "LEC", category: "MAJOR" },
     { code: "MATH101", name: "Calculus 1", type: "LEC", category: "MINOR" },
     { code: "PE102", name: "Rhythmic Activities", type: "LEC", category: "MINOR" },
     { code: "NSTP2", name: "Civic Welfare Training", type: "LEC", category: "MINOR" }

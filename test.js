@@ -108,6 +108,8 @@ test("the random demo generator builds complete, conflict-free terms", () => {
   ], "the demo should cover all four year levels");
   assert.equal(new Set(first.sections.map((item) => item.name)).size, first.sections.length,
     "section names should be unique");
+  assert.ok(first.sections.every((item) => /^(?:CS|IT|IS|ENG|BA) [1-4][AB]$/.test(item.name)),
+    "the demo should use universal department codes");
   assert.ok(first.professors.every((item) => /^(Prof\.|Engr\.|Dr\.) /.test(item.name)),
     "every professor should keep a title prefix");
   assert.ok(first.professors.every((item) => item.days.length >= 4 && item.days.length <= 6),
@@ -788,6 +790,9 @@ test("the reader site ships the setup tab and random demo generator", () => {
   const js = site["assets/site.js"];
   assert.ok(index.includes(data.settings.school_name), "the site lost the school name");
   assert.ok(index.includes(data.settings.term_label), "the site lost the term");
+  assert.ok(!index.includes("Systems Plus College Foundation") &&
+    !js.includes("Systems Plus College Foundation"),
+    "a school-specific name is still hardcoded");
   assert.ok(index.includes("By professor"), "the site has no professor view");
   assert.ok(index.includes("By room"), "the site has no room view");
   assert.ok(index.includes('id="class-search"'), "the site has no search box");
@@ -1262,10 +1267,10 @@ test("the timetable supports dark mode and color themes", () => {
 
   assert.ok(index.includes('id="theme-toggle"'), "the header has no dark mode toggle");
   assert.ok(index.includes('id="palette-toggle"'), "the header has no theme picker");
-  for (const palette of ["spcf", "indigo", "emerald", "crimson"]) {
+  for (const palette of ["royal", "indigo", "emerald", "crimson"]) {
     assert.ok(index.includes(`data-palette="${palette}"`), `the ${palette} theme is missing`);
   }
-  assert.ok(index.includes("SPCF Blue &amp; Gold"), "the SPCF theme has no label");
+  assert.ok(index.includes("Royal Blue &amp; Gold"), "the royal theme has no label");
   assert.ok(index.includes("Classic Indigo") && index.includes("Emerald Green") && index.includes("Crimson"),
     "a color theme lost its label");
 
