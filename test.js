@@ -24,10 +24,12 @@ import { solve, checkLocks, candidatesFor } from "./solver.js";
 import { validateSection, validateRoom, validateGrid } from "./validate.js";
 import { objectsToCsv, csvToObjects } from "./csv.js";
 import { pagesUrl, buildPreflight } from "./publish.js";
+import { timetableHtml } from "./pages.js";
 import { buildSite } from "./site.js";
 import { normalizeDocument, loadDocument, saveDocument, documentFromPublished, documentStats, hhmm, timeLabel } from "./reader/core.js";
 import { encodeShareToken, decodeShareToken, readShareFromHash, isShareHash } from "./reader/core.js";
 import { generateDemoTerm } from "./reader/demo.js";
+import { buildTimetableModel } from "./reader/timetable.js";
 import { parseAvailabilityCodes, applyAvailability } from "./availability.js";
 import { startServer } from "./server.js";
 
@@ -949,6 +951,85 @@ test("the reader computes workload from the document", () => {
   assert.equal(timeLabel(13 * 60 + 5), "01:05 PM", "the time label did not wrap the hour");
 });
 
+test("one timetable model computes slots, columns, blocks and bands", () => {
+  const grid = buildTimetableModel({
+    days: ["Mon", "Tue"],
+    start: 7 * 60,
+    end: 9 * 60,
+    slot_minutes: 30,
+    items: [
+      { day: "Mon", start: 9 * 60, end: 10 * 60, id: "late" },
+      { day: "Mon", start: 7 * 60 + 30, end: 8 * 60, id: "early" },
+      { day: "Wed", start: 8 * 60, end: 9 * 60, id: "off-grid" },
+      { day: "Tue", start: 9 * 60, end: 9 * 60, id: "empty" },
+    ],
+    bands: [{ day: "Mon", start: 8 * 60, end: 8 * 60 + 30, kind: "preferred" }],
+  });
+  assert.equal(grid.slots, 4, "the slot count is wrong");
+  assert.deepEqual(grid.ticks.map((tick) => tick.minutes), [420, 450, 480, 510], "the ticks are wrong");
+  assert.deepEqual(grid.ticks.map((tick) => tick.topPx), [0, 30, 60, 90], "the pixel offsets are wrong");
+  assert.deepEqual(grid.ticks.map((tick) => tick.hour), [true, false, true, false], "the hour marks are wrong");
+  assert.equal(grid.days.length, 2, "the model lost a day");
+  assert.equal(grid.columns.length, 2, "the model lost a column");
+  assert.deepEqual(grid.columns[0].blocks.map((block) => block.item.id), ["early", "late"],
+    "the column blocks are not ordered by start");
+  assert.equal(grid.columns[1].blocks.length, 0, "an invalid item was kept");
+  assert.equal(grid.blocks.length, 2, "an item outside the days was kept");
+  const late = grid.blocks.find((block) => block.item.id === "late");
+  assert.equal(late.gridFrom, 6, "the block start did not land on its row");
+  assert.equal(late.gridTo, 8, "the block end did not land on its row");
+  assert.equal(late.topPx, 120, "the block start did not become a pixel offset");
+  assert.equal(late.heightPx, 60, "the block height is wrong");
+  assert.equal(grid.bands.length, 1, "the band was dropped");
+  assert.equal(grid.bands[0].gridFrom, 4, "the band start did not land on its row");
+  assert.equal(grid.bands[0].gridTo, 5, "the band end did not land on its row");
+
+  const reader = buildTimetableModel({
+    days: ["Mon"],
+    start: 7 * 60,
+    end: 21 * 60,
+    slot_minutes: 30,
+    clamp: [7 * 60, 21 * 60],
+    pixel_origin: 7 * 60,
+    items: [
+      { day: "Mon", start: "06:00", end: "07:30" },
+      { day: "Mon", start: "20:00", end: "22:00" },
+    ],
+  });
+  assert.equal(reader.ticks.length, 28, "the reader grid is not 28 half-hours");
+  assert.equal(reader.blocks[0].start, 420, "the early block was not clamped");
+  assert.equal(reader.blocks[0].end, 450, "the early block lost its end");
+  assert.equal(reader.blocks[0].rawStart, 360, "the label lost the original start");
+  assert.equal(reader.blocks[1].end, 1260, "the late block was not clamped");
+  assert.equal(reader.blocks[1].rawEnd, 1320, "the label lost the original end");
+  assert.equal(reader.blocks[1].topPx, 780, "the clamped block is not measured in reader pixels");
+  assert.equal(reader.blocks[1].heightPx, 60, "the clamped block height is wrong");
+});
+
+test("the admin timetable adapter renders the model as CSS grid cells", () => {
+  const grid = { days: ["Mon", "Tue"], start: 7 * 60, end: 9 * 60, slot_minutes: 30 };
+  const placements = [
+    {
+      section_id: "S1", course_id: "CS101", course_name: "Intro", instructor: "Ada",
+      room_id: "R1", room_name: "Room 1", day: "Mon", start: 9 * 60, end: 10 * 60,
+    },
+  ];
+  const html = timetableHtml(grid, placements, {
+    bands: [{ day: "Mon", start: 8 * 60, end: 8 * 60 + 30, kind: "availability" }],
+    lockable: () => ({ locked: false, next: "/timetable" }),
+  });
+  assert.ok(html.includes("grid-template-rows:44px repeat(4, 44px)"),
+    "the grid rows did not come from the model");
+  assert.ok(html.includes('<div class="cell day" style="grid-column:2; grid-row:1;">Mon</div>'),
+    "the day header is wrong");
+  assert.ok(html.includes('<div class="band band-availability" style="grid-column:2; grid-row:4 / 5;"></div>'),
+    "the band is not on its model rows");
+  assert.ok(html.includes('<div class="unit" style="grid-column:2; grid-row:6 / 8;">'),
+    "the block is not on its model rows");
+  assert.ok(html.includes('<button class="block block-button"'),
+    "the lock button is missing");
+});
+
 test("a published schedule seeds only a browser with no saved data", () => {
   const placement = {
     section_id: "SEED-1",
@@ -1033,10 +1114,10 @@ test("the timetable is a searchable split view grouped by year", () => {
   }
   assert.ok(js.includes("class-scheduler-section-v1"), "the active section is not remembered");
   assert.ok(js.includes("sec-unassigned"), "old classes have no migration section");
-  assert.ok(js.includes("minute += 30"), "the grid is not built from half-hour rows");
-  assert.ok(js.includes("minute < last"), "the grid does not stop at the last time");
-  assert.ok(js.includes("var first = 7 * 60"), "the grid does not start at 7 AM");
-  assert.ok(js.includes("var last = 21 * 60"), "the grid does not end at 9 PM");
+  assert.ok(js.includes("minute += slotMinutes"), "the model does not step by the slot size");
+  assert.ok(js.includes("minute < end"), "the model does not stop at the grid end");
+  assert.ok(js.includes("start: 7 * 60"), "the grid does not start at 7 AM");
+  assert.ok(js.includes("end: 21 * 60"), "the grid does not end at 9 PM");
   for (const field of ["section_id", "class_type", "category", "professor_id"]) {
     assert.ok(js.includes(field), `the class model is missing ${field}`);
   }
@@ -1112,14 +1193,14 @@ test("class blocks land on their exact time lines with a gentle stagger", () => 
     "a half-hour row is not pinned to the slot height");
   assert.ok(/\.class-block \{[\s\S]*?margin-top: 0;[\s\S]*?margin-bottom: 0;/.test(css),
     "class blocks keep a vertical margin and drift off their lines");
+  assert.ok(js.includes("function buildTimetableModel("),
+    "the timetable geometry is not computed in one shared model");
   assert.ok(/style="--enter-delay:' \+/.test(js) &&
-    /"ms;top:" \+ topPx \+\s*"px;height:" \+ heightPx \+ "px;--class-bg:"/.test(js) &&
-    /var topPx = Math\.round\(\(from - 420\) \* 100\) \/ 100;/.test(js) &&
-    /var heightPx = Math\.round\(\(to - from\) \* 100\) \/ 100;/.test(js),
-    "the class block does not use 1px-per-minute geometry");
-  assert.ok(/top:' \+ \(minute - first\) \+ 'px/.test(js),
+    /block\.topPx/.test(js) && /block\.heightPx/.test(js),
+    "the class block does not use the model's 1px-per-minute geometry");
+  assert.ok(/top:' \+ tick\.topPx \+ 'px/.test(js),
     "the grid lines are not measured in the same pixels as the class blocks");
-  assert.ok(/\(Math\.max\(0, index \|\| 0\) \* 25\)/.test(js), "class cards do not stagger by 25ms");
+  assert.ok(/(Math\.max\(0, index \|\| 0\) \* 25)/.test(js), "class cards do not stagger by 25ms");
 });
 
 test("the auto-generate wizard builds conflict-free drafts", () => {

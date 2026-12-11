@@ -29,7 +29,7 @@ const DEFAULT_HEADER_TERM = "Class Schedule • A.Y. 2026–2027 • 2nd Semeste
 // classic script, because the published page must keep working from file://
 // (docs/adr/0001-classic-script-reader.md). Only the concatenation happens
 // here; the code itself is imported directly by the tests.
-const READER_FILES = ["core.js", "demo.js"];
+const READER_FILES = ["core.js", "timetable.js", "demo.js"];
 const READER_SOURCE = READER_FILES.map((name) => {
   const file = new URL(`./reader/${name}`, import.meta.url);
   const text = fs.readFileSync(file, "utf8");
@@ -2934,28 +2934,19 @@ const SITE_JS = `
       return from.time + " " + from.suffix + "–" + to.time + " " + to.suffix;
     }
 
-    function classBlock(item, dataset, editable, index) {
+    function classBlock(item, dataset, editable, index, block) {
+      if (!block) return "";
       var info = infoFor(item, dataset);
-      var start = toMinutes(item.start);
-      var end = toMinutes(item.end);
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return "";
-      var from = Math.max(420, Math.min(1260, start));
-      var to = Math.max(420, Math.min(1260, end));
-      if (to <= from) return "";
       var label = info.code + " · " + info.name + " · " + info.classType + " / " + info.category +
-        " · " + info.room + " · " + clockLabel(start) + "-" + clockLabel(end) + " · " + info.professor;
+        " · " + info.room + " · " + clockLabel(block.rawStart) + "-" + clockLabel(block.rawEnd) + " · " + info.professor;
       var bg = colorFor(info.code);
-      var span = to - from;
-      var compact = span < 60 ? " is-short" : span < 75 ? " is-tight" : "";
-      /* One pixel per minute: every class edge lands on its time line. */
-      var topPx = Math.round((from - 420) * 100) / 100;
-      var heightPx = Math.round((to - from) * 100) / 100;
+      var compact = block.span < 60 ? " is-short" : block.span < 75 ? " is-tight" : "";
       var editAttrs = editable
         ? ' data-assignment-id="' + esc(item.id) + '" role="button" tabindex="0" aria-label="Edit ' + esc(info.code) + ' ' + esc(info.section) + '"'
         : "";
       return '<div class="class-block' + compact + '"' + editAttrs + ' style="--enter-delay:' +
-        (Math.max(0, index || 0) * 25) + "ms;top:" + topPx +
-        "px;height:" + heightPx + "px;--class-bg:" + bg +
+        (Math.max(0, index || 0) * 25) + "ms;top:" + block.topPx +
+        "px;height:" + block.heightPx + "px;--class-bg:" + bg +
         ";--class-edge:" + edgeFor(bg) + '" title="' + esc(label) + '">' +
         '<div class="class-block-head"><span class="class-block-code">' + esc(info.code) + "</span>" +
           '<span class="class-badges">' +
@@ -2964,33 +2955,37 @@ const SITE_JS = `
           "</span></div>" +
         '<div class="class-block-details">' +
           '<span class="class-line">' + ICON_ROOM + "<span>" + esc(info.room) + "</span></span>" +
-          '<span class="class-line">' + ICON_CLOCK + "<span>" + esc(clockRange(start, end)) + "</span></span>" +
+          '<span class="class-line">' + ICON_CLOCK + "<span>" + esc(clockRange(block.rawStart, block.rawEnd)) + "</span></span>" +
           '<span class="class-line class-block-prof">' + ICON_USER + "<span>" + esc(info.professor) + "</span></span>" +
         "</div>" +
         "</div>";
     }
 
     function buildSectionGrid(list, dataset, editable) {
-      var first = 7 * 60;
-      var last = 21 * 60;
+      var model = buildTimetableModel({
+        days: DAYS,
+        start: 7 * 60,
+        end: 21 * 60,
+        slot_minutes: 30,
+        items: list || [],
+        clamp: [7 * 60, 21 * 60],
+        pixel_origin: 7 * 60
+      });
       var times = "";
       var lines = "";
-      for (var minute = first; minute < last; minute += 30) {
-        var hour = minute % 60 === 0;
-        times += '<div class="schedule-time' + (hour ? " is-hour" : "") + '">' +
-          clockLabel(minute) + "</div>";
-        lines += '<span class="schedule-line' + (hour ? " is-hour" : "") +
-          '" style="top:' + (minute - first) + 'px"></span>';
-      }
+      model.ticks.forEach(function (tick) {
+        times += '<div class="schedule-time' + (tick.hour ? " is-hour" : "") + '">' +
+          clockLabel(tick.minutes) + "</div>";
+        lines += '<span class="schedule-line' + (tick.hour ? " is-hour" : "") +
+          '" style="top:' + tick.topPx + 'px"></span>';
+      });
       var lineLayer = '<div class="schedule-lines" aria-hidden="true">' + lines + "</div>";
       var heads = DAYS.map(function (day) { return "<div>" + day + "</div>"; }).join("");
       var enterIndex = 0;
-      var columns = DAYS.map(function (day) {
-        var blocks = list
-          .filter(function (item) { return item.day === day; })
-          .sort(function (a, b) { return toMinutes(a.start) - toMinutes(b.start); })
-          .map(function (item) { return classBlock(item, dataset, editable, enterIndex++); })
-          .join("");
+      var columns = model.columns.map(function (column) {
+        var blocks = column.blocks.map(function (block) {
+          return classBlock(block.item, dataset, editable, enterIndex++, block);
+        }).join("");
         return '<div class="schedule-day">' + lineLayer + blocks + "</div>";
       }).join("");
       return '<div class="schedule-scroll-wrap"><div class="schedule-scroll"><div class="schedule">' +

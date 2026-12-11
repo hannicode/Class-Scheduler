@@ -204,6 +204,37 @@ async function main() {
     assert(boot.blocks > 0, "the timetable draws class blocks", String(boot.blocks));
     assert(/Class Schedule/i.test(boot.title), "the page has its title", boot.title);
 
+    const geometry = await evaluate(`(() => {
+      const reader = ${readDocument};
+      const byId = {};
+      for (const item of reader.assignments) byId[item.id] = item;
+      const minutes = (value) => {
+        const match = /^(\\d{1,2}):(\\d{2})$/.exec(String(value || ""));
+        return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+      };
+      const blocks = [...document.querySelectorAll("#timetable-view .class-block")];
+      let checked = 0;
+      for (const node of blocks) {
+        const item = byId[node.dataset.assignmentId];
+        if (!item) continue;
+        const start = Math.max(420, Math.min(1260, minutes(item.start)));
+        const end = Math.max(420, Math.min(1260, minutes(item.end)));
+        if (!(end > start)) continue;
+        const top = parseFloat(node.style.top);
+        const height = parseFloat(node.style.height);
+        if (Math.abs(top - (start - 420)) > 0.01) {
+          return { ok: false, id: item.id, edge: "top", got: top, want: start - 420 };
+        }
+        if (Math.abs(height - (end - start)) > 0.01) {
+          return { ok: false, id: item.id, edge: "height", got: height, want: end - start };
+        }
+        checked += 1;
+      }
+      return { ok: true, checked };
+    })()`);
+    assert(geometry.ok && geometry.checked > 0,
+      "class blocks land on their minute geometry", JSON.stringify(geometry));
+
     await navigate(`${base}/index.html#timetable`);
     await waitFor(`document.querySelectorAll("#timetable-view .class-block").length > 0`, "the reloaded timetable");
     const reloaded = await evaluate(`(() => {

@@ -27,3 +27,7 @@ _Avoid_: share code, share hash
 **Demonstration term**:
 A randomized, conflict-free **reader document** generated to fill a **reader site** that has neither a saved **reader document** nor a **seed**.
 _Avoid_: sample data, demo dataset, generated schedule
+
+**Timetable view model**:
+The shared calculation that turns a grid and timed items into days, slots, columns, blocks and bands, with both CSS grid rows and one-pixel-per-minute offsets. The admin HTML adapter and the reader DOM adapter render it; neither recomputes geometry.
+_Avoid_: timetable component, grid builder, layout helper

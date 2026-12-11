@@ -5,6 +5,7 @@
 // find and change a label or a layout.
 
 import { DAYS, formatHhmm } from "./data.js";
+import { buildTimetableModel } from "./reader/timetable.js";
 import { placementPenalty } from "./solver.js";
 
 const PALETTE = [
@@ -280,49 +281,46 @@ function shell(ctx, body) {
 // ---------------------------------------------------------------------------
 
 export function timetableHtml(grid, placements, options = {}) {
-  const days = grid.days;
-  const slots = Math.max(1, Math.round((grid.end - grid.start) / grid.slot_minutes));
-  const lineFor = (minutes) => 2 + Math.round((minutes - grid.start) / grid.slot_minutes);
+  const model = buildTimetableModel({
+    days: grid.days,
+    start: grid.start,
+    end: grid.end,
+    slot_minutes: grid.slot_minutes,
+    items: placements,
+    bands: options.bands ?? [],
+  });
+  const days = model.days;
   const colors = options.colors ?? colorMap(placements);
   const parts = [];
 
   parts.push(
-    `<div class="timetable" style="grid-template-columns:68px repeat(${days.length}, minmax(0, 1fr)); grid-template-rows:44px repeat(${slots}, 44px);">`
+    `<div class="timetable" style="grid-template-columns:68px repeat(${days.length}, minmax(0, 1fr)); grid-template-rows:44px repeat(${model.slots}, 44px);">`
   );
   parts.push(`<div class="cell corner"></div>`);
   days.forEach((day, index) => {
     parts.push(`<div class="cell day" style="grid-column:${index + 2}; grid-row:1;">${escapeHtml(day)}</div>`);
   });
 
-  for (let slot = 0; slot < slots; slot += 1) {
-    const row = slot + 2;
+  for (const tick of model.ticks) {
     parts.push(
-      `<div class="cell time" style="grid-column:1; grid-row:${row};">${formatHhmm(grid.start + slot * grid.slot_minutes)}</div>`
+      `<div class="cell time" style="grid-column:1; grid-row:${tick.row};">${formatHhmm(tick.minutes)}</div>`
     );
     for (let column = 0; column < days.length; column += 1) {
-      parts.push(`<div class="cell" style="grid-column:${column + 2}; grid-row:${row};"></div>`);
+      parts.push(`<div class="cell" style="grid-column:${column + 2}; grid-row:${tick.row};"></div>`);
     }
   }
 
-  for (const band of options.bands ?? []) {
-    const column = days.indexOf(band.day);
-    if (column < 0) continue;
-    const from = lineFor(band.start);
-    const to = lineFor(band.end);
-    if (to <= from) continue;
+  for (const band of model.bands) {
+    if (band.gridTo <= band.gridFrom) continue;
     parts.push(
-      `<div class="band band-${band.kind}" style="grid-column:${column + 2}; grid-row:${from} / ${to};"></div>`
+      `<div class="band band-${band.item.kind}" style="grid-column:${band.column + 2}; grid-row:${band.gridFrom} / ${band.gridTo};"></div>`
     );
   }
 
-  for (const placement of placements) {
-    const column = days.indexOf(placement.day);
-    if (column < 0) continue;
-    const from = lineFor(placement.start);
-    const to = lineFor(placement.end);
-    if (to <= from) continue;
-
-    const short = placement.end - placement.start <= grid.slot_minutes;
+  for (const block of model.blocks) {
+    if (block.gridTo <= block.gridFrom) continue;
+    const placement = block.item;
+    const short = block.span <= grid.slot_minutes;
     const lock = options.lockable?.(placement) ?? null;
     const classes = [
       "block",
@@ -365,7 +363,7 @@ export function timetableHtml(grid, placements, options = {}) {
       : `<div class="${classes}" style="background:${background};">${content}</div>`;
 
     parts.push(
-      `<div class="unit" style="grid-column:${column + 2}; grid-row:${from} / ${to};">` +
+      `<div class="unit" style="grid-column:${block.column + 2}; grid-row:${block.gridFrom} / ${block.gridTo};">` +
         inner +
         `<span class="tip">${escapeHtml(tip)}</span>` +
       `</div>`
