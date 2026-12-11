@@ -881,8 +881,14 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .manage-modal {
   position: fixed;
-  inset: 0;
-  z-index: 120;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -890,8 +896,11 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .manage-modal[hidden] { display: none !important; }
 .manage-modal-backdrop {
-  position: absolute;
-  inset: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: rgba(15, 23, 42, .4);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
@@ -901,9 +910,10 @@ code, textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   position: relative;
   z-index: 1;
   width: min(640px, 100%);
-  max-height: min(88vh, 780px);
-  max-height: min(88dvh, 780px);
-  overflow: auto;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+  margin: auto;
   overscroll-behavior: contain;
   padding: 24px;
   border: 1px solid var(--hairline);
@@ -1939,7 +1949,7 @@ html[data-theme="dark"] .timetable .block-locked::after { color: #334155; }
   .manage-table th,
   .manage-table td { padding: 12px 14px; }
   .manage-modal { padding: 10px; }
-  .manage-modal-dialog { padding: 20px 16px; max-height: 92vh; max-height: 92dvh; }
+  .manage-modal-dialog { padding: 20px 16px; max-height: 85vh; max-height: 85dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .class-block,
@@ -2175,6 +2185,15 @@ const SITE_JS = `
     "rgba(255, 149, 0, 0.16)": "#FF9500",
     "rgba(175, 82, 222, 0.16)": "#AF52DE"
   };
+
+  // A transformed tab becomes the containing block for position: fixed, so the
+  // modals are moved to <body> before any of them can open.
+  function hoistModals() {
+    ["manage-modal", "quick-edit-modal"].forEach(function (id) {
+      var modal = document.getElementById(id);
+      if (modal && modal.parentNode !== document.body) document.body.appendChild(modal);
+    });
+  }
 
   // Modals fade out before [hidden] removes them, and reopening cancels the timer.
   function showModalLayer(modal) {
@@ -5520,6 +5539,7 @@ const SITE_JS = `
   }
 
   var sharedPayload = readShareFromHash(window.location.hash, window.LZString);
+  hoistModals();
   initTheme();
   initHeaderLabels();
   initTabs();

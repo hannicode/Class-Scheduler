@@ -68,6 +68,15 @@
     "rgba(175, 82, 222, 0.16)": "#AF52DE"
   };
 
+  // A transformed tab becomes the containing block for position: fixed, so the
+  // modals are moved to <body> before any of them can open.
+  function hoistModals() {
+    ["manage-modal", "quick-edit-modal"].forEach(function (id) {
+      var modal = document.getElementById(id);
+      if (modal && modal.parentNode !== document.body) document.body.appendChild(modal);
+    });
+  }
+
   // Modals fade out before [hidden] removes them, and reopening cancels the timer.
   function showModalLayer(modal) {
     if (!modal) return;
@@ -4279,6 +4288,7 @@ function generateDemoTerm(random) {
   }
 
   var sharedPayload = readShareFromHash(window.location.hash, window.LZString);
+  hoistModals();
   initTheme();
   initHeaderLabels();
   initTabs();

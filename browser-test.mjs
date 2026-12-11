@@ -235,6 +235,37 @@ async function main() {
     assert(geometry.ok && geometry.checked > 0,
       "class blocks land on their minute geometry", JSON.stringify(geometry));
 
+    const hoisted = await evaluate(`["manage-modal", "quick-edit-modal"].every(function (id) {
+      return document.getElementById(id).parentElement === document.body;
+    })`);
+    assert(hoisted, "the modals are direct children of body");
+
+    await evaluate(`window.scrollTo(0, document.body.scrollHeight); true`);
+    await evaluate(`document.querySelector("#timetable-view .class-block[data-assignment-id]").click(); true`);
+    await waitFor(`!document.getElementById("quick-edit-modal").hidden`, "the quick edit modal");
+    const quickEdit = await evaluate(`(() => {
+      const modal = document.getElementById("quick-edit-modal");
+      const dialog = modal.querySelector(".manage-modal-dialog");
+      const box = dialog.getBoundingClientRect();
+      const overlay = modal.getBoundingClientRect();
+      return {
+        parent: modal.parentElement === document.body,
+        locked: getComputedStyle(document.body).overflow === "hidden",
+        covers: overlay.top <= 0 && overlay.left <= 0 &&
+          overlay.width >= window.innerWidth - 1 && overlay.height >= window.innerHeight - 1,
+        dx: Math.abs(box.left + box.width / 2 - window.innerWidth / 2),
+        dy: Math.abs(box.top + box.height / 2 - window.innerHeight / 2),
+      };
+    })()`);
+    assert(quickEdit.parent && quickEdit.covers && quickEdit.locked,
+      "the quick edit modal does not lock the viewport", JSON.stringify(quickEdit));
+    assert(quickEdit.dx < 2 && quickEdit.dy < 2,
+      "the quick edit modal is not centered in the viewport", JSON.stringify(quickEdit));
+    await evaluate(`document.querySelector("#quick-edit-modal [data-qe-close]").click(); true`);
+    await waitFor(`document.getElementById("quick-edit-modal").hidden`, "the closed quick edit modal");
+    assert(await evaluate(`getComputedStyle(document.body).overflow !== "hidden"`),
+      "closing the quick edit modal does not restore page scrolling");
+
     await navigate(`${base}/index.html#timetable`);
     await waitFor(`document.querySelectorAll("#timetable-view .class-block").length > 0`, "the reloaded timetable");
     const reloaded = await evaluate(`(() => {
@@ -250,6 +281,35 @@ async function main() {
 
     await navigate(`${base}/index.html#manage-data`);
     await waitFor(`!!document.querySelector('[data-count="sections"]')`, "the Manage Data counters");
+    await evaluate(`window.scrollTo(0, document.body.scrollHeight); true`);
+    await evaluate(`document.querySelector('[data-add="subject"]').click(); true`);
+    await waitFor(`!document.getElementById("manage-modal").hidden`, "the add subject modal");
+    const manageModal = await evaluate(`(() => {
+      const modal = document.getElementById("manage-modal");
+      const dialog = modal.querySelector(".manage-modal-dialog");
+      const box = dialog.getBoundingClientRect();
+      const overlay = modal.getBoundingClientRect();
+      return {
+        parent: modal.parentElement === document.body,
+        locked: getComputedStyle(document.body).overflow === "hidden",
+        covers: overlay.top <= 0 && overlay.left <= 0 &&
+          overlay.width >= window.innerWidth - 1 && overlay.height >= window.innerHeight - 1,
+        dx: Math.abs(box.left + box.width / 2 - window.innerWidth / 2),
+        dy: Math.abs(box.top + box.height / 2 - window.innerHeight / 2),
+        maxHeight: parseFloat(getComputedStyle(dialog).maxHeight),
+        viewportHeight: window.innerHeight,
+      };
+    })()`);
+    assert(manageModal.parent && manageModal.covers && manageModal.locked,
+      "the add record modal does not lock the viewport", JSON.stringify(manageModal));
+    assert(manageModal.dx < 2 && manageModal.dy < 2,
+      "the add record modal is not centered in the viewport", JSON.stringify(manageModal));
+    assert(manageModal.maxHeight <= manageModal.viewportHeight * 0.86,
+      "the add record card exceeds 85vh", JSON.stringify(manageModal));
+    await evaluate(`document.querySelector("#manage-modal [data-modal-close]").click(); true`);
+    await waitFor(`document.getElementById("manage-modal").hidden`, "the closed add record modal");
+    assert(await evaluate(`getComputedStyle(document.body).overflow !== "hidden"`),
+      "closing the add record modal does not restore page scrolling");
     await evaluate(`window.__beforeDemo = localStorage.getItem(${JSON.stringify(STORAGE_KEY)}); true`);
     await evaluate(`(() => {
       window.confirm = () => true;

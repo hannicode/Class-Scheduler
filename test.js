@@ -1403,6 +1403,14 @@ test("the timetable follows the Apple HIG without gradients", () => {
   assert.ok(css.includes("@media (hover: hover)"), "hover styles are not gated to hover-capable pointers");
   assert.ok(/\.manage-modal-dialog \{[\s\S]*?overscroll-behavior: contain/.test(css),
     "the dialog scroll chain can leak to the page behind it");
+  assert.ok(/\.manage-modal \{[\s\S]*?position: fixed;[\s\S]*?top: 0;[\s\S]*?left: 0;[\s\S]*?right: 0;[\s\S]*?bottom: 0;[\s\S]*?width: 100vw;[\s\S]*?height: 100vh;[\s\S]*?z-index: 9999;/.test(css),
+    "the modal overlay is not locked to the viewport");
+  assert.ok(/\.manage-modal-dialog \{[\s\S]*?max-height: 85vh;[\s\S]*?overflow-y: auto;[\s\S]*?margin: auto;/.test(css),
+    "the modal card does not fit and scroll inside the viewport");
+  assert.ok(css.includes("body.modal-open { overflow: hidden; }"),
+    "the page behind an open modal can still scroll");
+  assert.ok(js.includes("function hoistModals") && js.includes("document.body.appendChild(modal)"),
+    "the modals are not hoisted out of transformed tab containers");
   assert.ok(/\.schedule-lines \{/.test(css) && /\.schedule-line\.is-hour/.test(css),
     "the grid lines are not drawn with borders");
 
